@@ -1,15 +1,18 @@
 # Liftr
 
-An Android app that turns your phone camera into a barbell-tracking coach. Uses on-device computer vision (MediaPipe Pose) to count reps, measure bar velocity, score rep quality, and validate form in real time — no wearables or sensors required.
+An Android app that turns your phone camera into a barbell-tracking coach. Uses on-device computer vision (MediaPipe Pose) to count reps, measure bar velocity, score rep quality, and flag form issues after each set — no wearables or sensors required.
 
 ## Features
 
-- **Real-time rep counting** with exercise-specific phase detection
-- **Velocity-Based Training (VBT)** zones and velocity-loss tracking
-- **Per-rep quality scoring** and form validation
-- **Bar-path visualization and replay**
-- **Tempo training mode**
-- **Supported lifts:** back squat, front squat, bench press, deadlift, clean, snatch
+- **Rep counting and phase detection** per exercise, on recorded video or (optionally) live while recording
+- **Supported exercises:** back squat, front squat, air squat, bench press, deadlift, clean, snatch, vertical jump, loaded jump, approach jump
+- **Velocity-Based Training (VBT):** bar velocity, power, velocity zones and velocity-loss tracking; jump height and flight-time metrics for the jumps
+- **Video and slow-mo:** record in the app (including high frame rates) or import a video or slow-motion clip; analysis runs in a background service
+- **Plate tracking:** follows the plate on side-view barbell lifts where it hides the joints
+- **Per-rep quality scoring and form feedback:** form issues come from the post-set analysis, not from live coaching
+- **Annotated video** with the pose overlay and bar path, plus bar-path visualization and replay
+- **Voice cues** in English and Italian, a **rest timer** and a **tempo training mode**
+- **Manual logging** of sets, and **export** of your data
 - **Offline-first:** all vision processing runs on-device; no video leaves your phone
 - **Analytics:** volume, tonnage, estimated 1RM, velocity trends, quality score history
 
@@ -25,7 +28,7 @@ An Android app that turns your phone camera into a barbell-tracking coach. Uses 
 
 ## Build
 
-Requires Android Studio Hedgehog+ with JDK 17.
+Requires Android Studio Meerkat (2024.3.2) or newer (the project uses Android Gradle Plugin 8.9) with JDK 17.
 
 ```bash
 ./gradlew assembleDebug            # Build debug APK
@@ -46,7 +49,12 @@ to `keystore.properties` (gitignored) and fill it in, or set `LIFTR_KEYSTORE_FIL
 
 Without either, release builds are produced unsigned.
 
-See [`CLAUDE.md`](./CLAUDE.md) for architecture notes and development conventions.
+### Project layout
+
+- `:domain`: pure Kotlin/JVM (no Android imports): exercise strategies, rep analysis, calculators, validation, use cases and repository interfaces.
+- `:app`: Android code under `app/src/main/java/com/liftr/`: `data/` (Room, DataStore), `vision/` (CameraX, MediaPipe, video decode and recording), `service/` (video analysis), `ui/` (Compose), `di/` (Hilt).
+
+Run `./gradlew :domain:test` for the fast domain tests and `./gradlew :domain:test testDebugUnitTest` for domain plus app unit tests. `scripts/check.sh` runs the full gate (tests, lint, detekt, coverage verification, debug and release builds); run it before opening a pull request.
 
 ## License
 

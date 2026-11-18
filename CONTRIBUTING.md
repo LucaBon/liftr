@@ -36,8 +36,8 @@ git rebase --signoff HEAD~N    # last N commits
 ## What we look for in a PR
 
 - **Scope:** keep PRs focused. One feature or one fix per PR. Refactors should be separate from behavior changes.
-- **Tests:** new domain/data logic must come with unit tests. See `domain/src/test/` and `app/src/test/` for examples. Target coverage thresholds are enforced by `./gradlew jacocoTestCoverageVerification` (80% line / 70% branch for non-UI code).
-- **Architecture:** respect the layer boundaries described in [`CLAUDE.md`](./CLAUDE.md):
+- **Tests:** new domain/data logic must come with unit tests. See `domain/src/test/` and `app/src/test/` for examples. Run `scripts/check.sh` before opening a PR: it runs domain and app unit tests, `lintDebug` (with a baseline), detekt (with baselines), `jacocoTestCoverageVerification` (domain 80% line / 70% branch; the app module has a ratchet that must not go down), `assembleDebug` and `assembleRelease`.
+- **Architecture:** respect the layer boundaries described in the project layout section of the [README](./README.md#project-layout):
   - `domain/` — separate `:domain` Gradle module (Kotlin/JVM), so Android imports fail to compile. Run its tests with `./gradlew :domain:test`.
   - `data/` and `vision/` — Android/framework code, implements `domain/` interfaces.
   - `ui/` — Compose, ViewModels, navigation.
@@ -50,7 +50,7 @@ git rebase --signoff HEAD~N    # last N commits
 - **Code copied from incompatibly-licensed sources** (proprietary, GPL-2-only, BSD-4-clause with advertising clause, etc.). AGPL-3.0 can absorb MIT/Apache/BSD-2/BSD-3/GPLv3 code, but not the reverse.
 - **PRs without DCO sign-off.**
 - **PRs that commit secrets, API keys, keystores, or real user data.** See `.gitignore` for the patterns we already filter.
-- **PRs that break `./gradlew :domain:test testDebugUnitTest`.**
+- **PRs that fail `scripts/check.sh`.**
 - **PRs that add dependencies without justification.** Every new dependency increases APK size, build time, and attack surface.
 
 ## Reporting bugs
