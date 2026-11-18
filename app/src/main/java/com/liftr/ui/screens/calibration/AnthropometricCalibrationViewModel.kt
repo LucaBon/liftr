@@ -1,6 +1,5 @@
 package com.liftr.ui.screens.calibration
 
-import android.util.Log
 import androidx.camera.core.ImageProxy
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -17,6 +16,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import timber.log.Timber
 
 data class AnthropometricCalibrationState(
     val calibrationQuality: CalibrationQuality = CalibrationQuality.NONE,
@@ -53,11 +53,11 @@ class AnthropometricCalibrationViewModel @Inject constructor(
     private val maxBufferSize = 10  // Collect ~10 frames over 2 seconds
 
     init {
-        Log.i(TAG_CALIBRATION, "AnthropometricCalibrationViewModel initialized")
+        Timber.tag(TAG_CALIBRATION).i("AnthropometricCalibrationViewModel initialized")
 
         // Switch to high-accuracy model for calibration
         poseDetector.switchModel(com.liftr.util.Constants.POSE_MODEL_CALIBRATION)
-        Log.i(TAG_CALIBRATION, "Using high-accuracy model: ${poseDetector.getCurrentModel()}")
+        Timber.tag(TAG_CALIBRATION).i("Using high-accuracy model: ${poseDetector.getCurrentModel()}")
 
         // Load existing calibration data
         viewModelScope.launch {
@@ -111,11 +111,11 @@ class AnthropometricCalibrationViewModel @Inject constructor(
                             frameBuffer.removeAt(0)
                         }
                     }
-                    Log.d(TAG_CALIBRATION, "Buffered frame ${frameBuffer.size}/$maxBufferSize")
+                    Timber.tag(TAG_CALIBRATION).d("Buffered frame ${frameBuffer.size}/$maxBufferSize")
                 }
             }
         } catch (e: Exception) {
-            Log.e(TAG_CALIBRATION, "Frame processing error", e)
+            Timber.tag(TAG_CALIBRATION).e(e, "Frame processing error")
         } finally {
             imageProxy.close()
         }
@@ -127,7 +127,7 @@ class AnthropometricCalibrationViewModel @Inject constructor(
     fun startCapture() {
         if (_uiState.value.isCapturing) return
 
-        Log.i(TAG_CALIBRATION, "Starting anthropometric capture countdown")
+        Timber.tag(TAG_CALIBRATION).i("Starting anthropometric capture countdown")
 
         // Clear previous buffer
         synchronized(frameBuffer) {
@@ -143,7 +143,7 @@ class AnthropometricCalibrationViewModel @Inject constructor(
                 // Start buffering frames during last 2 seconds
                 if (i == 2) {
                     _uiState.update { it.copy(isBuffering = true) }
-                    Log.i(TAG_CALIBRATION, "Started buffering frames for robust capture")
+                    Timber.tag(TAG_CALIBRATION).i("Started buffering frames for robust capture")
                 }
 
                 _uiState.update { it.copy(captureCountdown = i) }
@@ -167,10 +167,10 @@ class AnthropometricCalibrationViewModel @Inject constructor(
             frameBuffer.toList()
         }
 
-        Log.i(TAG_CALIBRATION, "Processing ${frames.size} buffered frames for measurement")
+        Timber.tag(TAG_CALIBRATION).i("Processing ${frames.size} buffered frames for measurement")
 
         if (frames.isEmpty()) {
-            Log.w(TAG_CALIBRATION, "Cannot capture: no frames buffered")
+            Timber.tag(TAG_CALIBRATION).w("Cannot capture: no frames buffered")
             _uiState.update { it.copy(
                 isCapturing = false,
                 errorMessage = "No pose detected during capture window. Please try again."
@@ -188,10 +188,10 @@ class AnthropometricCalibrationViewModel @Inject constructor(
         val bestResult = selectBestFrameForMeasurement(frames, userHeight, userWeight)
 
         if (bestResult != null && bestResult.isValid()) {
-            Log.i(TAG_CALIBRATION, "✅ Anthropometric data captured successfully from buffered frames")
-            Log.d(TAG_CALIBRATION, "Shoulder width: ${(bestResult.getShoulderWidth() * 100).toInt()}cm")
-            Log.d(TAG_CALIBRATION, "Torso height: ${(bestResult.getTorsoHeight() * 100).toInt()}cm")
-            Log.d(TAG_CALIBRATION, "Leg length: ${((bestResult.getUpperLegHeight() + bestResult.getLowerLegHeight()) * 100).toInt()}cm")
+            Timber.tag(TAG_CALIBRATION).i("✅ Anthropometric data captured successfully from buffered frames")
+            Timber.tag(TAG_CALIBRATION).d("Shoulder width: ${(bestResult.getShoulderWidth() * 100).toInt()}cm")
+            Timber.tag(TAG_CALIBRATION).d("Torso height: ${(bestResult.getTorsoHeight() * 100).toInt()}cm")
+            Timber.tag(TAG_CALIBRATION).d("Leg length: ${((bestResult.getUpperLegHeight() + bestResult.getLowerLegHeight()) * 100).toInt()}cm")
 
             _uiState.update { state ->
                 state.copy(
@@ -203,13 +203,13 @@ class AnthropometricCalibrationViewModel @Inject constructor(
         } else {
             // Log detailed failure reason
             val errorMsg = if (bestResult == null) {
-                Log.e(TAG_CALIBRATION, "❌ Failed to capture: no valid measurements from ${frames.size} frames")
-                Log.e(TAG_CALIBRATION, "   Missing critical landmarks (shoulders, hips, or knees) in all frames")
+                Timber.tag(TAG_CALIBRATION).e("❌ Failed to capture: no valid measurements from ${frames.size} frames")
+                Timber.tag(TAG_CALIBRATION).e("   Missing critical landmarks (shoulders, hips, or knees) in all frames")
                 "Could not detect body landmarks consistently. Ensure shoulders, hips, and knees remain visible."
             } else {
-                Log.e(TAG_CALIBRATION, "❌ Failed to capture: data validation failed (unrealistic proportions)")
-                Log.e(TAG_CALIBRATION, "   Shoulder width: ${(bestResult.getShoulderWidth() * 100).toInt()}cm")
-                Log.e(TAG_CALIBRATION, "   Torso height: ${(bestResult.getTorsoHeight() * 100).toInt()}cm")
+                Timber.tag(TAG_CALIBRATION).e("❌ Failed to capture: data validation failed (unrealistic proportions)")
+                Timber.tag(TAG_CALIBRATION).e("   Shoulder width: ${(bestResult.getShoulderWidth() * 100).toInt()}cm")
+                Timber.tag(TAG_CALIBRATION).e("   Torso height: ${(bestResult.getTorsoHeight() * 100).toInt()}cm")
                 "Measurements appear unrealistic. Try standing further back and more centered."
             }
             _uiState.update { it.copy(isCapturing = false, errorMessage = errorMsg) }
@@ -238,7 +238,7 @@ class AnthropometricCalibrationViewModel @Inject constructor(
             } else null
         }.sortedByDescending { it.second }
 
-        Log.d(TAG_CALIBRATION, "Frame scores: ${scoredFrames.map { String.format("%.2f", it.second) }}")
+        Timber.tag(TAG_CALIBRATION).d("Frame scores: ${scoredFrames.map { String.format("%.2f", it.second) }}")
 
         // Try frames in order of quality until we get valid measurements
         for ((frame, score) in scoredFrames) {
@@ -250,12 +250,12 @@ class AnthropometricCalibrationViewModel @Inject constructor(
             ).getOrNull()
 
             if (result != null && result.isValid()) {
-                Log.i(TAG_CALIBRATION, "Selected frame with quality score: ${String.format("%.2f", score)}")
+                Timber.tag(TAG_CALIBRATION).i("Selected frame with quality score: ${String.format("%.2f", score)}")
                 return result
             }
         }
 
-        Log.w(TAG_CALIBRATION, "No valid measurements from ${scoredFrames.size} scored frames")
+        Timber.tag(TAG_CALIBRATION).w("No valid measurements from ${scoredFrames.size} scored frames")
         return null
     }
 
@@ -323,9 +323,9 @@ class AnthropometricCalibrationViewModel @Inject constructor(
             // Save basic calibration data (anthropometric data will be stored separately)
             calibrationRepository.saveCalibration(updatedCalibration)
 
-            Log.i(TAG_CALIBRATION, "✅ Anthropometric data saved to profile")
-            Log.d(TAG_CALIBRATION, "Shoulder width: ${anthropometricData.getShoulderWidth()}m")
-            Log.d(TAG_CALIBRATION, "Torso height: ${anthropometricData.getTorsoHeight()}m")
+            Timber.tag(TAG_CALIBRATION).i("✅ Anthropometric data saved to profile")
+            Timber.tag(TAG_CALIBRATION).d("Shoulder width: ${anthropometricData.getShoulderWidth()}m")
+            Timber.tag(TAG_CALIBRATION).d("Torso height: ${anthropometricData.getTorsoHeight()}m")
         }
     }
 
@@ -346,7 +346,7 @@ class AnthropometricCalibrationViewModel @Inject constructor(
                 isBuffering = false
             )
         }
-        Log.d(TAG_CALIBRATION, "Capture reset for retry")
+        Timber.tag(TAG_CALIBRATION).d("Capture reset for retry")
     }
 
     override fun onCleared() {
@@ -355,6 +355,6 @@ class AnthropometricCalibrationViewModel @Inject constructor(
 
         // Switch back to fast model for workouts
         poseDetector.switchModel(com.liftr.util.Constants.POSE_MODEL_WORKOUT)
-        Log.i(TAG_CALIBRATION, "Switched back to workout model: ${poseDetector.getCurrentModel()}")
+        Timber.tag(TAG_CALIBRATION).i("Switched back to workout model: ${poseDetector.getCurrentModel()}")
     }
 }

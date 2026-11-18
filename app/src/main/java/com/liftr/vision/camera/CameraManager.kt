@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import androidx.lifecycle.LifecycleOwner
-import android.util.Log
 import com.liftr.di.CameraExecutor
 import com.liftr.util.Constants
 import com.liftr.util.Constants.TAG_CAMERA
@@ -111,7 +110,7 @@ class CameraManager @Inject constructor(
                         .requireLensFacing(CameraSelector.LENS_FACING_BACK)
                         .build()
                 } catch (e: Exception) {
-                    Log.w(TAG_CAMERA, "Could not select ultra-wide camera, using default back camera")
+                    Timber.tag(TAG_CAMERA).w("Could not select ultra-wide camera, using default back camera")
                     CameraSelector.DEFAULT_BACK_CAMERA
                 }
             } else {
@@ -122,30 +121,30 @@ class CameraManager @Inject constructor(
         currentPreviewView = previewView
         currentOnFrameAnalyzed = onFrameAnalyzed
         currentUseHighResolution = useHighResolution
-        Log.d(TAG_CAMERA, "startCamera() called - camera=$camera, isInitializing=$isInitializing, highRes=$useHighResolution")
+        Timber.tag(TAG_CAMERA).d("startCamera() called - camera=$camera, isInitializing=$isInitializing, highRes=$useHighResolution")
 
         // Prevent multiple camera bindings
         if (camera != null || isInitializing) {
-            Log.w(TAG_CAMERA, "Camera already started or initializing, skipping")
+            Timber.tag(TAG_CAMERA).w("Camera already started or initializing, skipping")
             Timber.w("Camera already started or initializing, skipping")
             return
         }
 
         isInitializing = true
         val bindToken = ++bindGeneration
-        Log.i(TAG_CAMERA, "Requesting camera provider instance...")
+        Timber.tag(TAG_CAMERA).i("Requesting camera provider instance...")
         val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
 
         cameraProviderFuture.addListener({
             try {
-                Log.d(TAG_CAMERA, "Camera provider future listener triggered")
+                Timber.tag(TAG_CAMERA).d("Camera provider future listener triggered")
                 if (bindToken != bindGeneration) {
-                    Log.w(TAG_CAMERA, "Camera was stopped while initializing, skipping bind")
+                    Timber.tag(TAG_CAMERA).w("Camera was stopped while initializing, skipping bind")
                     Timber.w("Camera was stopped while initializing, skipping bind")
                     return@addListener
                 }
                 cameraProvider = cameraProviderFuture.get()
-                Log.i(TAG_CAMERA, "Camera provider obtained successfully")
+                Timber.tag(TAG_CAMERA).i("Camera provider obtained successfully")
 
                 // Preview uses standard resolution for smooth display
                 // ImageAnalysis uses high resolution for better pose detection (if requested)
@@ -159,7 +158,7 @@ class CameraManager @Inject constructor(
                     ?: previewView.display?.rotation
                     ?: android.view.Surface.ROTATION_0
 
-                Log.d(TAG_CAMERA, "Display rotation: $displayRotation")
+                Timber.tag(TAG_CAMERA).d("Display rotation: $displayRotation")
 
                 // Preview use case - use 16:9 aspect ratio to match ImageAnalysis
                 // This ensures both use the same crop and what user sees matches what's analyzed
@@ -171,7 +170,7 @@ class CameraManager @Inject constructor(
                         it.setSurfaceProvider(previewView.surfaceProvider)
                     }
                 preview = previewUseCase
-                Log.d(TAG_CAMERA, "Preview use case configured with 16:9 aspect ratio, rotation: $displayRotation")
+                Timber.tag(TAG_CAMERA).d("Preview use case configured with 16:9 aspect ratio, rotation: $displayRotation")
 
                 // ImageAnalysis use case - use 16:9 to match preview
                 // This ensures the analysis sees the same frame as the user
@@ -190,20 +189,20 @@ class CameraManager @Inject constructor(
                             if (frameCount % 30 == 0) {
                                 val elapsed = currentTime - lastLogTime
                                 val fps = (30 * 1000f) / elapsed
-                                Log.d(TAG_CAMERA, "Camera FPS: %.1f (frame #%d), actual resolution: ${imageProxy.width}x${imageProxy.height}".format(fps, frameCount))
+                                Timber.tag(TAG_CAMERA).d("Camera FPS: %.1f (frame #%d), actual resolution: ${imageProxy.width}x${imageProxy.height}".format(fps, frameCount))
                                 lastLogTime = currentTime
                             }
                             onFrameAnalyzed(imageProxy)
                         }
                     }
-                Log.d(TAG_CAMERA, "ImageAnalysis use case configured: ${analysisWidth}x${analysisHeight} (RGBA_8888)")
+                Timber.tag(TAG_CAMERA).d("ImageAnalysis use case configured: ${analysisWidth}x${analysisHeight} (RGBA_8888)")
 
                 // Use selected camera
-                Log.d(TAG_CAMERA, "Using ${if (currentCameraSelector == CameraSelector.DEFAULT_FRONT_CAMERA) "front" else "back"} camera")
+                Timber.tag(TAG_CAMERA).d("Using ${if (currentCameraSelector == CameraSelector.DEFAULT_FRONT_CAMERA) "front" else "back"} camera")
 
                 // Unbind all and bind new use cases
                 cameraProvider?.unbindAll()
-                Log.d(TAG_CAMERA, "Unbound all previous use cases")
+                Timber.tag(TAG_CAMERA).d("Unbound all previous use cases")
 
                 camera = cameraProvider?.bindToLifecycle(
                     lifecycleOwner,
@@ -219,24 +218,24 @@ class CameraManager @Inject constructor(
                 // Log camera details and retrieve intrinsics for lens distortion correction
                 camera?.let { cam ->
                     val cameraInfo = cam.cameraInfo
-                    Log.i(TAG_CAMERA, "✅ Camera started successfully")
-                    Log.d(TAG_CAMERA, "   Camera ID: ${cameraInfo.cameraSelector}")
-                    Log.d(TAG_CAMERA, "   Sensor rotation: ${cameraInfo.sensorRotationDegrees}")
+                    Timber.tag(TAG_CAMERA).i("✅ Camera started successfully")
+                    Timber.tag(TAG_CAMERA).d("   Camera ID: ${cameraInfo.cameraSelector}")
+                    Timber.tag(TAG_CAMERA).d("   Sensor rotation: ${cameraInfo.sensorRotationDegrees}")
                     try {
                         // Try to log zoom ratio if available (telephoto cameras typically have >1.0x zoom)
                         val zoomState = cameraInfo.zoomState.value
-                        Log.d(TAG_CAMERA, "   Zoom ratio: ${zoomState?.zoomRatio}, min: ${zoomState?.minZoomRatio}, max: ${zoomState?.maxZoomRatio}")
+                        Timber.tag(TAG_CAMERA).d("   Zoom ratio: ${zoomState?.zoomRatio}, min: ${zoomState?.minZoomRatio}, max: ${zoomState?.maxZoomRatio}")
                     } catch (e: Exception) {
-                        Log.d(TAG_CAMERA, "   Could not read zoom state")
+                        Timber.tag(TAG_CAMERA).d("   Could not read zoom state")
                     }
 
                     // Retrieve camera intrinsics for lens distortion correction
                     retrieveCameraIntrinsics(analysisWidth, analysisHeight)
-                } ?: Log.w(TAG_CAMERA, "Camera object is null after binding")
+                } ?: Timber.tag(TAG_CAMERA).w("Camera object is null after binding")
                 Timber.d("✅ Camera started successfully")
             } catch (e: Exception) {
                 isInitializing = false
-                Log.e(TAG_CAMERA, "❌ Camera initialization failed", e)
+                Timber.tag(TAG_CAMERA).e(e, "❌ Camera initialization failed")
                 Timber.e(e, "Camera initialization failed")
             }
         }, ContextCompat.getMainExecutor(context))
@@ -259,14 +258,14 @@ class CameraManager @Inject constructor(
      *   [android.view.Surface.ROTATION_270].
      */
     fun updateTargetRotation(displayRotation: Int) {
-        Log.d(TAG_CAMERA, "updateTargetRotation($displayRotation)")
+        Timber.tag(TAG_CAMERA).d("updateTargetRotation($displayRotation)")
         preview?.targetRotation = displayRotation
         imageAnalysis?.targetRotation = displayRotation
         videoCapture?.targetRotation = displayRotation
     }
 
     fun switchCamera() {
-        Log.d(TAG_CAMERA, "switchCamera() called")
+        Timber.tag(TAG_CAMERA).d("switchCamera() called")
         val newCameraSelector = if (currentCameraSelector == CameraSelector.DEFAULT_BACK_CAMERA) {
             CameraSelector.DEFAULT_FRONT_CAMERA
         } else {
@@ -325,14 +324,14 @@ class CameraManager @Inject constructor(
         try {
             val systemCameraManager = context.getSystemService(Context.CAMERA_SERVICE) as? SystemCameraManager
             if (systemCameraManager == null) {
-                Log.w(TAG_CAMERA, "Could not get system camera manager for intrinsics")
+                Timber.tag(TAG_CAMERA).w("Could not get system camera manager for intrinsics")
                 return
             }
 
             // Get the physical camera ID
             val cameraIdList = systemCameraManager.cameraIdList
             if (cameraIdList.isEmpty()) {
-                Log.w(TAG_CAMERA, "No camera IDs available")
+                Timber.tag(TAG_CAMERA).w("No camera IDs available")
                 return
             }
 
@@ -349,11 +348,11 @@ class CameraManager @Inject constructor(
             }
 
             if (cameraId == null) {
-                Log.w(TAG_CAMERA, "Could not find matching camera ID")
+                Timber.tag(TAG_CAMERA).w("Could not find matching camera ID")
                 return
             }
 
-            Log.d(TAG_CAMERA, "Retrieving intrinsics for camera: $cameraId")
+            Timber.tag(TAG_CAMERA).d("Retrieving intrinsics for camera: $cameraId")
 
             // Clear previous intrinsics when camera changes
             lensDistortionCorrector.clearCache()
@@ -367,12 +366,12 @@ class CameraManager @Inject constructor(
             )
 
             if (intrinsics != null) {
-                Log.i(TAG_CAMERA, "✅ Camera intrinsics loaded for lens distortion correction")
+                Timber.tag(TAG_CAMERA).i("✅ Camera intrinsics loaded for lens distortion correction")
             } else {
-                Log.i(TAG_CAMERA, "ℹ️ Camera intrinsics not available, using empirical correction model")
+                Timber.tag(TAG_CAMERA).i("ℹ️ Camera intrinsics not available, using empirical correction model")
             }
         } catch (e: Exception) {
-            Log.w(TAG_CAMERA, "Failed to retrieve camera intrinsics: ${e.message}")
+            Timber.tag(TAG_CAMERA).w("Failed to retrieve camera intrinsics: ${e.message}")
         }
     }
 
@@ -413,7 +412,7 @@ class CameraManager @Inject constructor(
         currentOnFrameAnalyzed = onFrameAnalyzed
 
         if (camera != null || isInitializing) {
-            Log.w(TAG_CAMERA, "Camera already started or initializing, skipping (recording mode)")
+            Timber.tag(TAG_CAMERA).w("Camera already started or initializing, skipping (recording mode)")
             return
         }
         isInitializing = true
@@ -424,7 +423,7 @@ class CameraManager @Inject constructor(
         cameraProviderFuture.addListener({
             try {
                 if (bindToken != bindGeneration) {
-                    Log.w(TAG_CAMERA, "Camera was stopped while initializing, skipping bind (recording mode)")
+                    Timber.tag(TAG_CAMERA).w("Camera was stopped while initializing, skipping bind (recording mode)")
                     return@addListener
                 }
                 cameraProvider = cameraProviderFuture.get()
@@ -454,7 +453,7 @@ class CameraManager @Inject constructor(
                             recordingFps = session.fps
                         }
                     }.onFailure { e ->
-                        Log.w(TAG_CAMERA, "High-speed session failed, using normal recording", e)
+                        Timber.tag(TAG_CAMERA).w(e, "High-speed session failed, using normal recording")
                         camera = null
                         videoCapture = null
                         recordingFps = null
@@ -464,7 +463,7 @@ class CameraManager @Inject constructor(
                     isInitializing = false
                     frameCount = 0
                     lastLogTime = System.currentTimeMillis()
-                    Log.i(TAG_CAMERA, "✅ Camera started in ${currentMode.name} mode (high speed)")
+                    Timber.tag(TAG_CAMERA).i("✅ Camera started in ${currentMode.name} mode (high speed)")
                     retrieveCameraIntrinsics(Constants.CAMERA_CALIBRATION_WIDTH, Constants.CAMERA_CALIBRATION_HEIGHT)
                     return@addListener
                 }
@@ -510,15 +509,15 @@ class CameraManager @Inject constructor(
                 lastLogTime = System.currentTimeMillis()
 
                 camera?.let {
-                    Log.i(TAG_CAMERA, "✅ Camera started in ${currentMode.name} mode")
+                    Timber.tag(TAG_CAMERA).i("✅ Camera started in ${currentMode.name} mode")
                     retrieveCameraIntrinsics(
                         if (withRepCounter) 320 else Constants.CAMERA_CALIBRATION_WIDTH,
                         if (withRepCounter) 240 else Constants.CAMERA_CALIBRATION_HEIGHT
                     )
-                } ?: Log.w(TAG_CAMERA, "Camera object null after binding (recording mode)")
+                } ?: Timber.tag(TAG_CAMERA).w("Camera object null after binding (recording mode)")
             } catch (e: Exception) {
                 isInitializing = false
-                Log.e(TAG_CAMERA, "❌ Camera initialization failed in recording mode", e)
+                Timber.tag(TAG_CAMERA).e(e, "❌ Camera initialization failed in recording mode")
                 Timber.e(e, "Camera initialization failed in recording mode")
             }
         }, ContextCompat.getMainExecutor(context))
@@ -552,10 +551,10 @@ class CameraManager @Inject constructor(
         val owner = currentLifecycleOwner
         val view = currentPreviewView
         if (owner == null || view == null) {
-            Log.w(TAG_CAMERA, "Cannot rebind for recording: no cached lifecycle/preview view")
+            Timber.tag(TAG_CAMERA).w("Cannot rebind for recording: no cached lifecycle/preview view")
             return false
         }
-        Log.i(TAG_CAMERA, "VideoCapture missing — rebinding camera into recording mode (self-heal)")
+        Timber.tag(TAG_CAMERA).i("VideoCapture missing — rebinding camera into recording mode (self-heal)")
         stopCamera()
         startCameraForRecording(
             lifecycleOwner = owner,
@@ -571,11 +570,11 @@ class CameraManager @Inject constructor(
 
     fun stopCamera() {
         try {
-            Log.d(TAG_CAMERA, "stopCamera() called - camera=$camera, isInitializing=$isInitializing")
+            Timber.tag(TAG_CAMERA).d("stopCamera() called - camera=$camera, isInitializing=$isInitializing")
 
             // Only stop if camera is actually running
             if (camera == null && !isInitializing) {
-                Log.d(TAG_CAMERA, "Camera not running, skipping stop")
+                Timber.tag(TAG_CAMERA).d("Camera not running, skipping stop")
                 Timber.d("Camera not running, skipping stop")
                 return
             }
@@ -585,10 +584,10 @@ class CameraManager @Inject constructor(
             // that hasn't resolved yet, so it can't bind after we tear down.
             bindGeneration++
             imageAnalysis?.clearAnalyzer()
-            Log.d(TAG_CAMERA, "Cleared image analyzer")
+            Timber.tag(TAG_CAMERA).d("Cleared image analyzer")
 
             cameraProvider?.unbindAll()
-            Log.d(TAG_CAMERA, "Unbound all camera use cases")
+            Timber.tag(TAG_CAMERA).d("Unbound all camera use cases")
 
             camera = null
             imageAnalysis = null
@@ -600,10 +599,10 @@ class CameraManager @Inject constructor(
             // Clear lens distortion intrinsics cache
             lensDistortionCorrector.clearCache()
 
-            Log.i(TAG_CAMERA, "✅ Camera stopped (total frames processed: $frameCount)")
+            Timber.tag(TAG_CAMERA).i("✅ Camera stopped (total frames processed: $frameCount)")
             Timber.d("✅ Camera stopped")
         } catch (e: Exception) {
-            Log.e(TAG_CAMERA, "❌ Error stopping camera", e)
+            Timber.tag(TAG_CAMERA).e(e, "❌ Error stopping camera")
             Timber.e(e, "Error stopping camera")
         }
     }
