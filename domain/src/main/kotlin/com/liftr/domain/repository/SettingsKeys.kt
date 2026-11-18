@@ -115,4 +115,11 @@ object SettingsKeys {
 
     /** Standard bumper and competition plate diameter. */
     const val DEFAULT_PLATE_DIAMETER_M = 0.45f
+
+    /**
+     * Whether the stored calibration is the skip default (170 cm), not a height the
+     * user entered. Boolean: set on Skip, cleared on Continue. Absent (installs that
+     * predate the flag) reads as false, so an old calibration is never called default.
+     */
+    const val CALIBRATION_IS_DEFAULT = "calibration_is_default"
 }

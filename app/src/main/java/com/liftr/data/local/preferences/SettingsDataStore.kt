@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -70,10 +72,28 @@ class SettingsDataStore @Inject constructor(
             preferences[keyIsCalibrated] = true
 
             // Serialize and save anthropometric data if present
-            calibrationData.anthropometricData?.let { anthroData ->
+            val anthroData = calibrationData.anthropometricData
+            if (anthroData != null) {
                 preferences[keyAnthropometricData] = json.encodeToString(anthroData)
+            } else {
+                // Recalibrated without measurements: the stored ones must not keep the old
+                // height, or the body-measurements screen would write it back over this one.
+                preferences[keyAnthropometricData]?.let { stored ->
+                    withUserHeight(stored, calibrationData.userHeight)?.let {
+                        preferences[keyAnthropometricData] = it
+                    }
+                }
             }
         }
+    }
+
+    /**
+     * Returns [stored] with only `userHeight` replaced, every other field untouched, or null
+     * when it is empty or not a JSON object (the caller then leaves the stored value as is).
+     */
+    private fun withUserHeight(stored: String, heightMeters: Float): String? {
+        val obj = runCatching { json.parseToJsonElement(stored) as? JsonObject }.getOrNull() ?: return null
+        return JsonObject(obj + ("userHeight" to JsonPrimitive(heightMeters))).toString()
     }
 
     suspend fun updatePixelsPerMeter(pixelsPerMeter: Float) {

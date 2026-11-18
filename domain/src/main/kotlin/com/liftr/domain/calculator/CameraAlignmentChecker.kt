@@ -36,6 +36,7 @@ class CameraAlignmentChecker {
         // Thresholds
         private const val MAX_TILT_ANGLE_DEGREES = 8f  // Maximum acceptable camera tilt
         private const val MIN_SHOULDER_WIDTH_RATIO = 0.15f  // Minimum shoulder width / height ratio for frontal view
+        private const val MIN_HEIGHT_NORM = 0.05f  // Below this head-to-ankle span the ratio is meaningless
 
         // Center alignment thresholds (to minimize lens distortion)
         private const val MIN_CENTER_X = 0.35f  // Minimum X position for centered body
@@ -51,8 +52,15 @@ class CameraAlignmentChecker {
      * @return Alignment check result with detected issues
      */
     fun checkAlignment(poseResult: PoseResult, aspectRatio: Float, isPortrait: Boolean): AlignmentCheckResult {
-        val landmarks = poseResult.landmarks
+        return measure(poseResult.landmarks, aspectRatio, isPortrait)
+            ?: AlignmentCheckResult(
+                issue = AlignmentIssue.NONE,
+                message = "Insufficient landmarks visible for alignment check"
+            )
+    }
 
+    /** Null when the landmarks cannot support a measurement (missing, hidden or degenerate). */
+    private fun measure(landmarks: List<PoseKeypoint>, aspectRatio: Float, isPortrait: Boolean): AlignmentCheckResult? {
         // Get key landmarks
         val leftShoulder = landmarks.getOrNull(11)
         val rightShoulder = landmarks.getOrNull(12)
@@ -64,10 +72,7 @@ class CameraAlignmentChecker {
             leftHip == null || rightHip == null ||
             leftShoulder.visibility < 0.5f || rightShoulder.visibility < 0.5f ||
             leftHip.visibility < 0.5f || rightHip.visibility < 0.5f) {
-            return AlignmentCheckResult(
-                issue = AlignmentIssue.NONE,
-                message = "Insufficient landmarks visible for alignment check"
-            )
+            return null
         }
 
         // MediaPipe normalizes x by the image width and y by the height, so x
@@ -79,7 +84,6 @@ class CameraAlignmentChecker {
         val shoulderTilt = calculateTiltAngle(leftShoulder, rightShoulder, xScale)
         val hipTilt = calculateTiltAngle(leftHip, rightHip, xScale)
         val avgTilt = (shoulderTilt + hipTilt) / 2f
-        val isTilted = abs(avgTilt) > MAX_TILT_ANGLE_DEGREES
 
         // 2. Check if viewing from side: turning away narrows the shoulders
         // relative to height. Shoulder and hip widths are not compared — the
@@ -93,11 +97,19 @@ class CameraAlignmentChecker {
         val heightNorm = abs(ankleY - headY)
 
         val shoulderWidthToHeightRatio = shoulderWidthNorm / heightNorm
-        val isSideView = shoulderWidthToHeightRatio < MIN_SHOULDER_WIDTH_RATIO
+        val degenerate = !heightNorm.isFinite() || heightNorm < MIN_HEIGHT_NORM ||
+            !shoulderWidthToHeightRatio.isFinite()
 
         // 3. Check if body is centered in frame (to minimize lens distortion)
         // Calculate body center as average of shoulders and hips
         val bodyCenterX = (leftShoulder.x + rightShoulder.x + leftHip.x + rightHip.x) / 4f
+
+        return if (degenerate) null else describe(avgTilt, shoulderWidthToHeightRatio, bodyCenterX)
+    }
+
+    private fun describe(avgTilt: Float, shoulderWidthToHeightRatio: Float, bodyCenterX: Float): AlignmentCheckResult {
+        val isTilted = abs(avgTilt) > MAX_TILT_ANGLE_DEGREES
+        val isSideView = shoulderWidthToHeightRatio < MIN_SHOULDER_WIDTH_RATIO
         val isOffCenter = bodyCenterX < MIN_CENTER_X || bodyCenterX > MAX_CENTER_X
 
         // Determine issue and create message

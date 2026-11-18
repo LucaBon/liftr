@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.liftr.domain.model.CalibrationData
 import com.liftr.domain.repository.CalibrationRepository
+import com.liftr.domain.repository.SettingsKeys
+import com.liftr.domain.repository.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -11,10 +13,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.math.roundToInt
 
 @HiltViewModel
 class CalibrationViewModel @Inject constructor(
-    private val calibrationRepository: CalibrationRepository
+    private val calibrationRepository: CalibrationRepository,
+    private val settingsRepository: SettingsRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CalibrationState())
@@ -27,8 +31,8 @@ class CalibrationViewModel @Inject constructor(
                 if (existingData != null && _uiState.value.height.isEmpty()) {
                     // Pre-fill with existing values
                     _uiState.value = _uiState.value.copy(
-                        height = (existingData.userHeight * 100).toInt().toString(),
-                        shoulderWidth = (existingData.shoulderWidth * 100).toInt().toString(),
+                        height = formatCm(existingData.userHeight),
+                        shoulderWidth = formatCm(existingData.shoulderWidth),
                         isRecalibrating = true
                     )
                 }
@@ -77,6 +81,7 @@ class CalibrationViewModel @Inject constructor(
 
         viewModelScope.launch {
             calibrationRepository.saveCalibration(calibrationData)
+            settingsRepository.saveBooleanSetting(SettingsKeys.CALIBRATION_IS_DEFAULT, false)
             onComplete()
         }
     }
@@ -96,9 +101,16 @@ class CalibrationViewModel @Inject constructor(
                     shoulderWidthCm = null // Will use default shoulder width
                 )
                 calibrationRepository.saveCalibration(calibrationData)
+                settingsRepository.saveBooleanSetting(SettingsKeys.CALIBRATION_IS_DEFAULT, true)
                 onComplete()
             }
         }
+    }
+
+    /** Meters to a centimetre field: rounded to 0.1 cm, no trailing ".0" (175.5 stays 175.5). */
+    private fun formatCm(meters: Float): String {
+        val cm = (meters * 100f * 10f).roundToInt() / 10f
+        return if (cm == cm.roundToInt().toFloat()) cm.roundToInt().toString() else cm.toString()
     }
 }
 

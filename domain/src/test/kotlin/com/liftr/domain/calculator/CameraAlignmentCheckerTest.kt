@@ -1,5 +1,7 @@
 package com.liftr.domain.calculator
 
+import com.liftr.domain.model.PoseKeypoint
+import com.liftr.domain.model.PoseResult
 import com.liftr.domain.model.PoseResultTestFixtures
 import org.junit.Assert.*
 import org.junit.Test
@@ -325,5 +327,51 @@ class CameraAlignmentCheckerTest {
 
             println("$name: issue=${result.issue}, tilt=${result.tiltAngleDegrees}, shoulderRatio=${result.shoulderWidthToHeightRatio}")
         }
+    }
+
+    private fun poseWith(
+        headY: Float,
+        ankleY: Float,
+        leftShoulderX: Float = 0.4f,
+        rightShoulderX: Float = 0.6f
+    ): PoseResult {
+        val kp = MutableList(33) { PoseKeypoint(0.5f, 0.5f, 0f, 0.9f) }
+        kp[0] = PoseKeypoint(0.5f, headY, 0f, 0.9f)
+        kp[11] = PoseKeypoint(leftShoulderX, 0.3f, 0f, 0.9f)
+        kp[12] = PoseKeypoint(rightShoulderX, 0.3f, 0f, 0.9f)
+        kp[23] = PoseKeypoint(0.45f, 0.3f, 0f, 0.9f)
+        kp[24] = PoseKeypoint(0.55f, 0.3f, 0f, 0.9f)
+        kp[27] = PoseKeypoint(0.5f, ankleY, 0f, 0.9f)
+        return PoseResult(kp, 0L)
+    }
+
+    private fun assertInsufficient(result: AlignmentCheckResult) {
+        assertEquals(AlignmentIssue.NONE, result.issue)
+        assertTrue(result.message, result.message.startsWith("Insufficient landmarks"))
+    }
+
+    @Test
+    fun `degenerate height is not reported as aligned`() {
+        // Head and ankle at the same y: height 0, ratio infinite.
+        assertInsufficient(checker.checkAlignment(poseWith(0.5f, 0.5f), 1f, false))
+        // Just under the 0.05 floor.
+        assertInsufficient(checker.checkAlignment(poseWith(0f, 0.049f), 1f, false))
+    }
+
+    @Test
+    fun `height at the 0_05 floor is still measured`() {
+        val result = checker.checkAlignment(poseWith(0f, 0.05f), 1f, false)
+        assertEquals("Camera alignment is good", result.message)
+    }
+
+    @Test
+    fun `non finite ratio is insufficient landmarks`() {
+        assertInsufficient(checker.checkAlignment(poseWith(0f, 0.8f, leftShoulderX = Float.NaN), 1f, false))
+        val posInf = Float.POSITIVE_INFINITY
+        assertInsufficient(checker.checkAlignment(poseWith(0f, 0.8f, rightShoulderX = posInf), 1f, false))
+        val negInf = Float.NEGATIVE_INFINITY
+        assertInsufficient(checker.checkAlignment(poseWith(0f, 0.8f, leftShoulderX = negInf), 1f, false))
+        assertInsufficient(checker.checkAlignment(poseWith(Float.NaN, 0.8f), 1f, false))
+        assertInsufficient(checker.checkAlignment(poseWith(0f, Float.POSITIVE_INFINITY), 1f, false))
     }
 }
