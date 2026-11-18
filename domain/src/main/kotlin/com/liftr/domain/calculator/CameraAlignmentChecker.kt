@@ -33,6 +33,12 @@ data class AlignmentCheckResult(
 class CameraAlignmentChecker {
 
     companion object {
+        private const val LEFT_SHOULDER = 11
+        private const val RIGHT_SHOULDER = 12
+        private const val LEFT_HIP = 23
+        private const val RIGHT_HIP = 24
+        private const val MIN_VISIBILITY = 0.5f
+
         // Thresholds
         private const val MAX_TILT_ANGLE_DEGREES = 8f  // Maximum acceptable camera tilt
         private const val MIN_SHOULDER_WIDTH_RATIO = 0.15f  // Minimum shoulder width / height ratio for frontal view
@@ -61,19 +67,11 @@ class CameraAlignmentChecker {
 
     /** Null when the landmarks cannot support a measurement (missing, hidden or degenerate). */
     private fun measure(landmarks: List<PoseKeypoint>, aspectRatio: Float, isPortrait: Boolean): AlignmentCheckResult? {
-        // Get key landmarks
-        val leftShoulder = landmarks.getOrNull(11)
-        val rightShoulder = landmarks.getOrNull(12)
-        val leftHip = landmarks.getOrNull(23)
-        val rightHip = landmarks.getOrNull(24)
-
-        // Check if we have the necessary landmarks
-        if (leftShoulder == null || rightShoulder == null ||
-            leftHip == null || rightHip == null ||
-            leftShoulder.visibility < 0.5f || rightShoulder.visibility < 0.5f ||
-            leftHip.visibility < 0.5f || rightHip.visibility < 0.5f) {
-            return null
-        }
+        if (!keyLandmarksVisible(landmarks)) return null
+        val leftShoulder = landmarks[LEFT_SHOULDER]
+        val rightShoulder = landmarks[RIGHT_SHOULDER]
+        val leftHip = landmarks[LEFT_HIP]
+        val rightHip = landmarks[RIGHT_HIP]
 
         // MediaPipe normalizes x by the image width and y by the height, so x
         // distances are converted to image-height units before being compared
@@ -106,6 +104,12 @@ class CameraAlignmentChecker {
 
         return if (degenerate) null else describe(avgTilt, shoulderWidthToHeightRatio, bodyCenterX)
     }
+
+    /** True when both shoulders and both hips are present with visibility of at least 0.5. */
+    private fun keyLandmarksVisible(landmarks: List<PoseKeypoint>): Boolean =
+        listOf(LEFT_SHOULDER, RIGHT_SHOULDER, LEFT_HIP, RIGHT_HIP).all { index ->
+            (landmarks.getOrNull(index)?.visibility ?: 0f) >= MIN_VISIBILITY
+        }
 
     private fun describe(avgTilt: Float, shoulderWidthToHeightRatio: Float, bodyCenterX: Float): AlignmentCheckResult {
         val isTilted = abs(avgTilt) > MAX_TILT_ANGLE_DEGREES
