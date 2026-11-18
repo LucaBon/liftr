@@ -330,7 +330,7 @@ class WorkoutViewModel @Inject constructor(
         viewModelScope.launch {
             VideoAnalysisService.results(analysisOwner).collect { result ->
                 when (result) {
-                    is VideoAnalysisService.AnalysisState.Complete -> onAnalysisComplete(result)
+                    is VideoAnalysisService.AnalysisState.Complete -> onAnalysisResult(result)
                     is VideoAnalysisService.AnalysisState.Error -> {
                         logger.e(TAG, "Analysis error: ${result.message}")
                         if (analysisSettled()) return@collect
@@ -367,11 +367,16 @@ class WorkoutViewModel @Inject constructor(
         }
     }
 
-    private fun onAnalysisComplete(state: VideoAnalysisService.AnalysisState.Complete) {
+    /** A finished analysis: applied, unless the athlete abandoned it meanwhile. */
+    private fun onAnalysisResult(result: VideoAnalysisService.AnalysisState.Complete) {
         if (analysisSettled()) {
             logger.i(TAG, "Result of an abandoned analysis dropped")
-            return
+        } else {
+            onAnalysisComplete(result)
         }
+    }
+
+    private fun onAnalysisComplete(state: VideoAnalysisService.AnalysisState.Complete) {
         val playbackFile = java.io.File(state.recordedVideoPath)
             .takeIf { it.exists() && it.length() > 0 }
         val tapped = state.sourceVideoPath?.let { pendingReanalyses.remove(it) }

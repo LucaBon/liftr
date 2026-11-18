@@ -503,7 +503,11 @@ class WorkoutViewModelSessionTest {
         assertEquals("the finished set is untouched", 1, state.completedSetCount)
         viewModel.saveWorkout()
         idle()
-        assertEquals("save is not blocked by the abandoned analysis", listOf(100f), savedWorkouts.single().sets.map { it.weight.value })
+        assertEquals(
+            "save is not blocked by the abandoned analysis",
+            listOf(100f),
+            savedWorkouts.single().sets.map { it.weight.value }
+        )
     }
 
     @Test
