@@ -217,7 +217,7 @@ class CleanStrategyIntegrationTest {
         assertEquals(MovementPhase.BOTTOM, state.currentPhase)
         state = step(t0 + 300, wristsM = 1.0f, hipsM = 1.4f, bent = false, state = state).newState
         assertEquals(MovementPhase.BOTTOM, state.currentPhase)
-        state = step(t0 + 400, wristsM = 1.05f, hipsM = 1.8f, bent = true, state = state).newState
+        state = step(t0 + 400, wristsM = 1.03f, hipsM = 1.8f, bent = true, state = state).newState
         assertEquals(MovementPhase.CONCENTRIC, state.currentPhase)
         return state
     }

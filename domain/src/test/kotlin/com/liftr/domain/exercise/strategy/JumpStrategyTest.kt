@@ -709,11 +709,28 @@ class JumpStrategyTest {
 
     @Test
     fun `approach jump from a long stand on a floor that creeps up drops the stale stance samples`() {
-        // The floor creeps 0.1 m/s: the toes are planted (slow) but rise beyond the timing level, so the
-        // heights from the start of the stand are never joined by new ones and go stale after
-        // APPROACH_STANCE_WINDOW_MS. Dropped, the stance is rebuilt at the current floor; kept, the
-        // floor stays where it was 2 s ago and the jump is measured about 7 cm short.
-        assertOneJump(approachFrames(flightS = 0.6f, strides = 0, standS = 2f, drift = 0.1f), 0.6f)
+        // A stance sample joins the toe's stance only within TIMING_LEVEL x body span of its median:
+        // about 1.5 % of the 0.85-high span, some 2.5 cm. A floor creeping at 0.1 m/s leaves that band
+        // in about 0.25 s, before APPROACH_STANCE_WINDOW_MS (0.5 s) is up, so the stance samples from
+        // the start of the stand are never joined by new ones and go stale (a creep below about 5 cm/s
+        // stays inside the band and keeps its samples fresh). The creep is far below APPROACH_STANCE_SPEED,
+        // so the toes stay planted. Dropped, the stance is rebuilt at the current floor. Kept, the floor
+        // stays where it was and the jump measures 0.376 m against 0.4415 m (6.6 cm short, the tolerance
+        // is 2 cm).
+        val standS = 2f
+        assertTrue(
+            "the stand must outlast the stance window",
+            standS * 1000 > ExerciseThresholds.Jump.APPROACH_STANCE_WINDOW_MS
+        )
+        assertOneJump(approachFrames(flightS = 0.6f, strides = 0, standS = standS, drift = 0.1f), 0.6f)
+    }
+
+    @Test
+    fun `approach jump from a long stand on a slowly creeping floor is measured right with or without the drop`() {
+        // Guard for the test above: below the creep that outruns the stance window the stale-sample drop
+        // is not what gives the right height, so the test above stops testing it if that ever changes
+        // (TIMING_LEVEL or APPROACH_STANCE_WINDOW_MS retuned); this one must stay green either way.
+        assertOneJump(approachFrames(flightS = 0.6f, strides = 0, standS = 2f, drift = 0.03f), 0.6f)
     }
 
     @Test

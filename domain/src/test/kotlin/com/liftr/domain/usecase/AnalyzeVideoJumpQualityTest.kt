@@ -165,7 +165,7 @@ class AnalyzeVideoJumpQualityTest {
             // Sayers: 60.7 W per cm of jump + 45.3 W per kg of body mass (75 kg) - 2055 W.
             val expected = 60.7f * height.value * 100f + 45.3f * 75f - 2055f
             assertEquals(expected, power!!.value, 0.5f)
-                    }
+        }
     }
 
     @Test
