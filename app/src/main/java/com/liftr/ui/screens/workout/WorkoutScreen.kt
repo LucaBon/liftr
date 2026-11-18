@@ -85,10 +85,10 @@ import com.liftr.ui.theme.Spacing
 import com.liftr.ui.theme.VbtStopAlert
 import com.liftr.util.Constants
 import com.liftr.util.Constants.TAG_WORKOUT
-import timber.log.Timber
 import com.liftr.util.getRotationDegrees
 import com.liftr.util.findActivity
 import com.liftr.vision.pose.PreviewPoseSampler
+import timber.log.Timber
 import com.liftr.domain.model.PoseResult
 import com.liftr.domain.model.CameraView
 import com.liftr.domain.model.JumpMechanics
@@ -289,6 +289,7 @@ fun WorkoutScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .consumeWindowInsets(paddingValues)
         ) {
             if (cameraPermissionState.status.isGranted) {
                 val postExerciseMode = uiState.analysisMode == AnalysisMode.POST_EXERCISE
@@ -1422,8 +1423,8 @@ fun WorkoutSetupPanel(
                     parseWeightKg(text)?.let { onWeightChanged(it) }
                 },
                 enabled = hasLoad,
-                // Invalid text keeps the last valid weight and is flagged; empty is not an error.
-                isError = hasLoad && weightText.isNotBlank() && parseWeightKg(weightText) == null,
+                // Blank or invalid text keeps the last valid weight and is flagged.
+                isError = hasLoad && parseWeightKg(weightText) == null,
                 label = { Text(stringResource(if (hasLoad) R.string.weight_label else R.string.bodyweight_only)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,

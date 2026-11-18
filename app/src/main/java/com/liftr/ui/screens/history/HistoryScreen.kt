@@ -20,6 +20,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.liftr.R
 import com.liftr.domain.model.Workout
+import com.liftr.ui.common.formatKg
+import com.liftr.ui.common.label
+import com.liftr.ui.common.trackedSummaryLine
 import com.liftr.ui.screens.workout.concentricMeanHeaderRes
 import com.liftr.ui.screens.workout.concentricPeakHeaderRes
 import com.liftr.ui.screens.workout.eccentricHistoryLabelRes
@@ -28,9 +31,6 @@ import com.liftr.ui.components.common.StatItem
 import com.liftr.ui.theme.Spacing
 import java.text.SimpleDateFormat
 import java.util.Locale
-import com.liftr.ui.common.formatKg
-import com.liftr.ui.common.label
-import com.liftr.ui.common.trackedSummaryLine
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable

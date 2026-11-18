@@ -5,13 +5,22 @@ import java.math.RoundingMode
 
 private const val MAX_DECIMALS = 2
 
+private const val MAX_WEIGHT_KG = 1000f
+
+// Digits with at most one separator and at most 2 decimals: "5", "5.", ".5", "52,25".
+private val WEIGHT_TEXT = Regex("""\d+(?:[.,]\d{0,2})?|[.,]\d{1,2}""")
+
 /**
  * Parses a typed weight. Accepts a comma or a dot as decimal separator (the keyboard
- * locale decides which one the user gets), ignores surrounding spaces. Returns null for
- * empty, malformed, negative or non finite text.
+ * locale decides which one the user gets), ignores surrounding spaces. Strict: only
+ * digits and one separator, at most 2 decimals, at most 1000 kg. Returns null for empty,
+ * malformed (signs, exponents, suffixes, thousands separators), or out of range text.
  */
-fun parseWeightKg(text: String): Float? =
-    text.trim().replace(',', '.').toFloatOrNull()?.takeIf { it.isFinite() && it >= 0f }
+fun parseWeightKg(text: String): Float? {
+    val trimmed = text.trim()
+    if (!WEIGHT_TEXT.matches(trimmed)) return null
+    return trimmed.replace(',', '.').toFloatOrNull()?.takeIf { it <= MAX_WEIGHT_KG }
+}
 
 /**
  * Plain number for a weight: at most 2 decimals, no trailing zeros, never scientific

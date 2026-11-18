@@ -56,6 +56,33 @@ class WeightFormatTest {
         assertEquals(102f, parseWeightKg("102,")!!, 0f)
     }
 
+    @Test fun `parse rejects java float syntax`() {
+        for (text in listOf("1e3", "100f", "100d", "0x1p3", "1e30", "+5", "-0", "1 0")) {
+            assertNull("'$text' must be rejected", parseWeightKg(text))
+        }
+    }
+
+    @Test fun `parse allows at most two decimals`() {
+        assertNull(parseWeightKg("1,000"))
+        assertNull(parseWeightKg("52.255"))
+        assertEquals(52.25f, parseWeightKg("52.25")!!, 0f)
+        assertEquals(52.5f, parseWeightKg("52,5")!!, 0f)
+    }
+
+    @Test fun `parse caps at 1000 kg`() {
+        assertEquals(1000f, parseWeightKg("1000")!!, 0f)
+        assertNull(parseWeightKg("1000.5"))
+        assertNull(parseWeightKg("1000,01"))
+    }
+
+    @Test fun `parse accepts a leading or trailing separator`() {
+        assertEquals(0.5f, parseWeightKg(".5")!!, 0f)
+        assertEquals(0.5f, parseWeightKg(",5")!!, 0f)
+        assertEquals(5f, parseWeightKg("5.")!!, 0f)
+        assertNull(parseWeightKg("."))
+        assertNull(parseWeightKg(","))
+    }
+
     @Test fun `parse rejects empty invalid negative and non finite`() {
         assertNull(parseWeightKg(""))
         assertNull(parseWeightKg("   "))

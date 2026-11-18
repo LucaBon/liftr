@@ -24,79 +24,84 @@ fun CalibrationScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .imePadding()
-            .padding(24.dp)
-            .verticalScroll(rememberScrollState()),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        // Only show welcome title for initial calibration
-        if (!uiState.isRecalibrating) {
+    // safeDrawingPadding covers the status/navigation bars and the keyboard. The column
+    // is at least as tall as the screen so Arrangement.Center still centres it, and it
+    // scrolls when the keyboard or a large font leaves less room than the content needs.
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = maxHeight)
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            // Only show welcome title for initial calibration
+            if (!uiState.isRecalibrating) {
+                Text(
+                    text = stringResource(R.string.calibration_title),
+                    style = MaterialTheme.typography.headlineMedium,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+
             Text(
-                text = stringResource(R.string.calibration_title),
-                style = MaterialTheme.typography.headlineMedium,
-                textAlign = TextAlign.Center
+                text = stringResource(R.string.calibration_description),
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            // Height input
+            OutlinedTextField(
+                value = uiState.height,
+                onValueChange = { viewModel.onHeightChanged(it) },
+                label = { Text(stringResource(R.string.height_label)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                isError = uiState.heightError != null,
+                supportingText = uiState.heightError?.let { { Text(it) } },
+                modifier = Modifier.fillMaxWidth()
             )
 
             Spacer(modifier = Modifier.height(16.dp))
-        }
 
-        Text(
-            text = stringResource(R.string.calibration_description),
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+            // Shoulder width input (optional)
+            OutlinedTextField(
+                value = uiState.shoulderWidth,
+                onValueChange = { viewModel.onShoulderWidthChanged(it) },
+                label = { Text(stringResource(R.string.shoulder_width_label) + " (Optional)") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                isError = uiState.shoulderWidthError != null,
+                supportingText = uiState.shoulderWidthError?.let { { Text(it) } },
+                modifier = Modifier.fillMaxWidth()
+            )
 
-        Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(32.dp))
 
-        // Height input
-        OutlinedTextField(
-            value = uiState.height,
-            onValueChange = { viewModel.onHeightChanged(it) },
-            label = { Text(stringResource(R.string.height_label)) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            singleLine = true,
-            isError = uiState.heightError != null,
-            supportingText = uiState.heightError?.let { { Text(it) } },
-            modifier = Modifier.fillMaxWidth()
-        )
+            // Continue/Update button
+            Button(
+                onClick = { viewModel.onContinue(onCalibrationComplete) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (uiState.isRecalibrating) "Update" else stringResource(R.string.continue_button))
+            }
 
-        Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-        // Shoulder width input (optional)
-        OutlinedTextField(
-            value = uiState.shoulderWidth,
-            onValueChange = { viewModel.onShoulderWidthChanged(it) },
-            label = { Text(stringResource(R.string.shoulder_width_label) + " (Optional)") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            singleLine = true,
-            isError = uiState.shoulderWidthError != null,
-            supportingText = uiState.shoulderWidthError?.let { { Text(it) } },
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        // Continue/Update button
-        Button(
-            onClick = { viewModel.onContinue(onCalibrationComplete) },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(if (uiState.isRecalibrating) "Update" else stringResource(R.string.continue_button))
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Skip button
-        TextButton(
-            onClick = { viewModel.onSkip(onCalibrationComplete) },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(stringResource(R.string.skip_button))
+            // Skip button
+            TextButton(
+                onClick = { viewModel.onSkip(onCalibrationComplete) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(stringResource(R.string.skip_button))
+            }
         }
     }
 }
