@@ -67,7 +67,7 @@ class AnalysisResultBusTest {
     }
 
     @Test
-    fun `released owner's finished and later results delete their videos`() {
+    fun `released owner's finished and later results delete their videos`() = runTest {
         AnalysisResultBus.finish("A", complete("/v/a_playback.mp4", "/v/a_source.mp4"))
         AnalysisResultBus.release("A")
         assertEquals(listOf("/v/a_playback.mp4", "/v/a_source.mp4"), deleted)
@@ -76,6 +76,12 @@ class AnalysisResultBusTest {
         AnalysisResultBus.finish("A", complete("/v/a2_playback.mp4", null))
         AnalysisResultBus.finish("A", AnalysisState.Error("x"))
         assertEquals(listOf("/v/a2_playback.mp4"), deleted)
+
+        // Neither the already-finished nor the later result is handed to a screen.
+        AnalysisResultBus.results("A").test {
+            expectNoEvents()
+            cancel()
+        }
     }
 
     @Test

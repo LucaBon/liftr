@@ -1,5 +1,6 @@
 package com.liftr.service
 
+import androidx.annotation.VisibleForTesting
 import com.liftr.service.VideoAnalysisService.AnalysisState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +22,7 @@ object AnalysisResultBus {
     private class Finished(val owner: String, val state: AnalysisState)
 
     /** Deletes a video file; tests replace it. */
+    @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
     @Volatile
     internal var fileDeleter: (File) -> Unit = { it.delete() }
 
@@ -56,6 +58,7 @@ object AnalysisResultBus {
         dropped.forEach { deleteVideos(it.state) }
     }
 
+    /** Only [VideoAnalysisService] may call this. */
     internal fun finish(owner: String, result: AnalysisState) {
         if (owner in releasedOwners) {
             deleteVideos(result)
@@ -72,6 +75,7 @@ object AnalysisResultBus {
     }
 
     /** Back to the initial state and the real deleter, for tests. */
+    @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
     internal fun reset() {
         finished.value = emptyList()
         releasedOwners.clear()
@@ -83,5 +87,5 @@ object AnalysisResultBus {
  * The raw recording [video] goes once an annotated export exists, unless
  * [keepForTap]: the lifter can still tap the plate and analyze again.
  */
-fun recordingsToDelete(annotatedPath: String?, keepForTap: Boolean, video: File): List<File> =
+internal fun recordingsToDelete(annotatedPath: String?, keepForTap: Boolean, video: File): List<File> =
     if (annotatedPath != null && !keepForTap) listOf(video) else emptyList()
