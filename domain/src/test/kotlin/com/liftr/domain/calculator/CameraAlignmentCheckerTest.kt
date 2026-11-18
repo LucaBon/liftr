@@ -346,7 +346,7 @@ class CameraAlignmentCheckerTest {
     }
 
     private fun assertInsufficient(result: AlignmentCheckResult) {
-        assertEquals(AlignmentIssue.NONE, result.issue)
+        assertEquals(AlignmentIssue.INSUFFICIENT_LANDMARKS, result.issue)
         assertTrue(result.message, result.message.startsWith("Insufficient landmarks"))
     }
 
@@ -373,5 +373,29 @@ class CameraAlignmentCheckerTest {
         assertInsufficient(checker.checkAlignment(poseWith(0f, 0.8f, leftShoulderX = negInf), 1f, false))
         assertInsufficient(checker.checkAlignment(poseWith(Float.NaN, 0.8f), 1f, false))
         assertInsufficient(checker.checkAlignment(poseWith(0f, Float.POSITIVE_INFINITY), 1f, false))
+    }
+
+    @Test
+    fun `missing or hidden key landmarks are insufficient, not aligned`() {
+        val full = poseWith(0f, 0.8f).landmarks
+        for (index in listOf(11, 12, 23, 24)) {
+            val hidden = full.toMutableList().also { it[index] = PoseKeypoint(0.5f, 0.5f, 0f, 0.49f) }
+            assertInsufficient(checker.checkAlignment(PoseResult(hidden, 0L), 1f, false))
+            assertInsufficient(checker.checkAlignment(PoseResult(full.take(index), 0L), 1f, false))
+        }
+        // Exactly at the visibility floor is still measured.
+        val atFloor = full.toMutableList().also { it[11] = PoseKeypoint(0.4f, 0.3f, 0f, 0.5f) }
+        assertEquals(AlignmentIssue.NONE, checker.checkAlignment(PoseResult(atFloor, 0L), 1f, false).issue)
+    }
+
+    @Test
+    fun `non finite hip or landmark y is insufficient, not aligned`() {
+        val full = poseWith(0f, 0.8f).landmarks
+        val nanHipX = full.toMutableList().also { it[23] = PoseKeypoint(Float.NaN, 0.3f, 0f, 0.9f) }
+        assertInsufficient(checker.checkAlignment(PoseResult(nanHipX, 0L), 1f, false))
+        val nanShoulderY = full.toMutableList().also { it[11] = PoseKeypoint(0.4f, Float.NaN, 0f, 0.9f) }
+        assertInsufficient(checker.checkAlignment(PoseResult(nanShoulderY, 0L), 1f, false))
+        val nanHipY = full.toMutableList().also { it[24] = PoseKeypoint(0.55f, Float.NaN, 0f, 0.9f) }
+        assertInsufficient(checker.checkAlignment(PoseResult(nanHipY, 0L), 1f, false))
     }
 }

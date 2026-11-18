@@ -37,8 +37,11 @@ class CalibrationRepositoryImpl @Inject constructor(
         return settingsDataStore.isCalibrated
     }
 
-    override suspend fun saveCalibration(calibrationData: CalibrationData): Result<Unit> = runCatching {
-        settingsDataStore.saveCalibration(calibrationData)
+    override suspend fun saveCalibration(
+        calibrationData: CalibrationData,
+        isDefault: Boolean?
+    ): Result<Unit> = runCatching {
+        settingsDataStore.saveCalibration(calibrationData, isDefault)
         logger.d(TAG, "Calibration data saved successfully")
         Unit
     }.mapError { error ->

@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.liftr.domain.model.AnthropometricData
 import com.liftr.domain.model.CalibrationData
+import com.liftr.domain.repository.SettingsKeys
 import com.liftr.util.Constants
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -27,6 +28,7 @@ class SettingsDataStore @Inject constructor(
     private val keyPixelsPerMeter = floatPreferencesKey(Constants.KEY_PIXELS_PER_METER)
     private val keyIsCalibrated = booleanPreferencesKey(Constants.KEY_IS_CALIBRATED)
     private val keyAnthropometricData = stringPreferencesKey("anthropometric_data_json")
+    private val keyCalibrationIsDefault = booleanPreferencesKey(SettingsKeys.CALIBRATION_IS_DEFAULT)
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -64,8 +66,10 @@ class SettingsDataStore @Inject constructor(
         }
     }
 
-    suspend fun saveCalibration(calibrationData: CalibrationData) {
+    /** [isDefault] is written in the same edit as the height; null leaves the flag as it is. */
+    suspend fun saveCalibration(calibrationData: CalibrationData, isDefault: Boolean? = null) {
         dataStore.edit { preferences ->
+            isDefault?.let { preferences[keyCalibrationIsDefault] = it }
             preferences[keyUserHeight] = calibrationData.userHeight
             preferences[keyShoulderWidth] = calibrationData.shoulderWidth
             preferences[keyPixelsPerMeter] = calibrationData.pixelsPerMeter
@@ -89,9 +93,11 @@ class SettingsDataStore @Inject constructor(
 
     /**
      * Returns [stored] with only `userHeight` replaced, every other field untouched, or null
-     * when it is empty or not a JSON object (the caller then leaves the stored value as is).
+     * when it is empty or not a JSON object, or the height is not a positive finite number (the caller then leaves the stored value as is).
      */
     private fun withUserHeight(stored: String, heightMeters: Float): String? {
+        // NaN or infinity would make the stored JSON undecodable and drop every measurement.
+        if (!heightMeters.isFinite() || heightMeters <= 0f) return null
         val obj = runCatching { json.parseToJsonElement(stored) as? JsonObject }.getOrNull() ?: return null
         return JsonObject(obj + ("userHeight" to JsonPrimitive(heightMeters))).toString()
     }
@@ -107,7 +113,13 @@ class SettingsDataStore @Inject constructor(
             // Serialize and save anthropometric data
             preferences[keyAnthropometricData] = json.encodeToString(anthropometricData)
 
-            // Update height in calibration data if it changed
+            // Update height in calibration data if it changed. A height that differs from
+            // the stored one is no longer the skip default.
+            if (preferences[keyUserHeight] != anthropometricData.userHeight &&
+                preferences[keyCalibrationIsDefault] == true
+            ) {
+                preferences[keyCalibrationIsDefault] = false
+            }
             preferences[keyUserHeight] = anthropometricData.userHeight
         }
     }

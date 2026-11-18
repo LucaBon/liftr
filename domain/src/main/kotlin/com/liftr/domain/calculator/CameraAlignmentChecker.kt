@@ -13,7 +13,8 @@ enum class AlignmentIssue {
     TILTED,         // Camera is tilted (rotated)
     SIDE_VIEW,      // Viewing from side angle instead of front
     TILTED_AND_SIDE,// Both issues present
-    OFF_CENTER      // Body not centered in frame (lens distortion risk)
+    OFF_CENTER,     // Body not centered in frame (lens distortion risk)
+    INSUFFICIENT_LANDMARKS // Landmarks missing, hidden or degenerate: alignment cannot be judged
 }
 
 /**
@@ -60,7 +61,7 @@ class CameraAlignmentChecker {
     fun checkAlignment(poseResult: PoseResult, aspectRatio: Float, isPortrait: Boolean): AlignmentCheckResult {
         return measure(poseResult.landmarks, aspectRatio, isPortrait)
             ?: AlignmentCheckResult(
-                issue = AlignmentIssue.NONE,
+                issue = AlignmentIssue.INSUFFICIENT_LANDMARKS,
                 message = "Insufficient landmarks visible for alignment check"
             )
     }
@@ -95,12 +96,14 @@ class CameraAlignmentChecker {
         val heightNorm = abs(ankleY - headY)
 
         val shoulderWidthToHeightRatio = shoulderWidthNorm / heightNorm
-        val degenerate = !heightNorm.isFinite() || heightNorm < MIN_HEIGHT_NORM ||
-            !shoulderWidthToHeightRatio.isFinite()
 
         // 3. Check if body is centered in frame (to minimize lens distortion)
         // Calculate body center as average of shoulders and hips
         val bodyCenterX = (leftShoulder.x + rightShoulder.x + leftHip.x + rightHip.x) / 4f
+
+        // A NaN or infinite value makes every comparison false, which would read as aligned.
+        val degenerate = heightNorm < MIN_HEIGHT_NORM || !heightNorm.isFinite() ||
+            !shoulderWidthToHeightRatio.isFinite() || !avgTilt.isFinite() || !bodyCenterX.isFinite()
 
         return if (degenerate) null else describe(avgTilt, shoulderWidthToHeightRatio, bodyCenterX)
     }
@@ -138,7 +141,8 @@ class CameraAlignmentChecker {
                 } else {
                     "Move to the left - keep your body centered in the frame for best accuracy."
                 }
-            AlignmentIssue.NONE ->
+            // INSUFFICIENT_LANDMARKS is produced by checkAlignment, never by a measurement
+            AlignmentIssue.NONE, AlignmentIssue.INSUFFICIENT_LANDMARKS ->
                 "Camera alignment is good"
         }
 

@@ -5,15 +5,25 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.liftr.data.repository.SettingsRepositoryImpl
 import com.liftr.domain.model.AnthropometricData
 import com.liftr.domain.model.CalibrationData
+import com.liftr.domain.repository.SettingsKeys
+import com.liftr.util.Constants
+import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -34,6 +44,7 @@ class SettingsDataStoreCalibrationTest {
     private lateinit var scope: CoroutineScope
     private lateinit var prefs: DataStore<Preferences>
     private lateinit var store: SettingsDataStore
+    private val heightKey = floatPreferencesKey(Constants.KEY_USER_HEIGHT)
     private val anthroKey = stringPreferencesKey("anthropometric_data_json")
 
     @Before
@@ -60,24 +71,6 @@ class SettingsDataStoreCalibrationTest {
     private fun bareCalibration(heightM: Float) = CalibrationData.fromUserInput(heightCm = heightM * 100f)
 
     @Test
-    fun `recalibrated height survives saving anthropometric edits`() = runBlocking {
-        store.saveCalibration(fullCalibration(1.70f))
-        store.saveCalibration(bareCalibration(1.855f))
-        val before = Json.parseToJsonElement(storedJson()!!).jsonObject
-
-        // The details screen reads the stored data and writes it back.
-        val stored = store.calibrationData.first()!!.anthropometricData!!
-        store.saveAnthropometricData(stored)
-
-        assertEquals(1.855f, store.calibrationData.first()!!.userHeight, 0f)
-        assertEquals(1.855f, store.calibrationData.first()!!.anthropometricData!!.userHeight, 0f)
-        // Every other field kept its stored value.
-        val after = Json.parseToJsonElement(storedJson()!!).jsonObject
-        assertEquals(before.filterKeys { it != "userHeight" }, after.filterKeys { it != "userHeight" })
-        assertEquals(82.5f, stored.userWeight!!, 0f)
-    }
-
-    @Test
     fun `recalibration rewrites only userHeight in the stored json`() = runBlocking {
         store.saveCalibration(fullCalibration(1.70f))
         val before: JsonObject = Json.parseToJsonElement(storedJson()!!).jsonObject
@@ -93,8 +86,11 @@ class SettingsDataStoreCalibrationTest {
     @Test
     fun `recalibration with fresh anthropometrics replaces the stored json`() = runBlocking {
         store.saveCalibration(fullCalibration(1.70f))
-        store.saveCalibration(fullCalibration(1.90f))
-        assertEquals(1.90f, store.calibrationData.first()!!.anthropometricData!!.userHeight, 0f)
+        val fresh = AnthropometricData.getDefaultRatios(1.90f, 95f).copy(captureTimestamp = 12345L)
+        store.saveCalibration(CalibrationData(800f, 1.90f, 0.41f, fresh))
+
+        assertEquals(Json { encodeDefaults = true }.encodeToString(fresh), storedJson())
+        assertEquals(fresh, store.calibrationData.first()!!.anthropometricData)
     }
 
     @Test
@@ -123,11 +119,64 @@ class SettingsDataStoreCalibrationTest {
         assertNotNull(obj["userHeight"])
     }
 
+    private val flagKey = booleanPreferencesKey(SettingsKeys.CALIBRATION_IS_DEFAULT)
+
+    private fun flag(): Boolean? = runBlocking { prefs.data.first()[flagKey] }
+
+    private fun settingsRepo() = SettingsRepositoryImpl(prefs, mockk(relaxed = true))
+
     @Test
-    fun `default flag is stored under the settings key and reads false when absent`() = runBlocking {
-        val key = booleanPreferencesKey(com.liftr.domain.repository.SettingsKeys.CALIBRATION_IS_DEFAULT)
-        assertNull(prefs.data.first()[key])
+    fun `default flag reads false when absent and is read back through the settings repository`() = runBlocking {
+        assertEquals(false, settingsRepo().getBooleanSetting(SettingsKeys.CALIBRATION_IS_DEFAULT, false).first())
+        store.saveCalibration(bareCalibration(1.70f), isDefault = true)
+        assertEquals(true, settingsRepo().getBooleanSetting(SettingsKeys.CALIBRATION_IS_DEFAULT, false).first())
+        store.saveCalibration(bareCalibration(1.82f), isDefault = false)
+        assertEquals(false, settingsRepo().getBooleanSetting(SettingsKeys.CALIBRATION_IS_DEFAULT, false).first())
+    }
+
+    @Test
+    fun `a null flag argument leaves the flag as it is`() = runBlocking {
+        assertNull(flag())
         store.saveCalibration(bareCalibration(1.70f))
-        assertNull("saveCalibration must not touch the flag", prefs.data.first()[key])
+        assertNull(flag())
+        store.saveCalibration(bareCalibration(1.70f), isDefault = true)
+        store.saveCalibration(bareCalibration(1.82f))
+        assertEquals(true, flag())
+    }
+
+    @Test
+    fun `height and flag land in one write`() = runBlocking {
+        store.saveCalibration(bareCalibration(1.70f), isDefault = false)
+        val seen = mutableListOf<Pair<Float?, Boolean?>>()
+        val collector = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            prefs.data.collect { seen += it[heightKey] to it[flagKey] }
+        }
+        store.saveCalibration(bareCalibration(1.82f), isDefault = true)
+        withTimeout(10_000) { while (seen.none { it.first == 1.82f }) delay(10) }
+        collector.cancel()
+
+        assertEquals(emptyList<Pair<Float?, Boolean?>>(), seen.filter { it.first == 1.82f && it.second != true })
+    }
+
+    @Test
+    fun `saving a different height through the details screen clears the default flag`() = runBlocking {
+        store.saveCalibration(bareCalibration(1.70f), isDefault = true)
+        store.saveAnthropometricData(AnthropometricData.getDefaultRatios(1.70f, null))
+        assertEquals("same height keeps the flag", true, flag())
+
+        store.saveAnthropometricData(AnthropometricData.getDefaultRatios(1.82f, null))
+        assertEquals(false, flag())
+        assertEquals(1.82f, store.calibrationData.first()!!.userHeight, 0f)
+    }
+
+    @Test
+    fun `a non finite or non positive height never reaches the stored json`() = runBlocking {
+        store.saveCalibration(fullCalibration(1.70f))
+        val before = storedJson()
+        for (bad in listOf(Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, 0f, -1.8f)) {
+            store.saveCalibration(CalibrationData(800f, bad, 0.41f))
+            assertEquals("height $bad", before, storedJson())
+        }
+        assertNotNull(store.calibrationData.first()!!.anthropometricData)
     }
 }

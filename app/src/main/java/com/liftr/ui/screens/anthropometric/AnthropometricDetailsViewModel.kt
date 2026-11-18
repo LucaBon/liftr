@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.liftr.domain.model.AnthropometricData
 import com.liftr.domain.repository.CalibrationRepository
+import com.liftr.ui.common.formatCm
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,7 +33,7 @@ class AnthropometricDetailsViewModel @Inject constructor(
             if (anthropometricData != null) {
                 // Convert measurements to centimeters for user display
                 _uiState.value = _uiState.value.copy(
-                    userHeight = (anthropometricData.userHeight * 100).toInt().toString(),
+                    userHeight = formatCm(anthropometricData.userHeight),
                     neckHeight = (anthropometricData.getNeckHeight() * 100).toInt().toString(),
                     torsoHeight = (anthropometricData.getTorsoHeight() * 100).toInt().toString(),
                     upperLegHeight = (anthropometricData.getUpperLegHeight() * 100).toInt().toString(),
@@ -110,8 +111,13 @@ class AnthropometricDetailsViewModel @Inject constructor(
             val originalData = state.originalData ?: return@launch
 
             try {
-                // Convert centimeters back to meters
-                val userHeight = state.userHeight.toFloatOrNull()?.div(100) ?: originalData.userHeight
+                // Convert centimeters back to meters. An untouched field keeps the stored
+                // height: the text is rounded to 0.1 cm and must not change the value.
+                val userHeight = if (state.userHeight == formatCm(originalData.userHeight)) {
+                    originalData.userHeight
+                } else {
+                    state.userHeight.toFloatOrNull()?.div(100) ?: originalData.userHeight
+                }
 
                 // IMPROVE-8: Validate userHeight > 0 to prevent division by zero
                 if (userHeight <= 0f) {

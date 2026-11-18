@@ -29,9 +29,11 @@ interface CalibrationRepository {
      * Saves calibration data.
      *
      * @param calibrationData The calibration data to save
+     * @param isDefault Whether this is the skip default (170 cm) rather than a height the
+     *   user entered. Written in the same store write as the height; null leaves the flag as it is.
      * @return Result indicating success or failure
      */
-    suspend fun saveCalibration(calibrationData: CalibrationData): Result<Unit>
+    suspend fun saveCalibration(calibrationData: CalibrationData, isDefault: Boolean? = null): Result<Unit>
 
     /**
      * Updates the pixels per meter value for the current calibration.

@@ -129,7 +129,7 @@ class LoadCalibrationUseCaseTest {
             return flowOf(calibrationData != null)
         }
 
-        override suspend fun saveCalibration(calibrationData: CalibrationData): Result<Unit> {
+        override suspend fun saveCalibration(calibrationData: CalibrationData, isDefault: Boolean?): Result<Unit> {
             throw NotImplementedError()
         }
 

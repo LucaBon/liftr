@@ -311,6 +311,9 @@ class AnthropometricDataBuilder @Inject constructor(
                 CalibrationQuality.FALLBACK
             alignmentResult.issue == AlignmentIssue.TILTED ->
                 CalibrationQuality.ESTIMATED  // Tilt can be tolerated better than side view
+            // Alignment could not be judged: never treated as good
+            alignmentResult.issue == AlignmentIssue.INSUFFICIENT_LANDMARKS ->
+                CalibrationQuality.ESTIMATED
             // Good alignment - assess based on body visibility
             anklesVisible && bodyHeights.totalHeight > 0.5f -> CalibrationQuality.OPTIMAL
             anklesVisible -> CalibrationQuality.ESTIMATED

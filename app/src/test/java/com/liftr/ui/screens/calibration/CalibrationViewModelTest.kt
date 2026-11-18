@@ -2,8 +2,6 @@ package com.liftr.ui.screens.calibration
 
 import com.liftr.domain.model.CalibrationData
 import com.liftr.domain.repository.CalibrationRepository
-import com.liftr.domain.repository.SettingsKeys
-import com.liftr.domain.repository.SettingsRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -16,6 +14,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -24,13 +23,11 @@ import org.junit.Test
 class CalibrationViewModelTest {
 
     private val calibrationRepo = mockk<CalibrationRepository>()
-    private val settingsRepo = mockk<SettingsRepository>()
 
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        coEvery { calibrationRepo.saveCalibration(any()) } returns Result.success(Unit)
-        coEvery { settingsRepo.saveBooleanSetting(any(), any()) } returns Result.success(Unit)
+        coEvery { calibrationRepo.saveCalibration(any(), any()) } returns Result.success(Unit)
     }
 
     @After
@@ -40,7 +37,7 @@ class CalibrationViewModelTest {
 
     private fun vm(existing: CalibrationData? = null): CalibrationViewModel {
         every { calibrationRepo.getCalibrationData() } returns flowOf(existing)
-        return CalibrationViewModel(calibrationRepo, settingsRepo)
+        return CalibrationViewModel(calibrationRepo)
     }
 
     @Test
@@ -48,20 +45,41 @@ class CalibrationViewModelTest {
         var done = false
         vm().onSkip { done = true }
         assertTrue(done)
-        coVerify { calibrationRepo.saveCalibration(match { it.userHeight == 1.70f }) }
-        coVerify { settingsRepo.saveBooleanSetting(SettingsKeys.CALIBRATION_IS_DEFAULT, true) }
+        coVerify(exactly = 1) { calibrationRepo.saveCalibration(match { it.userHeight == 1.70f }, true) }
 
         val continueVm = vm()
         continueVm.onHeightChanged("182")
         continueVm.onContinue { }
-        coVerify { settingsRepo.saveBooleanSetting(SettingsKeys.CALIBRATION_IS_DEFAULT, false) }
+        coVerify(exactly = 1) { calibrationRepo.saveCalibration(match { it.userHeight == 1.82f }, false) }
     }
 
     @Test
-    fun `skip while recalibrating keeps the flag as it was`() {
-        vm(CalibrationData.fromUserInput(heightCm = 182f)).onSkip { }
-        coVerify(exactly = 0) { settingsRepo.saveBooleanSetting(any(), any()) }
-        coVerify(exactly = 0) { calibrationRepo.saveCalibration(any()) }
+    fun `recalibrating with continue clears the default flag`() {
+        val recalibrate = vm(CalibrationData.fromUserInput(heightCm = 170f))
+        recalibrate.onHeightChanged("185.5")
+        recalibrate.onContinue { }
+        coVerify(exactly = 1) { calibrationRepo.saveCalibration(match { it.userHeight == 1.855f }, false) }
+    }
+
+    @Test
+    fun `skip while recalibrating saves nothing and leaves the flag as it was`() {
+        var done = false
+        vm(CalibrationData.fromUserInput(heightCm = 182f)).onSkip { done = true }
+        assertTrue(done)
+        coVerify(exactly = 0) { calibrationRepo.saveCalibration(any(), any()) }
+    }
+
+    @Test
+    fun `a non finite height is rejected`() {
+        for (text in listOf("NaN", "Infinity", "-Infinity")) {
+            val model = vm()
+            model.onHeightChanged(text)
+            var done = false
+            model.onContinue { done = true }
+            assertEquals(false, done)
+            assertNotNull(text, model.uiState.value.heightError)
+        }
+        coVerify(exactly = 0) { calibrationRepo.saveCalibration(any(), any()) }
     }
 
     @Test
