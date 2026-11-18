@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.liftr.R
+import com.liftr.ui.common.parseWeightKg
 import com.liftr.ui.components.common.pressScale
 import com.liftr.ui.theme.Spacing
 
@@ -35,7 +36,7 @@ fun ManualEntryForm(
     }
 
     val isValid = exerciseName.isNotBlank() &&
-        (weightText.toFloatOrNull() ?: -1f) >= 0f &&
+        parseWeightKg(weightText) != null &&
         (repsText.toIntOrNull() ?: 0) > 0
 
     Column(
@@ -99,7 +100,8 @@ fun ManualEntryForm(
                 value = weightText,
                 onValueChange = { weightText = it },
                 label = { Text(stringResource(R.string.weight_label)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                isError = weightText.isNotBlank() && parseWeightKg(weightText) == null,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
                 modifier = Modifier.weight(1f)
             )
@@ -126,7 +128,7 @@ fun ManualEntryForm(
         val logInteractionSource = remember { MutableInteractionSource() }
         Button(
             onClick = {
-                val weight = weightText.toFloatOrNull() ?: return@Button
+                val weight = parseWeightKg(weightText) ?: return@Button
                 val reps = repsText.toIntOrNull() ?: return@Button
                 onLogSet(exerciseName.trim(), weight, reps, notesText.trim())
                 // Reset form but keep exercise name for consecutive sets

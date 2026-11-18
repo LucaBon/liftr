@@ -6,7 +6,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import com.liftr.vision.camera.shouldWarnHighSpeedUnavailable
-import android.util.Log
 import androidx.camera.view.PreviewView
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -61,6 +60,9 @@ import com.liftr.domain.model.RepQualityScore
 import com.liftr.domain.model.ScoreBreakdown
 import com.liftr.ui.components.ScoreBreakdownRow
 import com.liftr.ui.common.depthPartLabelRes
+import com.liftr.ui.common.formatKg
+import com.liftr.ui.common.formatWeightInput
+import com.liftr.ui.common.parseWeightKg
 import com.liftr.domain.model.ScoreGrade
 import com.liftr.domain.model.BarTrackSource
 import com.liftr.domain.model.SetSummary
@@ -83,6 +85,7 @@ import com.liftr.ui.theme.Spacing
 import com.liftr.ui.theme.VbtStopAlert
 import com.liftr.util.Constants
 import com.liftr.util.Constants.TAG_WORKOUT
+import timber.log.Timber
 import com.liftr.util.getRotationDegrees
 import com.liftr.util.findActivity
 import com.liftr.vision.pose.PreviewPoseSampler
@@ -425,6 +428,7 @@ fun WorkoutScreen(
                                 Modifier.fillMaxWidth()
                             }
                         )
+                        .imePadding()
                         .padding(Spacing.md)
                         .verticalScroll(rememberScrollState())
                         .zIndex(10f),
@@ -755,7 +759,7 @@ fun SetSummarySheet(
             val showWeight = summary.exerciseType.hasExternalLoad()
             Text(
                 text = summary.exerciseType.label() +
-                    (if (showWeight) " \u00B7 ${summary.weight.value.toInt()} kg" else "") + " \u00B7 " +
+                    (if (showWeight) " \u00B7 ${formatKg(summary.weight.value)}" else "") + " \u00B7 " +
                     stringResource(R.string.set_summary_reps_format, summary.completedReps.value, summary.targetReps.value),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -958,7 +962,7 @@ fun SetSummarySheet(
                 }
                 StatItem(
                     label = stringResource(R.string.set_summary_velocity_loss),
-                    value = "${(summary.velocityLossPercent * 100).toInt()}%%"
+                    value = "${(summary.velocityLossPercent * 100).toInt()}%"
                 )
             }
 
@@ -1262,12 +1266,12 @@ fun CameraPreview(
 
     // Only log on first composition and key changes
     LaunchedEffect(Unit) {
-        Log.d(TAG_WORKOUT, "CameraPreview composable created")
+        Timber.tag(TAG_WORKOUT).d("CameraPreview composable created")
     }
 
     AndroidView(
         factory = { ctx ->
-            Log.d(TAG_WORKOUT, "Creating PreviewView")
+            Timber.tag(TAG_WORKOUT).d("Creating PreviewView")
             PreviewView(ctx).apply {
                 scaleType = PreviewView.ScaleType.FIT_CENTER
                 previewView.value = this
@@ -1285,7 +1289,7 @@ fun CameraPreview(
         previewView.value?.let { view ->
             cameraManager.stopCamera()
             if (recordingMode && videoRecordingManager != null) {
-                Log.i(TAG_WORKOUT, "Starting camera in RECORDING mode (repCounter=$repCounterEnabled)")
+                Timber.tag(TAG_WORKOUT).i("Starting camera in RECORDING mode (repCounter=$repCounterEnabled)")
                 cameraManager.startCameraForRecording(
                     lifecycleOwner = lifecycleOwner,
                     previewView = view,
@@ -1295,14 +1299,14 @@ fun CameraPreview(
                     preferHighSpeed = preferHighSpeed
                 )
             } else {
-                Log.i(TAG_WORKOUT, "Starting camera in ANALYSIS_ONLY mode")
+                Timber.tag(TAG_WORKOUT).i("Starting camera in ANALYSIS_ONLY mode")
                 cameraManager.startCamera(
                     lifecycleOwner = lifecycleOwner,
                     previewView = view,
                     onFrameAnalyzed = onFrameAnalyzed
                 )
             }
-        } ?: Log.w(TAG_WORKOUT, "LaunchedEffect: PreviewView is null")
+        } ?: Timber.tag(TAG_WORKOUT).w("LaunchedEffect: PreviewView is null")
     }
 
     val sampling = onPreviewPose != null
@@ -1314,9 +1318,9 @@ fun CameraPreview(
     }
 
     DisposableEffect(Unit) {
-        Log.d(TAG_WORKOUT, "DisposableEffect: CameraPreview created")
+        Timber.tag(TAG_WORKOUT).d("DisposableEffect: CameraPreview created")
         onDispose {
-            Log.i(TAG_WORKOUT, "DisposableEffect: CameraPreview disposing, stopping camera")
+            Timber.tag(TAG_WORKOUT).i("DisposableEffect: CameraPreview disposing, stopping camera")
             cameraManager.stopCamera()
         }
     }
@@ -1380,8 +1384,10 @@ fun WorkoutSetupPanel(
     onTargetRepsChanged: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var weightText by remember(weight) {
-        mutableStateOf(if (weight > 0f) weight.toInt().toString() else "")
+    // Keyed on the exercise, not on the weight: the weight changes with every keystroke
+    // and would rewrite what the user is typing ("102," would turn into "102").
+    var weightText by remember(selectedExercise) {
+        mutableStateOf(formatWeightInput(weight))
     }
     var repsText by remember(targetReps) {
         mutableStateOf(targetReps.toString())
@@ -1413,11 +1419,13 @@ fun WorkoutSetupPanel(
                 value = if (hasLoad) weightText else "",
                 onValueChange = { text ->
                     weightText = text
-                    text.toFloatOrNull()?.let { onWeightChanged(it) }
+                    parseWeightKg(text)?.let { onWeightChanged(it) }
                 },
                 enabled = hasLoad,
+                // Invalid text keeps the last valid weight and is flagged; empty is not an error.
+                isError = hasLoad && weightText.isNotBlank() && parseWeightKg(weightText) == null,
                 label = { Text(stringResource(if (hasLoad) R.string.weight_label else R.string.bodyweight_only)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
                 modifier = Modifier.weight(1f),
                 colors = OutlinedTextFieldDefaults.colors(
@@ -1452,7 +1460,7 @@ fun WorkoutInfoChip(
     modifier: Modifier = Modifier
 ) {
     Text(
-        text = exerciseName + (weight?.let { " \u00B7 ${it.toInt()}kg" } ?: "") + " \u00B7 $targetReps reps",
+        text = exerciseName + (weight?.let { " \u00B7 ${formatKg(it)}" } ?: "") + " \u00B7 $targetReps reps",
         style = MaterialTheme.typography.labelLarge,
         color = Color.White,
         modifier = modifier

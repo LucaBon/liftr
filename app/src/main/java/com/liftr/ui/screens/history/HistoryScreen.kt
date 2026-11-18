@@ -28,6 +28,7 @@ import com.liftr.ui.components.common.StatItem
 import com.liftr.ui.theme.Spacing
 import java.text.SimpleDateFormat
 import java.util.Locale
+import com.liftr.ui.common.formatKg
 import com.liftr.ui.common.label
 import com.liftr.ui.common.trackedSummaryLine
 
@@ -186,7 +187,7 @@ private fun WorkoutCard(
                     if (set.isManual) {
                         Text(
                             text = "Set ${index + 1}: ${set.label()} - " +
-                                    "${set.weight.value}kg x ${set.completedReps.value} reps" +
+                                    "${formatKg(set.weight.value)} x ${set.completedReps.value} reps" +
                                     if (set.notes.isNotBlank()) " \u00B7 ${set.notes}" else "",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
