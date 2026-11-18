@@ -68,7 +68,11 @@ class AnalyticsRepositoryImplTest {
         )
 
         assertEquals(
-            setOf(PersonalRecordType.HEAVIEST_SET, PersonalRecordType.FASTEST_REP, PersonalRecordType.HIGHEST_VOLUME_SET),
+            setOf(
+                PersonalRecordType.HEAVIEST_SET,
+                PersonalRecordType.FASTEST_REP,
+                PersonalRecordType.HIGHEST_VOLUME_SET
+            ),
             records.map { it.type }.toSet()
         )
         assertEquals(3, records.size)

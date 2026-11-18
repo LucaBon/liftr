@@ -190,7 +190,13 @@ class SnatchStrategyIntegrationTest {
         return strategy.detectPhase(createMockPoseResult(timestamp), calibrationData, state).newState
     }
 
-    private fun step(timestamp: Long, wristsY: Float, hipsY: Float, state: ExercisePhaseState, headY: Float? = 50f): PhaseTransitionResult {
+    private fun step(
+        timestamp: Long,
+        wristsY: Float,
+        hipsY: Float,
+        state: ExercisePhaseState,
+        headY: Float? = 50f
+    ): PhaseTransitionResult {
         every { positionCalculator.getBodyPartPositions(any()) } returns BodyPartPositions(
             headY = headY, shouldersY = 100f, hipsY = hipsY, kneesY = 250f, wristsY = wristsY, anklesY = 290f
         )
