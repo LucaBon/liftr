@@ -11,9 +11,9 @@ import kotlinx.serialization.decodeFromString
 
 /**
  * JSON columns are decoded with `ignoreUnknownKeys = true`, which only protects old rows against
- * a key that was removed or renamed in the model. It does NOT protect against a new field without
- * a default value, a changed field type, or a renamed enum constant: those still fail to decode
- * rows written by older versions, so give new fields defaults and migrate the rest.
+ * a removed key. A renamed key is safe only if the new property has a default. A new field without
+ * a default, a changed field type, an unknown enum value or a null for a non-null field still
+ * throws (`coerceInputValues` is not set), so give new fields defaults and migrate the rest.
  */
 class Converters {
     private val json = Json { ignoreUnknownKeys = true }
