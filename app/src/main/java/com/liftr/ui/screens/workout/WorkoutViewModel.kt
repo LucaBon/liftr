@@ -111,6 +111,7 @@ class WorkoutViewModel @Inject constructor(
     private val videoShareManager: VideoShareManager,
     private val cameraManager: CameraManager,
     private val poseDetector: IPoseDetector,
+    private val realTimeModeGate: RealTimeModeGate,
     @ApplicationContext private val context: Context,
     private val logger: Logger,
     private val savedStateHandle: SavedStateHandle
@@ -234,7 +235,9 @@ class WorkoutViewModel @Inject constructor(
     @Volatile private var restTimerEnabled = true
 
     // --- Post-exercise analysis (Feature 17) ---
+    /** What the live rep counter would do for the exercise and mode now: setting, lift and mode all agree. */
     @Volatile private var repCounterEnabled = false
+    @Volatile private var repCounterSetting = false
     private var recordingTimerJob: Job? = null
 
     // Above init: the collectors init launches read these.
@@ -285,11 +288,13 @@ class WorkoutViewModel @Inject constructor(
                 SettingsKeys.ANALYSIS_MODE,
                 SettingsKeys.ANALYSIS_MODE_POST_EXERCISE
             ).collect { mode ->
-                val parsed = when (mode) {
-                    SettingsKeys.ANALYSIS_MODE_REAL_TIME -> AnalysisMode.REAL_TIME
+                // A shipped build always records, whatever an earlier tester stored.
+                val parsed = when {
+                    mode == SettingsKeys.ANALYSIS_MODE_REAL_TIME && realTimeModeGate.allowed -> AnalysisMode.REAL_TIME
                     else -> AnalysisMode.POST_EXERCISE
                 }
                 _uiState.update { it.copy(analysisMode = parsed) }
+                refreshRepCounter()
             }
         }
         viewModelScope.launch {
@@ -297,9 +302,24 @@ class WorkoutViewModel @Inject constructor(
                 SettingsKeys.LIGHTWEIGHT_REP_COUNTER,
                 false
             ).collect { enabled ->
-                repCounterEnabled = enabled
-                _uiState.update { it.copy(repCounterEnabled = enabled) }
+                repCounterSetting = enabled
+                refreshRepCounter()
             }
+        }
+    }
+
+    /**
+     * The counter exists only in post-exercise mode and only for the lifts it can count
+     * at about 5 frames per second. Elsewhere the camera binds without the analysis use
+     * case and the HUD stays off.
+     */
+    private fun refreshRepCounter() {
+        _uiState.update {
+            val enabled = repCounterSetting &&
+                it.analysisMode == AnalysisMode.POST_EXERCISE &&
+                it.selectedExercise in REP_COUNTER_EXERCISES
+            repCounterEnabled = enabled
+            it.copy(repCounterEnabled = enabled)
         }
     }
 
@@ -701,6 +721,24 @@ class WorkoutViewModel @Inject constructor(
         }
     }
 
+    /** Applies a completed rep's velocity to the VBT zone and the velocity-loss tracker. */
+    private fun withVbt(
+        state: WorkoutState,
+        lossBefore: VelocityLossState,
+        repAvgVelocity: MetersPerSecond
+    ): WorkoutState {
+        val newLossState = VelocityLossTracker.update(lossBefore, repAvgVelocity)
+        if (newLossState.shouldStop) {
+            logger.i(TAG, "VBT: Velocity loss threshold exceeded " +
+                "(${(newLossState.currentLossPercent * 100).toInt()}% > " +
+                "${(newLossState.threshold * 100).toInt()}%)")
+        }
+        return state.copy(
+            vbtZone = if (vbtZonesEnabled) VbtZone.fromVelocity(repAvgVelocity) else state.vbtZone,
+            velocityLossState = newLossState
+        )
+    }
+
     private suspend fun handleFrameProcessingResult(result: FrameProcessingResult) {
         when (result) {
             is FrameProcessingResult.Success -> {
@@ -713,8 +751,12 @@ class WorkoutViewModel @Inject constructor(
                 val repJustCounted = result.phaseResult?.repCounted == true
                 val newPhase = result.phaseResult?.newState?.currentPhase ?: previousPhase
 
+                // The live counter beside a video recording only counts: the saved set comes
+                // from the analysis of the video, so nothing is scored or measured here.
+                val countOnly = _uiState.value.isVideoRecording
+
                 // Rep quality: collect data and detect phase transitions
-                if (_uiState.value.isRecording) {
+                if (_uiState.value.isRecording && !countOnly) {
                     collectRepQualityData(result, newPhase, repJustCounted)
                 }
 
@@ -726,32 +768,15 @@ class WorkoutViewModel @Inject constructor(
                         velocityData = result.velocityData,
                         repCount = RepCount(newRepCount),
                         calibrationQuality = result.calibrationQuality,
-                        lastJumpHeight = result.phaseResult?.jump?.height ?: state.lastJumpHeight,
+                        lastJumpHeight = if (countOnly) state.lastJumpHeight
+                            else result.phaseResult?.jump?.height ?: state.lastJumpHeight,
                         error = null
                     )
 
                     // VBT: Update zone and velocity loss on rep completion
                     val repAvgVelocity = repVelocityOf(result)
-                    if (repJustCounted && repAvgVelocity != null) {
-
-                        // Determine VBT zone
-                        if (vbtZonesEnabled) {
-                            updatedState = updatedState.copy(
-                                vbtZone = VbtZone.fromVelocity(repAvgVelocity)
-                            )
-                        }
-
-                        // Update velocity loss tracking
-                        val newLossState = VelocityLossTracker.update(
-                            state.velocityLossState, repAvgVelocity
-                        )
-                        updatedState = updatedState.copy(velocityLossState = newLossState)
-
-                        if (newLossState.shouldStop) {
-                            logger.i(TAG, "VBT: Velocity loss threshold exceeded " +
-                                "(${(newLossState.currentLossPercent * 100).toInt()}% > " +
-                                "${(newLossState.threshold * 100).toInt()}%)")
-                        }
+                    if (repJustCounted && repAvgVelocity != null && !countOnly) {
+                        updatedState = withVbt(updatedState, state.velocityLossState, repAvgVelocity)
                     }
 
                     updatedState
@@ -759,7 +784,7 @@ class WorkoutViewModel @Inject constructor(
 
                 // Feedback: emit events after state update (only when recording)
                 if (_uiState.value.isRecording) {
-                    emitFeedbackEvents(result, repJustCounted, newRepCount)
+                    emitFeedbackEvents(result, repJustCounted, newRepCount, countOnly)
                 }
 
                 previousRepCount = newRepCount
@@ -1175,6 +1200,10 @@ class WorkoutViewModel @Inject constructor(
         exerciseState = ExercisePhaseState.initial()
         previousRepCount = 0
         previousPhase = MovementPhase.IDLE
+        autoStopFiredForCurrentSet = false
+        // Forget the last set's locked position scale and velocity history. Only when the
+        // counter runs: the calculators are shared with the background analysis.
+        if (repCounterEnabled) processFrameUseCase.startSet()
 
         val generation = setGeneration
         val started = capture.start(
@@ -1311,8 +1340,15 @@ class WorkoutViewModel @Inject constructor(
     private fun emitFeedbackEvents(
         result: FrameProcessingResult.Success,
         repJustCounted: Boolean,
-        newRepCount: Int
+        newRepCount: Int,
+        countOnly: Boolean
     ) {
+        // Count-only: the rep count is the one thing spoken, and it never ends the set.
+        if (countOnly) {
+            if (repJustCounted) feedbackEmitter.emit(FeedbackEvent.RepCounted(newRepCount))
+            return
+        }
+
         // Rep counted
         if (repJustCounted) {
             val jump = result.phaseResult?.jump
@@ -1983,6 +2019,7 @@ class WorkoutViewModel @Inject constructor(
         _uiState.update {
             it.copy(selectedExercise = exercise, weight = weightFor(exercise), cameraViewWarning = false)
         }
+        refreshRepCounter()
     }
 
     /**

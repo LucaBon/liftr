@@ -246,8 +246,8 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(Spacing.sm))
 
-            // Post-exercise analysis toggle
-            Card(modifier = Modifier.fillMaxWidth()) {
+            // Real-time mode switch: development builds only, to compare live and video results
+            if (viewModel.realTimeSwitchVisible) Card(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -256,18 +256,18 @@ fun SettingsScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = stringResource(R.string.analysis_post_enabled),
+                            text = stringResource(R.string.analysis_realtime_dev_title),
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(
-                            text = stringResource(R.string.analysis_post_enabled_description),
+                            text = stringResource(R.string.analysis_realtime_dev_description),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Switch(
-                        checked = postExerciseAnalysisEnabled,
-                        onCheckedChange = { viewModel.updatePostExerciseAnalysisEnabled(it) }
+                        checked = !postExerciseAnalysisEnabled,
+                        onCheckedChange = { viewModel.updatePostExerciseAnalysisEnabled(!it) }
                     )
                 }
             }
@@ -294,7 +294,7 @@ fun SettingsScreen(
                                     style = MaterialTheme.typography.titleMedium
                                 )
                                 Text(
-                                    text = stringResource(R.string.analysis_rep_counter_description),
+                                    text = stringResource(R.string.rep_counter_count_only_description),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

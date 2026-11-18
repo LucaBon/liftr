@@ -171,3 +171,13 @@ data class AnalysisProgress(
     /** Waiting for the set being recorded to end */
     val paused: Boolean = false
 )
+
+/**
+ * The lifts the live rep counter is offered for. At about 5 frames per second the others
+ * (cleans, snatches, jumps, deadlifts, air squats) are miscounted or missed.
+ */
+val REP_COUNTER_EXERCISES: Set<ExerciseType> = setOf(
+    ExerciseType.BACK_SQUAT,
+    ExerciseType.FRONT_SQUAT,
+    ExerciseType.BENCH_PRESS
+)

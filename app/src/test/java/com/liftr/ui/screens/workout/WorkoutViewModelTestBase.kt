@@ -76,6 +76,16 @@ abstract class WorkoutViewModelTestBase {
 
     protected val testDispatcher = StandardTestDispatcher()
     protected val analysisMode = MutableStateFlow("post_exercise")
+    /** The stored live rep counter setting. */
+    protected val repCounterSetting = MutableStateFlow(false)
+    /** Whether the build allows real-time mode; tests run as a debug build by default. */
+    protected var realTimeAllowed = true
+    protected val realTimeModeGate = object : RealTimeModeGate() {
+        override val allowed: Boolean get() = realTimeAllowed
+    }
+    protected val processFrameUseCase = mockk<ProcessWorkoutFrameUseCase>(relaxed = true)
+    protected val analyzeRepUseCase = mockk<AnalyzeRepUseCase>(relaxed = true)
+    protected val feedbackEmitter = FakeFeedbackEmitter()
     /** One result flow per owner, as the bus has: a result for an old owner reaches nobody. */
     protected val resultFlows = mutableMapOf<String, MutableSharedFlow<AnalysisState>>()
 
@@ -144,6 +154,7 @@ abstract class WorkoutViewModelTestBase {
         every { settingsRepository.getFloatSetting(any(), any()) } answers { flowOf(secondArg<Float>()) }
         every { settingsRepository.getStringSetting(any(), any()) } answers { flowOf(secondArg<String>()) }
         every { settingsRepository.getStringSetting("analysis_mode", any()) } returns analysisMode
+        every { settingsRepository.getBooleanSetting("lightweight_rep_counter", any()) } returns repCounterSetting
         val calibrationRepository = mockk<CalibrationRepository>()
         every { calibrationRepository.getCalibrationData() } returns flowOf(
             CalibrationData(pixelsPerMeter = 500f, userHeight = 1.8f, shoulderWidth = 0.45f)
@@ -154,21 +165,22 @@ abstract class WorkoutViewModelTestBase {
         every { poseDetector.isAvailable() } returns true
 
         viewModel = WorkoutViewModel(
-            processFrameUseCase = mockk<ProcessWorkoutFrameUseCase>(relaxed = true),
-            analyzeRepUseCase = mockk<AnalyzeRepUseCase>(relaxed = true),
+            processFrameUseCase = processFrameUseCase,
+            analyzeRepUseCase = analyzeRepUseCase,
             saveWorkoutUseCase = saveWorkoutUseCase,
             checkPersonalRecordsUseCase = mockk<CheckPersonalRecordsUseCase>(relaxed = true),
             logManualSetUseCase = mockk<LogManualSetUseCase>(relaxed = true),
             customExerciseRepository = customExerciseRepository,
             calibrationRepository = calibrationRepository,
             settingsRepository = settingsRepository,
-            feedbackEmitter = FakeFeedbackEmitter(),
+            feedbackEmitter = feedbackEmitter,
             videoRecordingManager = videoRecordingManager,
             postExerciseRecorder = postExerciseRecorder,
             videoStorageRepository = videoStorageRepository,
             videoShareManager = mockk<VideoShareManager>(relaxed = true),
             cameraManager = mockk<CameraManager>(relaxed = true),
             poseDetector = poseDetector,
+            realTimeModeGate = realTimeModeGate,
             context = context,
             logger = mockk<Logger>(relaxed = true),
             savedStateHandle = SavedStateHandle()

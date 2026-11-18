@@ -329,7 +329,7 @@ fun WorkoutScreen(
                 )
 
                 // Bar path overlay (between pose skeleton and feedback HUD)
-                if (uiState.isRecording && barPathPoints.isNotEmpty()) {
+                if (uiState.isRecording && !uiState.isVideoRecording && barPathPoints.isNotEmpty()) {
                     BarPathOverlay(
                         barPathPoints = barPathPoints,
                         imageWidth = uiState.poseResult?.imageWidth ?: 640,
@@ -355,7 +355,8 @@ fun WorkoutScreen(
                         vbtZonesEnabled = uiState.vbtZonesEnabled,
                         lastRepDepthOk = uiState.lastRepDepthOk,
                         isJump = uiState.selectedExercise.isJumpExercise(),
-                        lastJumpHeight = uiState.lastJumpHeight
+                        lastJumpHeight = uiState.lastJumpHeight,
+                        countOnly = uiState.isVideoRecording
                     )
 
                     // Tempo progress bar overlay

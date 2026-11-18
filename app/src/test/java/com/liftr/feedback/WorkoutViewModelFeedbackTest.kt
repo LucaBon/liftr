@@ -27,6 +27,7 @@ import com.liftr.domain.value.MetersPerSecond
 import com.liftr.domain.value.RepCount
 import com.liftr.domain.vision.IPoseDetector
 import com.liftr.data.export.VideoShareManager
+import com.liftr.ui.screens.workout.RealTimeModeGate
 import com.liftr.ui.screens.workout.WorkoutViewModel
 import com.liftr.service.VideoAnalysisService
 import com.liftr.vision.camera.CameraManager
@@ -146,6 +147,7 @@ class WorkoutViewModelFeedbackTest {
             videoShareManager = videoShareManager,
             cameraManager = cameraManager,
             poseDetector = poseDetector,
+            realTimeModeGate = RealTimeModeGate(),
             context = context,
             logger = logger,
             savedStateHandle = SavedStateHandle()
@@ -190,6 +192,7 @@ class WorkoutViewModelFeedbackTest {
             videoShareManager = videoShareManager,
             cameraManager = cameraManager,
             poseDetector = poseDetector,
+            realTimeModeGate = RealTimeModeGate(),
             context = context,
             logger = logger,
             savedStateHandle = SavedStateHandle()

@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import com.liftr.ui.screens.workout.RealTimeModeGate
 import javax.inject.Inject
 
 /**
@@ -32,7 +33,8 @@ class SettingsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val feedbackEmitter: IFeedbackEmitter,
     private val generateExportUseCase: GenerateExportUseCase,
-    private val fileExporter: FileExporter
+    private val fileExporter: FileExporter,
+    realTimeModeGate: RealTimeModeGate
 ) : ViewModel() {
 
     private val _exportEvents = MutableSharedFlow<ExportEvent>(extraBufferCapacity = 4)
@@ -87,6 +89,10 @@ class SettingsViewModel @Inject constructor(
     val autoStopOnTargetReps: StateFlow<Boolean> = _autoStopOnTargetReps.asStateFlow()
 
     // Post-exercise analysis (Feature 17)
+    /** The real-time mode switch exists in development builds only. */
+    val realTimeSwitchVisible: Boolean = realTimeModeGate.allowed
+    private val realTimeAllowed = realTimeModeGate.allowed
+
     private val _postExerciseAnalysisEnabled = MutableStateFlow(true)
     val postExerciseAnalysisEnabled: StateFlow<Boolean> = _postExerciseAnalysisEnabled.asStateFlow()
 
@@ -422,7 +428,8 @@ class SettingsViewModel @Inject constructor(
                 SettingsKeys.ANALYSIS_MODE,
                 SettingsKeys.ANALYSIS_MODE_POST_EXERCISE
             ).collect { mode ->
-                _postExerciseAnalysisEnabled.value = mode != SettingsKeys.ANALYSIS_MODE_REAL_TIME
+                _postExerciseAnalysisEnabled.value =
+                    mode != SettingsKeys.ANALYSIS_MODE_REAL_TIME || !realTimeAllowed
             }
         }
         viewModelScope.launch {

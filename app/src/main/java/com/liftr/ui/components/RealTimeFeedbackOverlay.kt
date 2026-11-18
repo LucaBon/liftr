@@ -50,7 +50,8 @@ fun RealTimeFeedbackOverlay(
     vbtZonesEnabled: Boolean = true,
     lastRepDepthOk: Boolean? = null,
     isJump: Boolean = false,
-    lastJumpHeight: Meters? = null
+    lastJumpHeight: Meters? = null,
+    countOnly: Boolean = false
 ) {
     val orientation = rememberOrientation()
     val isPortrait = orientation == OrientationMode.PORTRAIT
@@ -65,38 +66,50 @@ fun RealTimeFeedbackOverlay(
         RepCountBadge(
             repCount = repCount.value,
             targetReps = targetReps.value,
-            depthOk = lastRepDepthOk
+            depthOk = if (countOnly) null else lastRepDepthOk
         )
 
-        if (isJump) {
+        // Count-only (the live counter beside a video recording): the badge is the whole HUD,
+        // nothing live beyond the count is trustworthy at this frame rate.
+        if (!countOnly && isJump) {
             CompactJumpCard(heightMeters = lastJumpHeight?.value)
-        } else velocityData?.let { data ->
-            val zoneColor = if (vbtZonesEnabled && vbtZone != null) {
-                Color(vbtZone.colorHex)
-            } else {
-                when (VelocityZone.fromVelocity(data.average)) {
-                    VelocityZone.VERY_SLOW -> VelocityRed
-                    VelocityZone.SLOW -> VelocityOrange
-                    VelocityZone.MODERATE -> VelocityYellow
-                    VelocityZone.FAST -> VelocityLightGreen
-                    VelocityZone.VERY_FAST -> VelocityGreen
-                }
-            }
-            val zoneLabel = if (vbtZonesEnabled && vbtZone != null) {
-                vbtZone.displayName
-            } else {
-                VelocityZone.fromVelocity(data.average).name.replace("_", " ")
-            }
-
-            CompactVelocityCard(
-                velocity = data.average.value,
-                zoneColor = zoneColor,
-                zoneLabel = zoneLabel,
-                targetVelocityRange = targetVelocityRange
-            )
+        } else if (!countOnly) velocityData?.let { data ->
+            LiveVelocityCard(data, vbtZone, vbtZonesEnabled, targetVelocityRange)
         }
     }
+}
 
+/** Velocity card coloured by the VBT zone, or by the velocity zone when VBT zones are off. */
+@Composable
+private fun LiveVelocityCard(
+    data: VelocityData,
+    vbtZone: VbtZone?,
+    vbtZonesEnabled: Boolean,
+    targetVelocityRange: ClosedFloatingPointRange<Float>?
+) {
+    val zoneColor = if (vbtZonesEnabled && vbtZone != null) {
+        Color(vbtZone.colorHex)
+    } else {
+        when (VelocityZone.fromVelocity(data.average)) {
+            VelocityZone.VERY_SLOW -> VelocityRed
+            VelocityZone.SLOW -> VelocityOrange
+            VelocityZone.MODERATE -> VelocityYellow
+            VelocityZone.FAST -> VelocityLightGreen
+            VelocityZone.VERY_FAST -> VelocityGreen
+        }
+    }
+    val zoneLabel = if (vbtZonesEnabled && vbtZone != null) {
+        vbtZone.displayName
+    } else {
+        VelocityZone.fromVelocity(data.average).name.replace("_", " ")
+    }
+
+    CompactVelocityCard(
+        velocity = data.average.value,
+        zoneColor = zoneColor,
+        zoneLabel = zoneLabel,
+        targetVelocityRange = targetVelocityRange
+    )
 }
 
 /** Last jump height, in place of the velocity card while jumping. */
