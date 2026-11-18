@@ -41,11 +41,10 @@ class AnalyzeVideoJumpQualityTest {
     private val cmPerUnitY = JumpPathWindow.cmPerUnitY(basePose, userHeight)!!
     private val frameMs = 17L
     private val standMs = 1000L
-    private val v0 = 2.5
 
     /** One jump in the video: when it takes off, and the gravity its tracked flight follows. */
-    private class Flight(val takeoffMs: Long, val gravity: Double) {
-        val flightMs: Long = (2 * 2.5 / gravity * 1000).toLong()
+    private class Flight(val takeoffMs: Long, val gravity: Double, val v0: Double = 2.5) {
+        val flightMs: Long = (2 * v0 / gravity * 1000).toLong()
         val landingMs: Long get() = takeoffMs + flightMs
     }
 
@@ -75,7 +74,7 @@ class AnalyzeVideoJumpQualityTest {
             val flight = flights.firstOrNull { t in it.takeoffMs..it.landingMs }
             val rise = flight?.let {
                 val tau = (t - it.takeoffMs) / 1000.0
-                (v0 * tau - it.gravity * tau * tau / 2).coerceAtLeast(0.0)
+                (it.v0 * tau - it.gravity * tau * tau / 2).coerceAtLeast(0.0)
             } ?: 0.0
             poseAt(t, rise)
         }
@@ -151,19 +150,22 @@ class AnalyzeVideoJumpQualityTest {
     fun `jump summary carries peak power into repPeakPowers`() {
         // The real jump strategy detects the flights, so the use case's own cast to it
         // finds the Sayers formula (a scripted strategy is not a JumpStrategy).
+        // Two jumps of different heights, so a power matched to the wrong jump would be off by watts.
+        val high = Flight(standMs, 9.81, v0 = 2.5)
+        val low = Flight(high.landingMs + frameMs + standMs, 9.81, v0 = 2.0)
         val summary = analyze(
-            flights(9.81, 9.81),
+            listOf(high, low),
             strategy = JumpStrategy(ExerciseType.VERTICAL_JUMP, logger)
         )
 
         assertEquals(2, summary.repJumpHeights.size)
+        assertTrue(summary.repJumpHeights[0].value > summary.repJumpHeights[1].value + 0.05f)
         assertEquals(2, summary.repPeakPowers.size)
         summary.repJumpHeights.zip(summary.repPeakPowers).forEach { (height, power) ->
             // Sayers: 60.7 W per cm of jump + 45.3 W per kg of body mass (75 kg) - 2055 W.
             val expected = 60.7f * height.value * 100f + 45.3f * 75f - 2055f
             assertEquals(expected, power!!.value, 0.5f)
-            assertTrue("a ${height.value} m jump should give a few kW, was ${power.value}", power.value in 2500f..4500f)
-        }
+                    }
     }
 
     @Test

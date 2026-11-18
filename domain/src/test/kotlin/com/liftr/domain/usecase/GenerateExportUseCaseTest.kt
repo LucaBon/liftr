@@ -90,8 +90,8 @@ class GenerateExportUseCaseTest {
         // Exported files are read by spreadsheets and scripts: a renamed or reordered column breaks them.
         assertEquals(
             "date,exercise,weight_kg,set_number,rep_number,avg_velocity_ms," +
-                "peak_velocity_ms,eccentric_s,concentric_s,rom_m,quality_score",
-            result.content.trim()
+                "peak_velocity_ms,eccentric_s,concentric_s,rom_m,quality_score\n",
+            result.content
         )
     }
 

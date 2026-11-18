@@ -169,51 +169,92 @@ class CleanStrategyIntegrationTest {
         assertTrue(result.repCompleted)
     }
 
-    private fun step(timestamp: Long, wristsY: Float, hipsY: Float, state: ExercisePhaseState): PhaseTransitionResult {
-        every { positionCalculator.getBodyPartPositions(any()) } returns BodyPartPositions(
-            headY = 50f, shouldersY = 100f, hipsY = hipsY, kneesY = 250f, wristsY = wristsY, anklesY = 290f
+    /** Side-on pose with the near (left) hip and knee at 90 degrees when [bent], straight when standing. */
+    private fun sidePose(timestamp: Long, bent: Boolean): PoseResult {
+        val landmarks = MutableList(33) { PoseKeypoint(0f, 0f, 0f, 0.3f) }
+        fun put(index: Int, x: Float, y: Float) { landmarks[index] = PoseKeypoint(x, y, 0f, 0.9f) }
+        if (bent) {
+            put(PoseResult.LEFT_SHOULDER, 0.5f, 0.4f)
+            put(PoseResult.LEFT_HIP, 0.5f, 0.6f)
+            put(PoseResult.LEFT_KNEE, 0.7f, 0.6f)
+            put(PoseResult.LEFT_ANKLE, 0.7f, 0.8f)
+        } else {
+            put(PoseResult.LEFT_SHOULDER, 0.5f, 0.3f)
+            put(PoseResult.LEFT_HIP, 0.5f, 0.5f)
+            put(PoseResult.LEFT_KNEE, 0.5f, 0.7f)
+            put(PoseResult.LEFT_ANKLE, 0.5f, 0.9f)
+        }
+        return PoseResult(
+            landmarks = landmarks, timestamp = timestamp, imageWidth = 1920, imageHeight = 1080, isPortrait = false
         )
-        return strategy.detectPhase(createMockPoseResult(timestamp), calibrationData, state)
     }
 
-    /** Floor, first pull, second pull, then the bar reverses at the catch: CONCENTRIC. Hips start at 2.00 m. */
-    private fun intoCatch(t0: Long): ExercisePhaseState {
+    /** One frame; heights in meters (larger = lower): head 0.5, shoulders 1.0, knees 2.5. */
+    private fun step(
+        timestamp: Long,
+        wristsM: Float,
+        hipsM: Float,
+        bent: Boolean,
+        state: ExercisePhaseState
+    ): PhaseTransitionResult {
         every { positionCalculator.pixelsToMeters(any(), any(), any()) } answers { firstArg<Float>() / 100f }
-        var state = step(t0, wristsY = 300f, hipsY = 200f, state = ExercisePhaseState.initial()).newState
-        state = step(t0 + 100, wristsY = 290f, hipsY = 200f, state = state).newState
+        every { positionCalculator.getBodyPartPositions(any()) } returns BodyPartPositions(
+            headY = 50f, shouldersY = 100f, hipsY = hipsM * 100f, kneesY = 250f,
+            wristsY = wristsM * 100f, anklesY = 290f
+        )
+        return strategy.detectPhase(sidePose(timestamp, bent), calibrationData, state)
+    }
+
+    /**
+     * Pull from the floor (wrists 3.0 m, hips 2.0 m) up to the shoulders at [t0] + 300 and the catch
+     * at [t0] + 400, bar racked at shoulder height with the hips bent under it. Returns the state.
+     */
+    private fun pullToCatch(t0: Long, from: ExercisePhaseState): ExercisePhaseState {
+        var state = step(t0, wristsM = 3.0f, hipsM = 2.0f, bent = false, state = from).newState
+        state = step(t0 + 100, wristsM = 2.9f, hipsM = 2.0f, bent = false, state = state).newState
         assertEquals(MovementPhase.ECCENTRIC, state.currentPhase)
-        state = step(t0 + 200, wristsY = 250f, hipsY = 150f, state = state).newState
+        state = step(t0 + 200, wristsM = 2.5f, hipsM = 1.5f, bent = false, state = state).newState
         assertEquals(MovementPhase.BOTTOM, state.currentPhase)
-        state = step(t0 + 300, wristsY = 150f, hipsY = 140f, state = state).newState
+        state = step(t0 + 300, wristsM = 1.0f, hipsM = 1.4f, bent = false, state = state).newState
         assertEquals(MovementPhase.BOTTOM, state.currentPhase)
-        state = step(t0 + 400, wristsY = 170f, hipsY = 150f, state = state).newState
+        state = step(t0 + 400, wristsM = 1.05f, hipsM = 1.8f, bent = true, state = state).newState
         assertEquals(MovementPhase.CONCENTRIC, state.currentPhase)
         return state
     }
 
+    /** The lifter stands up with the bar racked at the shoulders: the first frame that counts, at [t0] + 900. */
+    private fun standWithBar(t0: Long, state: ExercisePhaseState): PhaseTransitionResult {
+        val stillBent = step(t0 + 500, wristsM = 1.0f, hipsM = 1.8f, bent = true, state = state)
+        assertFalse(stillBent.repCompleted)
+        return step(t0 + 900, wristsM = 1.0f, hipsM = 1.5f, bent = false, state = stillBent.newState)
+    }
+
     @Test
-    @Ignore("BUG: CleanStrategy has no CONCENTRIC -> IDLE path, a dropped clean stays in the catch and counts a rep once the hips return")
-    fun `dropped clean returns to IDLE and the next rep counts`() {
-        // The catch starts, then the lifter loses the bar: it falls to the floor while the
-        // hips stay up, so there is no recovery to count.
-        var state = intoCatch(1000L)
-        state = step(1600L, wristsY = 250f, hipsY = 150f, state = state).newState
-        val dropped = step(1700L, wristsY = 300f, hipsY = 150f, state = state)
-        assertFalse(dropped.repCompleted)
+    fun `a racked clean counts exactly one rep`() {
+        val lockout = standWithBar(1000L, pullToCatch(1000L, ExercisePhaseState.initial()))
 
-        // Bar on the floor and the lifter walks back to it: ready for the next lift.
-        val rest = step(2500L, wristsY = 300f, hipsY = 200f, state = dropped.newState)
-        assertEquals(MovementPhase.IDLE, rest.newState.currentPhase)
-
-        // A second, clean attempt counts.
-        var next = step(3000L, wristsY = 300f, hipsY = 200f, state = rest.newState).newState
-        next = step(3100L, wristsY = 290f, hipsY = 200f, state = next).newState
-        next = step(3200L, wristsY = 250f, hipsY = 150f, state = next).newState
-        next = step(3300L, wristsY = 150f, hipsY = 140f, state = next).newState
-        next = step(3400L, wristsY = 170f, hipsY = 150f, state = next).newState
-        assertEquals(MovementPhase.CONCENTRIC, next.currentPhase)
-        val lockout = step(3800L, wristsY = 170f, hipsY = 200f, state = next)
         assertTrue(lockout.repCompleted)
+        assertEquals(MovementPhase.TOP, lockout.newState.currentPhase)
+    }
+
+    @Test
+    @Ignore(
+        "BUG: CleanStrategy never aborts a dropped bar: with angles the rep is credited once hip and " +
+            "knee reach lockout after the settle time, without angles once the hips return near setup"
+    )
+    fun `dropped clean returns to IDLE and the next rep counts`() {
+        // Same pull and catch, but the bar is not racked: it falls to the knees, then the floor, and the
+        // lifter stands up without it.
+        var state = pullToCatch(1000L, ExercisePhaseState.initial())
+        state = step(1500L, wristsM = 2.5f, hipsM = 1.8f, bent = true, state = state).newState
+        state = step(1600L, wristsM = 3.0f, hipsM = 1.8f, bent = true, state = state).newState
+        val standing = step(1900L, wristsM = 3.0f, hipsM = 1.5f, bent = false, state = state)
+        assertFalse("standing up without the bar is no rep", standing.repCompleted)
+        assertEquals(MovementPhase.IDLE, standing.newState.currentPhase)
+
+        // The next attempt is racked and counts.
+        val next = standWithBar(3000L, pullToCatch(3000L, standing.newState))
+        assertTrue(next.repCompleted)
     }
 
     @Test

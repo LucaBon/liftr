@@ -217,8 +217,13 @@ class SnatchStrategyIntegrationTest {
         if (first.repCompleted) reps++
         assertEquals(MovementPhase.TOP, first.newState.currentPhase)
 
-        // Bar lowered from overhead (wrists below the head): back to IDLE, lift state cleared.
-        val lowered = step(2000L, wristsY = 150f, hipsY = 200f, state = first.newState)
+        // Wrists 1 cm above the head are still overhead: the lockout holds.
+        val almost = step(1800L, wristsY = 49f, hipsY = 200f, state = first.newState)
+        assertFalse(almost.repCompleted)
+        assertEquals(MovementPhase.TOP, almost.newState.currentPhase)
+
+        // Bar lowered from overhead (wrists 1 cm below the head): back to IDLE, lift state cleared.
+        val lowered = step(2000L, wristsY = 51f, hipsY = 200f, state = almost.newState)
         assertFalse(lowered.repCompleted)
         assertEquals(MovementPhase.IDLE, lowered.newState.currentPhase)
         assertEquals(null, lowered.newState.catchTime)

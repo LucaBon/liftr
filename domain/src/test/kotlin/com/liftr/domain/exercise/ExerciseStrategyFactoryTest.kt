@@ -42,6 +42,6 @@ class ExerciseStrategyFactoryTest {
 
     @Test
     fun `supported exercises cover every exercise type`() {
-        assertEquals(ExerciseType.entries.toSet(), factory.getSupportedExercises().toSet())
+        assertEquals(ExerciseType.entries.sorted(), factory.getSupportedExercises().sorted())
     }
 }
