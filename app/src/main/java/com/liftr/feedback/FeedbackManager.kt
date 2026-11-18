@@ -399,24 +399,29 @@ class FeedbackManager internal constructor(
     private fun speak(text: String, queueMode: Int) {
         if (!audioEnabled.get() || !ttsReady.get()) return
         val id = "liftr-${utteranceCounter.incrementAndGet()}"
-        synchronized(focusLock) {
-            if (suspendedByTransientLoss) return
-            cancelPendingReleaseLocked()
-            if (!focusHeld) {
-                focusHeld = runCatching { audioFocus.request(::onFocusChange) }
-                    .onFailure { Timber.w(it, "Audio focus request failed") }
-                    .getOrDefault(false)
-                if (!focusHeld) return
-            }
-            lastUtteranceId = id
-            // if the TTS process dies no end callback ever comes; onDone/onStop replace this
-            scheduleReleaseLocked(FOCUS_WATCHDOG_MS, id)
-        }
+        if (!claimFocusFor(id)) return
         // a rejected call never reports back, so nothing would end the focus we just took
         val result = runCatching { tts.speak(text, queueMode, null, id) }
             .onFailure { Timber.w(it, "TTS speak failed") }
             .getOrDefault(TextToSpeech.ERROR)
         if (result == TextToSpeech.ERROR) releaseIfLast(id)
+    }
+
+    /** Takes (or keeps) focus for utterance [id] and arms the watchdog; false means stay silent. */
+    private fun claimFocusFor(id: String): Boolean = synchronized(focusLock) {
+        if (suspendedByTransientLoss) return@synchronized false
+        cancelPendingReleaseLocked()
+        if (!focusHeld) {
+            focusHeld = runCatching { audioFocus.request(::onFocusChange) }
+                .onFailure { Timber.w(it, "Audio focus request failed") }
+                .getOrDefault(false)
+        }
+        if (focusHeld) {
+            lastUtteranceId = id
+            // if the TTS process dies no end callback ever comes; onDone/onStop replace this
+            scheduleReleaseLocked(FOCUS_WATCHDOG_MS, id)
+        }
+        focusHeld
     }
 
     private fun isDuplicateRep(repNumber: Int): Boolean {
