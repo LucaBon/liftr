@@ -6,6 +6,8 @@ import android.content.res.Configuration
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -48,7 +50,8 @@ class FeedbackManager internal constructor(
     private val clock: () -> Long,
     private val ttsFactory: (Context, TextToSpeech.OnInitListener, String?) -> TextToSpeech,
     private val vibrator: Vibrator,
-    private val audioFocus: SpeechAudioFocus
+    private val audioFocus: SpeechAudioFocus,
+    private val scheduler: (Long, Runnable) -> (() -> Unit)
 ) : IFeedbackEmitter {
 
     @Inject
@@ -57,19 +60,34 @@ class FeedbackManager internal constructor(
         System::currentTimeMillis,
         ::createAndroidTts,
         systemVibrator(appContext),
-        AndroidSpeechAudioFocus(appContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager)
+        AndroidSpeechAudioFocus(appContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager),
+        mainLooperScheduler()
     )
 
     companion object {
         /** Per-category minimum interval — no event category fires more often than this. */
         const val GLOBAL_CATEGORY_COOLDOWN_MS = 1500L
 
-        /** Guards against a double-fired rep event only: every real rep is announced. */
+        /** Guards against a double-fired jump event: every real jump is announced. */
         const val REP_COOLDOWN_MS = 300L
+
+        /** The same rep number inside this window is a double-fired event, not a new rep. */
+        const val REP_DUPLICATE_WINDOW_MS = 1500L
+
+        /** Focus is given back this long after the last cue ends, unless another cue follows. */
+        const val FOCUS_IDLE_RELEASE_MS = 4_000L
         const val FORM_WARNING_COOLDOWN_NORMAL_MS = 10_000L
         const val FORM_WARNING_COOLDOWN_VERBOSE_MS = 5_000L
         const val VELOCITY_ALERT_COOLDOWN_NORMAL_MS = 5_000L
         const val VELOCITY_ALERT_COOLDOWN_VERBOSE_MS = 3_000L
+
+        private fun mainLooperScheduler(): (Long, Runnable) -> (() -> Unit) {
+            val handler = Handler(Looper.getMainLooper())
+            return { delayMs, task ->
+                handler.postDelayed(task, delayMs)
+                ({ handler.removeCallbacks(task) })
+            }
+        }
 
         private fun createAndroidTts(
             context: Context,
@@ -104,27 +122,26 @@ class FeedbackManager internal constructor(
     private val lastFormWarningTime = ConcurrentHashMap<String, Long>()
     private val lastVelocityAlertTime = AtomicLong(0L)
 
-    /** The set is over once its closing cue is spoken or cut off; speech errors also end ducking. */
+    /**
+     * Focus ends when the last utterance handed to TTS has finished (or was cut off) and no
+     * cue follows within [FOCUS_IDLE_RELEASE_MS]. Callbacks for earlier, flushed utterances are ignored.
+     */
     private val progressListener = object : UtteranceProgressListener() {
         override fun onStart(utteranceId: String?) = Unit
 
-        override fun onDone(utteranceId: String?) = endOfUtterance(utteranceId)
+        override fun onDone(utteranceId: String?) = scheduleReleaseIfLast(utteranceId)
 
-        override fun onStop(utteranceId: String?, interrupted: Boolean) = endOfUtterance(utteranceId)
+        override fun onStop(utteranceId: String?, interrupted: Boolean) = scheduleReleaseIfLast(utteranceId)
 
         @Deprecated("Deprecated in Java")
         override fun onError(utteranceId: String?) {
             Timber.w("TTS utterance %s failed", utteranceId)
-            releaseFocus()
+            releaseIfLast(utteranceId)
         }
 
         override fun onError(utteranceId: String?, errorCode: Int) {
             Timber.w("TTS utterance %s failed (error=%d)", utteranceId, errorCode)
-            releaseFocus()
-        }
-
-        private fun endOfUtterance(utteranceId: String?) {
-            if (utteranceId != null && utteranceId == setEndUtteranceId.get()) releaseFocus()
+            releaseIfLast(utteranceId)
         }
     }
 
@@ -135,10 +152,15 @@ class FeedbackManager internal constructor(
     private val _voiceAvailable = MutableStateFlow(false)
     val voiceAvailable: StateFlow<Boolean> = _voiceAvailable.asStateFlow()
 
-    // Audio focus is held for the whole set (first spoken cue until the set ends).
-    private val focusHeld = AtomicBoolean(false)
+    // Audio focus is held from the first spoken cue until the speech has been idle for
+    // FOCUS_IDLE_RELEASE_MS. All of this state is guarded by focusLock: TTS and audio-focus
+    // callbacks arrive on binder threads while cues come from the main thread.
+    private val focusLock = Any()
+    private var focusHeld = false
+    private var lastUtteranceId: String? = null
+    private var cancelPendingRelease: (() -> Unit)? = null
     private val utteranceCounter = AtomicLong(0L)
-    private val setEndUtteranceId = AtomicReference<String?>(null)
+    private val lastRep = AtomicReference<Pair<Int, Long>?>(null)
     @Volatile
     private var tts: TextToSpeech = createTts(engine = null)
 
@@ -163,7 +185,7 @@ class FeedbackManager internal constructor(
         val level = verbosity.get()
         when (event) {
             is FeedbackEvent.RepCounted -> {
-                if (!throttleCategory("rep", REP_COOLDOWN_MS)) return
+                if (isDuplicateRep(event.repNumber)) return
                 speak("${event.repNumber}", TextToSpeech.QUEUE_FLUSH)
                 vibrateShort()
             }
@@ -177,11 +199,7 @@ class FeedbackManager internal constructor(
             }
             is FeedbackEvent.SetComplete -> {
                 if (!throttleCategory("set")) return
-                speak(
-                    localizedContext.getString(R.string.tts_set_complete),
-                    TextToSpeech.QUEUE_FLUSH,
-                    endsSet = true
-                )
+                speakRes(R.string.tts_set_complete, TextToSpeech.QUEUE_ADD)
                 vibrateDouble()
             }
             is FeedbackEvent.VelocityLossAlert -> {
@@ -262,7 +280,7 @@ class FeedbackManager internal constructor(
         if (locale == currentLocale.get()) return
         currentLocale.set(locale)
         localizedContext = localizedContextFor(locale)
-        if (ttsReady.get()) applyLocaleToTts(locale)
+        if (ttsReady.get()) _voiceAvailable.value = applyLocaleToTts(locale)
     }
 
     override fun setVerbosity(verbosity: FeedbackVerbosity) {
@@ -312,8 +330,9 @@ class FeedbackManager internal constructor(
     private fun createTts(engine: String?): TextToSpeech {
         val listener = TextToSpeech.OnInitListener { status ->
             if (status == TextToSpeech.SUCCESS) {
-                applyLocaleToTts(currentLocale.get())
+                val usable = applyLocaleToTts(currentLocale.get())
                 ttsReady.set(true)
+                _voiceAvailable.value = usable
             } else {
                 Timber.w("TextToSpeech init failed (status=%d), spoken cues disabled", status)
                 ttsReady.set(false)
@@ -332,18 +351,18 @@ class FeedbackManager internal constructor(
      * voice for it — this is what makes pronunciation actually sound decent,
      * since many devices ship both a compressed and a neural voice per locale.
      */
-    private fun applyLocaleToTts(locale: Locale) {
+    private fun applyLocaleToTts(locale: Locale): Boolean {
         var usable = languageUsable(setTtsLanguage(locale))
         if (!usable) {
             // Fall back to English — the default resource strings are English.
             usable = languageUsable(setTtsLanguage(Locale.ENGLISH))
             if (!usable) Timber.w("No usable TTS language for %s or English", locale)
         }
-        _voiceAvailable.value = usable
         val bestVoice = pickBestVoice(locale) ?: pickBestVoice(Locale.ENGLISH)
         if (bestVoice != null) {
             runCatching { tts.voice = bestVoice }
         }
+        return usable
     }
 
     private fun setTtsLanguage(locale: Locale): Int =
@@ -368,25 +387,67 @@ class FeedbackManager internal constructor(
         speak(localizedContext.getString(resId), queueMode)
     }
 
-    private fun speak(text: String, queueMode: Int, endsSet: Boolean = false) {
+    private fun speak(text: String, queueMode: Int) {
         if (!audioEnabled.get() || !ttsReady.get()) return
-        acquireFocus()
         val id = "liftr-${utteranceCounter.incrementAndGet()}"
-        if (endsSet) setEndUtteranceId.set(id)
+        synchronized(focusLock) {
+            cancelPendingReleaseLocked()
+            if (!focusHeld) {
+                focusHeld = runCatching { audioFocus.request(::onFocusChange) }
+                    .onFailure { Timber.w(it, "Audio focus request failed") }
+                    .getOrDefault(false)
+            }
+            lastUtteranceId = id
+        }
         tts.speak(text, queueMode, null, id)
     }
 
-    private fun acquireFocus() {
-        if (focusHeld.compareAndSet(false, true)) {
-            runCatching { audioFocus.request() }.onFailure { Timber.w(it, "Audio focus request failed") }
+    private fun isDuplicateRep(repNumber: Int): Boolean {
+        val now = clock()
+        val previous = lastRep.getAndSet(repNumber to now)
+        return previous != null && previous.first == repNumber && now - previous.second < REP_DUPLICATE_WINDOW_MS
+    }
+
+    private fun onFocusChange(change: Int) {
+        when (change) {
+            AudioManager.AUDIOFOCUS_LOSS -> releaseFocus()
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> runCatching { tts.stop() }
         }
     }
 
-    private fun releaseFocus() {
-        setEndUtteranceId.set(null)
-        if (focusHeld.compareAndSet(true, false)) {
+    private fun scheduleReleaseIfLast(utteranceId: String?) {
+        synchronized(focusLock) {
+            if (utteranceId == null || utteranceId != lastUtteranceId || !focusHeld) return
+            cancelPendingReleaseLocked()
+            cancelPendingRelease = scheduler(FOCUS_IDLE_RELEASE_MS) {
+                synchronized(focusLock) {
+                    // a cue spoken after this fired but before it got the lock replaced the id
+                    if (lastUtteranceId == utteranceId) releaseFocusLocked()
+                }
+            }
+        }
+    }
+
+    private fun releaseIfLast(utteranceId: String?) {
+        synchronized(focusLock) {
+            if (utteranceId != null && utteranceId == lastUtteranceId) releaseFocusLocked()
+        }
+    }
+
+    private fun releaseFocus() = synchronized(focusLock) { releaseFocusLocked() }
+
+    private fun releaseFocusLocked() {
+        cancelPendingReleaseLocked()
+        lastUtteranceId = null
+        if (focusHeld) {
+            focusHeld = false
             runCatching { audioFocus.abandon() }.onFailure { Timber.w(it, "Audio focus abandon failed") }
         }
+    }
+
+    private fun cancelPendingReleaseLocked() {
+        cancelPendingRelease?.invoke()
+        cancelPendingRelease = null
     }
 
     private fun playTone() {
@@ -417,7 +478,7 @@ class FeedbackManager internal constructor(
         vibrate(VibrationEffect.createWaveform(longArrayOf(0, 60, 80, 60, 80, 60), -1))
     }
 
-    private fun vibrate(effect: VibrationEffect?) {
+    private fun vibrate(effect: VibrationEffect) {
         if (!hapticEnabled.get()) return
         vibrator.vibrate(effect)
     }

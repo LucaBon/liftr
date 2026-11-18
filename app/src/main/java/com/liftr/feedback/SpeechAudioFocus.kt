@@ -6,7 +6,8 @@ import android.media.AudioManager
 
 /** Audio focus held while a set is running so spoken cues duck the user's music. */
 internal interface SpeechAudioFocus {
-    fun request()
+    /** Asks for transient-may-duck focus; returns whether it was granted. [onFocusChange] gets focus-change codes. */
+    fun request(onFocusChange: (Int) -> Unit): Boolean
     fun abandon()
 }
 
@@ -23,15 +24,16 @@ internal class AndroidSpeechAudioFocus(
     private var request: AudioFocusRequest? = null
 
     @Synchronized
-    override fun request() {
-        if (request != null) return
+    override fun request(onFocusChange: (Int) -> Unit): Boolean {
+        if (request != null) return true
         val focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
             .setAudioAttributes(speechAudioAttributes())
             .setWillPauseWhenDucked(false)
-            .setOnAudioFocusChangeListener { }
+            .setOnAudioFocusChangeListener { onFocusChange(it) }
             .build()
-        audioManager.requestAudioFocus(focusRequest)
-        request = focusRequest
+        val granted = audioManager.requestAudioFocus(focusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        if (granted) request = focusRequest
+        return granted
     }
 
     @Synchronized

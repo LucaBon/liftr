@@ -1,5 +1,6 @@
 package com.liftr.feedback
 
+import android.app.Application
 import android.content.Context
 import android.os.Vibrator
 import android.speech.tts.TextToSpeech
@@ -16,22 +17,52 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
 /** Speech, haptic, audio focus and voice-availability behaviour of [FeedbackManager]. */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
 class FeedbackManagerBehaviorTest {
 
     private class FakeFocus : SpeechAudioFocus {
         var requests = 0
         var abandons = 0
         var held = false
-        override fun request() { requests++; held = true }
+        var grant = true
+        var onChange: (Int) -> Unit = {}
+        override fun request(onFocusChange: (Int) -> Unit): Boolean {
+            requests++
+            onChange = onFocusChange
+            held = grant
+            return grant
+        }
         override fun abandon() { abandons++; held = false }
+    }
+
+    private class FakeScheduler {
+        class Task(val delayMs: Long, val runnable: Runnable) {
+            var cancelled = false
+            var ran = false
+        }
+
+        val tasks = mutableListOf<Task>()
+        val pending get() = tasks.filter { !it.cancelled && !it.ran }
+        fun schedule(delayMs: Long, runnable: Runnable): () -> Unit {
+            val task = Task(delayMs, runnable)
+            tasks += task
+            return { task.cancelled = true }
+        }
+        fun fireAll() = pending.forEach { it.ran = true; it.runnable.run() }
     }
 
     private var now = 1_000_000L
     private val focus = FakeFocus()
+    private val scheduler = FakeScheduler()
     private val vibrator = mockk<Vibrator>(relaxed = true)
-    private val context = mockk<Context>(relaxed = true)
+    private val context: Context get() = RuntimeEnvironment.getApplication()
     private val initListeners = mutableListOf<TextToSpeech.OnInitListener>()
     private val engines = mutableListOf<TextToSpeech>()
     private val utteranceListeners = mutableMapOf<TextToSpeech, UtteranceProgressListener>()
@@ -57,9 +88,6 @@ class FeedbackManagerBehaviorTest {
 
     @Before
     fun setUp() {
-        val localized = mockk<Context>(relaxed = true)
-        every { localized.getString(any<Int>()) } returns "cue"
-        every { context.createConfigurationContext(any()) } returns localized
         manager = FeedbackManager(
             appContext = context,
             clock = { now },
@@ -68,7 +96,8 @@ class FeedbackManagerBehaviorTest {
                 newTts().also { tts = it }
             },
             vibrator = vibrator,
-            audioFocus = focus
+            audioFocus = focus,
+            scheduler = scheduler::schedule
         )
     }
 
@@ -112,11 +141,11 @@ class FeedbackManagerBehaviorTest {
         manager.emit(FeedbackEvent.DepthInsufficient)
         now += 800
         manager.emit(FeedbackEvent.DepthInsufficient)
-        manager.emit(FeedbackEvent.VelocityLossAlert(0.3f))
-        now += 800
-        manager.emit(FeedbackEvent.VelocityLossAlert(0.3f))
+        verify(exactly = 1) { tts.speak(any<CharSequence>(), any(), any(), any()) }
 
-        // one depth warning and one velocity warning, the repeats are held back
+        // once the 1500 ms category cooldown has passed the warning speaks again
+        now += 800
+        manager.emit(FeedbackEvent.DepthInsufficient)
         verify(exactly = 2) { tts.speak(any<CharSequence>(), any(), any(), any()) }
     }
 
@@ -160,42 +189,6 @@ class FeedbackManagerBehaviorTest {
     }
 
     @Test
-    fun `audio focus is abandoned once the set complete cue has been spoken`() {
-        initOk()
-        manager.emit(FeedbackEvent.RepCounted(1))
-        now += 800
-        manager.emit(FeedbackEvent.SetComplete)
-        assertTrue("still ducking while the cue plays", focus.held)
-
-        utteranceListeners.getValue(tts).onDone(spokenIds.last())
-
-        assertFalse(focus.held)
-        assertEquals(1, focus.abandons)
-    }
-
-    @Test
-    fun `audio focus is abandoned when the set complete cue is cut off`() {
-        initOk()
-        manager.emit(FeedbackEvent.SetComplete)
-
-        @Suppress("DEPRECATION")
-        utteranceListeners.getValue(tts).onStop(spokenIds.last(), true)
-
-        assertFalse(focus.held)
-    }
-
-    @Test
-    fun `audio focus is abandoned when speech fails`() {
-        initOk()
-        manager.emit(FeedbackEvent.RepCounted(1))
-
-        @Suppress("DEPRECATION")
-        utteranceListeners.getValue(tts).onError(spokenIds.last())
-
-        assertFalse(focus.held)
-    }
-
-    @Test
     fun `audio focus is abandoned when speech is stopped`() {
         initOk()
         manager.emit(FeedbackEvent.RepCounted(1))
@@ -225,15 +218,193 @@ class FeedbackManagerBehaviorTest {
         assertFalse(focus.held)
     }
 
+    private fun listener() = utteranceListeners.getValue(tts)
+
     @Test
-    fun `a new set requests focus again after the previous one ended`() {
+    fun `focus is abandoned after the last utterance finishes and no cue follows within the idle window`() {
         initOk()
         manager.emit(FeedbackEvent.RepCounted(1))
-        manager.stopCurrentSpeech()
+        listener().onDone(spokenIds.last())
+
+        val pending = scheduler.pending.single()
+        assertEquals(FeedbackManager.FOCUS_IDLE_RELEASE_MS, pending.delayMs)
+        assertTrue("still ducking inside the idle window", focus.held)
+
+        scheduler.fireAll()
+
+        assertFalse(focus.held)
+        assertEquals(1, focus.abandons)
+    }
+
+    @Test
+    fun `a rep inside the idle window keeps focus and cancels the pending release`() {
+        initOk()
+        manager.emit(FeedbackEvent.RepCounted(1))
+        listener().onDone(spokenIds.last())
+        val pending = scheduler.pending.single()
+
         now += 800
+        manager.emit(FeedbackEvent.RepCounted(2))
+
+        assertTrue(pending.cancelled)
+        assertTrue(scheduler.pending.isEmpty())
+        assertTrue(focus.held)
+        assertEquals(1, focus.requests)
+    }
+
+    @Test
+    fun `a stale release that already fired its callback does not drop focus after a new cue`() {
+        initOk()
+        manager.emit(FeedbackEvent.RepCounted(1))
+        listener().onDone(spokenIds.last())
+        val stale = scheduler.pending.single()
+
+        now += 800
+        manager.emit(FeedbackEvent.RepCounted(2))
+        stale.runnable.run()
+
+        assertTrue(focus.held)
+    }
+
+    @Test
+    fun `onDone of a flushed non-last utterance does not schedule a release`() {
+        initOk()
+        manager.emit(FeedbackEvent.RepCounted(1))
+        val first = spokenIds.last()
+        now += 800
+        manager.emit(FeedbackEvent.RepCounted(2))
+
+        listener().onStop(first, true)
+        listener().onDone(first)
+
+        assertTrue(scheduler.pending.isEmpty())
+        assertTrue(focus.held)
+    }
+
+    @Test
+    fun `a count-only set without SetComplete releases focus after the last count`() {
+        initOk()
+        repeat(3) {
+            manager.emit(FeedbackEvent.RepCounted(it + 1))
+            listener().onDone(spokenIds.last())
+            now += 2_000
+        }
+        scheduler.fireAll()
+
+        assertFalse(focus.held)
+        assertEquals(1, focus.requests)
+        assertEquals(1, focus.abandons)
+
+        // the next set ducks again
+        now += 30_000
+        manager.emit(FeedbackEvent.RepCounted(1))
+        assertEquals(2, focus.requests)
+        assertTrue(focus.held)
+    }
+
+    @Test
+    fun `an error on the last utterance releases focus at once`() {
+        initOk()
         manager.emit(FeedbackEvent.RepCounted(1))
 
+        @Suppress("DEPRECATION")
+        listener().onError(spokenIds.last())
+
+        assertFalse(focus.held)
+    }
+
+    @Test
+    fun `an error on an earlier utterance keeps focus`() {
+        initOk()
+        manager.emit(FeedbackEvent.RepCounted(1))
+        val first = spokenIds.last()
+        now += 800
+        manager.emit(FeedbackEvent.RepCounted(2))
+
+        @Suppress("DEPRECATION")
+        listener().onError(first)
+
+        assertTrue(focus.held)
+    }
+
+    @Test
+    fun `losing focus to another app clears the held state so the next cue asks again`() {
+        initOk()
+        manager.emit(FeedbackEvent.RepCounted(1))
+
+        focus.onChange(android.media.AudioManager.AUDIOFOCUS_LOSS)
+        assertFalse(focus.held)
+        now += 800
+        manager.emit(FeedbackEvent.RepCounted(2))
+
         assertEquals(2, focus.requests)
+    }
+
+    @Test
+    fun `a transient focus loss such as a call stops the current utterance`() {
+        initOk()
+        manager.emit(FeedbackEvent.RepCounted(1))
+
+        focus.onChange(android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+
+        verify { tts.stop() }
+    }
+
+    @Test
+    fun `focus that was not granted is never abandoned and is asked for again`() {
+        initOk()
+        focus.grant = false
+        manager.emit(FeedbackEvent.RepCounted(1))
+        listener().onDone(spokenIds.last())
+        scheduler.fireAll()
+        manager.stopCurrentSpeech()
+
+        assertEquals(0, focus.abandons)
+        now += 800
+        manager.emit(FeedbackEvent.RepCounted(2))
+        assertEquals(2, focus.requests)
+    }
+
+    @Test
+    fun `two different rep numbers 200 ms apart are both spoken`() {
+        initOk()
+        manager.emit(FeedbackEvent.RepCounted(4))
+        now += 200
+        manager.emit(FeedbackEvent.RepCounted(5))
+
+        verify(exactly = 2) { tts.speak(any<CharSequence>(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `the same rep number twice is spoken once`() {
+        initOk()
+        manager.emit(FeedbackEvent.RepCounted(4))
+        now += 200
+        manager.emit(FeedbackEvent.RepCounted(4))
+
+        verify(exactly = 1) { tts.speak(any<CharSequence>(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `rep one of the next set is spoken even if the last set also ended on one`() {
+        initOk()
+        manager.emit(FeedbackEvent.RepCounted(1))
+        now += 20_000
+        manager.emit(FeedbackEvent.RepCounted(1))
+
+        verify(exactly = 2) { tts.speak(any<CharSequence>(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `SetComplete is queued behind the last count instead of cutting it off`() {
+        initOk()
+        manager.emit(FeedbackEvent.RepCounted(5))
+        now += 200
+        manager.emit(FeedbackEvent.SetComplete)
+
+        verify(exactly = 1) {
+            tts.speak(any<CharSequence>(), TextToSpeech.QUEUE_ADD, any(), any())
+        }
     }
 
     @Test
@@ -318,11 +489,11 @@ class FeedbackManagerBehaviorTest {
     }
 
     @Test
-    fun `utterance ids are unique so repeated text still reports progress`() {
+    fun `utterance ids are unique so a flushed cue cannot be mistaken for the last one`() {
         initOk()
-        manager.emit(FeedbackEvent.RepCounted(1))
-        now += 800
-        manager.emit(FeedbackEvent.RepCounted(1))
+        manager.emit(FeedbackEvent.PersonalRecord)
+        now += 2_000
+        manager.emit(FeedbackEvent.PersonalRecord)
 
         assertEquals(2, spokenIds.toSet().size)
     }
