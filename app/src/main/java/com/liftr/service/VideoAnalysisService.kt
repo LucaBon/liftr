@@ -36,10 +36,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -339,9 +336,8 @@ class VideoAnalysisService : LifecycleService() {
                     // the raw file stays until the summary is dismissed.
                     val keepForTap = exerciseType.tracksBarPlate() &&
                         summary.barTrackSource == BarTrackSource.LANDMARKS
-                    if (annotatedPath != null && !keepForTap) {
-                        videoStorageRepository.deleteRecording(videoFile)
-                    }
+                    recordingsToDelete(annotatedPath, keepForTap, videoFile)
+                        .forEach { videoStorageRepository.deleteRecording(it) }
                     val playbackPath = annotatedPath ?: videoFile.absolutePath
                     finish(
                         owner,
@@ -509,55 +505,13 @@ class VideoAnalysisService : LifecycleService() {
         /** Progress of the queue: [AnalysisState.Analyzing] while it runs, else [AnalysisState.Idle]. */
         val analysisState: StateFlow<AnalysisState> = _analysisState.asStateFlow()
 
-        /** A finished analysis waiting for the screen that started it. */
-        private class Finished(val owner: String, val state: AnalysisState)
+        /** See [AnalysisResultBus.results]. */
+        fun results(owner: String): Flow<AnalysisState> = AnalysisResultBus.results(owner)
 
-        private val finished = MutableStateFlow<List<Finished>>(emptyList())
-        private val releasedOwners = ConcurrentHashMap.newKeySet<String>()
+        /** See [AnalysisResultBus.release]. */
+        fun release(owner: String) = AnalysisResultBus.release(owner)
 
-        /**
-         * Each finished analysis [owner] started, [AnalysisState.Complete] or
-         * [AnalysisState.Error], in queue order and delivered once. Results wait
-         * until collected, so none is lost while the screen isn't listening,
-         * none overwrites another that finished just before it, and none
-         * reaches a different workout.
-         */
-        fun results(owner: String): Flow<AnalysisState> = finished
-            .map { all -> all.filter { it.owner == owner } }
-            .filter { it.isNotEmpty() }
-            .transform { mine ->
-                finished.update { all -> all.filterNot { it in mine } }
-                mine.forEach { emit(it.state) }
-            }
-
-        /**
-         * [owner] is gone (its screen closed): drop its results, now and for
-         * analyses still queued, with their videos, which nobody can open.
-         */
-        fun release(owner: String) {
-            releasedOwners.add(owner)
-            var dropped = emptyList<Finished>()
-            finished.update { all ->
-                dropped = all.filter { it.owner == owner }
-                all - dropped.toSet()
-            }
-            dropped.forEach { deleteVideos(it.state) }
-        }
-
-        private fun finish(owner: String, result: AnalysisState) {
-            if (owner in releasedOwners) {
-                deleteVideos(result)
-            } else {
-                finished.update { it + Finished(owner, result) }
-            }
-        }
-
-        private fun deleteVideos(result: AnalysisState) {
-            if (result is AnalysisState.Complete) {
-                runCatching { File(result.recordedVideoPath).delete() }
-                result.sourceVideoPath?.let { runCatching { File(it).delete() } }
-            }
-        }
+        private fun finish(owner: String, result: AnalysisState) = AnalysisResultBus.finish(owner, result)
 
         private val recordingActive = MutableStateFlow(false)
 

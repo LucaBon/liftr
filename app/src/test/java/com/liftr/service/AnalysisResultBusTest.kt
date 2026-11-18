@@ -1,0 +1,100 @@
+package com.liftr.service
+
+import app.cash.turbine.test
+import com.liftr.service.VideoAnalysisService.AnalysisState
+import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.io.File
+
+class AnalysisResultBusTest {
+
+    private val deleted = mutableListOf<String>()
+
+    @Before
+    fun setUp() {
+        AnalysisResultBus.reset()
+        AnalysisResultBus.fileDeleter = { deleted.add(it.path) }
+    }
+
+    @After
+    fun tearDown() {
+        AnalysisResultBus.reset()
+    }
+
+    private fun complete(playback: String, source: String?) = AnalysisState.Complete(
+        summary = mockk(relaxed = true),
+        recordedVideoPath = playback,
+        sourceVideoPath = source
+    )
+
+    @Test
+    fun `results go only to their owner, in order, exactly once`() = runTest {
+        val a1 = AnalysisState.Error("a1")
+        val b1 = AnalysisState.Error("b1")
+        val a2 = AnalysisState.Error("a2")
+        AnalysisResultBus.finish("A", a1)
+        AnalysisResultBus.finish("B", b1)
+        AnalysisResultBus.finish("A", a2)
+
+        AnalysisResultBus.results("A").test {
+            assertEquals(a1, awaitItem())
+            assertEquals(a2, awaitItem())
+            expectNoEvents()
+            cancel()
+        }
+        // Already delivered: a second collector for A sees nothing, B still has its own.
+        AnalysisResultBus.results("A").test {
+            expectNoEvents()
+            cancel()
+        }
+        AnalysisResultBus.results("B").test {
+            assertEquals(b1, awaitItem())
+            expectNoEvents()
+            cancel()
+        }
+        // A result finished while a collector is already waiting is delivered to it.
+        AnalysisResultBus.results("A").test {
+            val late = AnalysisState.Error("late")
+            AnalysisResultBus.finish("A", late)
+            assertEquals(late, awaitItem())
+            cancel()
+        }
+    }
+
+    @Test
+    fun `released owner's finished and later results delete their videos`() {
+        AnalysisResultBus.finish("A", complete("/v/a_playback.mp4", "/v/a_source.mp4"))
+        AnalysisResultBus.release("A")
+        assertEquals(listOf("/v/a_playback.mp4", "/v/a_source.mp4"), deleted)
+
+        deleted.clear()
+        AnalysisResultBus.finish("A", complete("/v/a2_playback.mp4", null))
+        AnalysisResultBus.finish("A", AnalysisState.Error("x"))
+        assertEquals(listOf("/v/a2_playback.mp4"), deleted)
+    }
+
+    @Test
+    fun `release leaves other owners' results and videos alone`() = runTest {
+        val b = complete("/v/b.mp4", "/v/b_src.mp4")
+        AnalysisResultBus.finish("B", b)
+        AnalysisResultBus.release("A")
+        assertTrue(deleted.isEmpty())
+        AnalysisResultBus.results("B").test {
+            assertEquals(b, awaitItem())
+            cancel()
+        }
+    }
+
+    @Test
+    fun `raw recording is kept when the plate was not found even with an annotated export`() {
+        val video = File("raw.mp4")
+        assertTrue(recordingsToDelete("annotated.mp4", keepForTap = true, video = video).isEmpty())
+        assertEquals(listOf(video), recordingsToDelete("annotated.mp4", keepForTap = false, video = video))
+        assertTrue(recordingsToDelete(null, keepForTap = false, video = video).isEmpty())
+    }
+}

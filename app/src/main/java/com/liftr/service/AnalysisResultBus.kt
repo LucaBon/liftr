@@ -1,0 +1,87 @@
+package com.liftr.service
+
+import com.liftr.service.VideoAnalysisService.AnalysisState
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transform
+import kotlinx.coroutines.flow.update
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * Process-global, owner-keyed delivery of finished analyses. Kept a singleton
+ * object (not Hilt-injected): the service and the screens that started the
+ * analyses share it across the service's lifetime.
+ */
+object AnalysisResultBus {
+
+    /** A finished analysis waiting for the screen that started it. */
+    private class Finished(val owner: String, val state: AnalysisState)
+
+    /** Deletes a video file; tests replace it. */
+    @Volatile
+    internal var fileDeleter: (File) -> Unit = { it.delete() }
+
+    private val finished = MutableStateFlow<List<Finished>>(emptyList())
+    private val releasedOwners = ConcurrentHashMap.newKeySet<String>()
+
+    /**
+     * Each finished analysis [owner] started, [AnalysisState.Complete] or
+     * [AnalysisState.Error], in queue order and delivered once. Results wait
+     * until collected, so none is lost while the screen isn't listening,
+     * none overwrites another that finished just before it, and none
+     * reaches a different workout.
+     */
+    fun results(owner: String): Flow<AnalysisState> = finished
+        .map { all -> all.filter { it.owner == owner } }
+        .filter { it.isNotEmpty() }
+        .transform { mine ->
+            finished.update { all -> all.filterNot { it in mine } }
+            mine.forEach { emit(it.state) }
+        }
+
+    /**
+     * [owner] is gone (its screen closed): drop its results, now and for
+     * analyses still queued, with their videos, which nobody can open.
+     */
+    fun release(owner: String) {
+        releasedOwners.add(owner)
+        var dropped = emptyList<Finished>()
+        finished.update { all ->
+            dropped = all.filter { it.owner == owner }
+            all - dropped.toSet()
+        }
+        dropped.forEach { deleteVideos(it.state) }
+    }
+
+    internal fun finish(owner: String, result: AnalysisState) {
+        if (owner in releasedOwners) {
+            deleteVideos(result)
+        } else {
+            finished.update { it + Finished(owner, result) }
+        }
+    }
+
+    private fun deleteVideos(result: AnalysisState) {
+        if (result is AnalysisState.Complete) {
+            runCatching { fileDeleter(File(result.recordedVideoPath)) }
+            result.sourceVideoPath?.let { runCatching { fileDeleter(File(it)) } }
+        }
+    }
+
+    /** Back to the initial state and the real deleter, for tests. */
+    internal fun reset() {
+        finished.value = emptyList()
+        releasedOwners.clear()
+        fileDeleter = { it.delete() }
+    }
+}
+
+/**
+ * The raw recording [video] goes once an annotated export exists, unless
+ * [keepForTap]: the lifter can still tap the plate and analyze again.
+ */
+fun recordingsToDelete(annotatedPath: String?, keepForTap: Boolean, video: File): List<File> =
+    if (annotatedPath != null && !keepForTap) listOf(video) else emptyList()
