@@ -1,0 +1,279 @@
+package com.liftr.ui.screens.workout
+
+import android.content.Context
+import android.content.Intent
+import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import androidx.camera.video.VideoRecordEvent
+import androidx.lifecycle.SavedStateHandle
+import com.liftr.R
+import com.liftr.data.export.VideoShareManager
+import com.liftr.domain.logging.Logger
+import com.liftr.domain.model.BarTrackSource
+import com.liftr.domain.model.CalibrationData
+import com.liftr.domain.model.ExerciseType
+import com.liftr.domain.model.RepQualityScore
+import com.liftr.domain.model.SetSummary
+import com.liftr.domain.model.Workout
+import com.liftr.domain.repository.CalibrationRepository
+import com.liftr.domain.repository.CustomExerciseRepository
+import com.liftr.domain.repository.SettingsRepository
+import com.liftr.domain.repository.VideoStorageRepository
+import com.liftr.domain.usecase.AnalyzeRepUseCase
+import com.liftr.domain.usecase.CheckPersonalRecordsUseCase
+import com.liftr.domain.usecase.LogManualSetUseCase
+import com.liftr.domain.usecase.ProcessWorkoutFrameUseCase
+import com.liftr.domain.usecase.SaveWorkoutUseCase
+import com.liftr.domain.value.Kilograms
+import com.liftr.domain.value.MetersPerSecond
+import com.liftr.domain.value.RepCount
+import com.liftr.domain.vision.IPoseDetector
+import com.liftr.feedback.FakeFeedbackEmitter
+import com.liftr.service.VideoAnalysisService
+import com.liftr.service.VideoAnalysisService.AnalysisState
+import com.liftr.vision.camera.CameraManager
+import com.liftr.vision.camera.PostExerciseRecorder
+import com.liftr.vision.camera.VideoRecordingManager
+import io.mockk.Runs
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkAll
+import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.yield
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.ByteArrayInputStream
+
+/**
+ * Shared harness of the ViewModel session tests: a real [WorkoutViewModel] over mocked
+ * collaborators, with the analysis service replaced by flows the test controls, one per owner.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+abstract class WorkoutViewModelTestBase {
+
+    @get:Rule val instantExecutorRule = InstantTaskExecutorRule()
+    @get:Rule val temp = TemporaryFolder()
+
+    protected val testDispatcher = StandardTestDispatcher()
+    protected val analysisMode = MutableStateFlow("post_exercise")
+    /** One result flow per owner, as the bus has: a result for an old owner reaches nobody. */
+    protected val resultFlows = mutableMapOf<String, MutableSharedFlow<AnalysisState>>()
+
+    /** Owners the ViewModel subscribed to, oldest first; the last one is the current owner. */
+    protected val subscribedOwners = mutableListOf<String>()
+
+    /** Owners handed to [VideoAnalysisService.createIntent], one per analysis handed over. */
+    protected val handedOverOwners = mutableListOf<String>()
+
+    /** The event callback of every recording started, oldest first. */
+    protected val recordingCallbacks = mutableListOf<(VideoRecordEvent) -> Unit>()
+    protected val releasedOwners = mutableListOf<String>()
+    protected val currentOwner get() = subscribedOwners.last()
+
+    protected lateinit var saveWorkoutUseCase: SaveWorkoutUseCase
+    protected lateinit var videoRecordingManager: VideoRecordingManager
+    protected lateinit var postExerciseRecorder: PostExerciseRecorder
+    protected lateinit var videoStorageRepository: VideoStorageRepository
+    protected lateinit var context: Context
+    protected lateinit var viewModel: WorkoutViewModel
+
+    /** Every workout handed to the (mocked) persistence, in call order. */
+    protected val savedWorkouts = mutableListOf<Workout>()
+
+    /** Stubs the process-global service companion: results per owner, intents, releases. */
+    protected fun stubAnalysisService() {
+        every { VideoAnalysisService.results(any()) } answers {
+            val owner = firstArg<String>()
+            subscribedOwners += owner
+            resultFlows.getOrPut(owner) { MutableSharedFlow(extraBufferCapacity = 16) }
+        }
+        every { VideoAnalysisService.release(any()) } answers { releasedOwners += firstArg<String>() }
+        // The companion is a spy: stub what would otherwise leave static state behind.
+        every { VideoAnalysisService.setRecordingActive(any()) } just Runs
+        every {
+            VideoAnalysisService.createIntent(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+        } answers {
+            handedOverOwners += secondArg<String>()
+            mockk<Intent>(relaxed = true)
+        }
+    }
+
+    @Before
+    fun setup() {
+        Dispatchers.setMain(testDispatcher)
+        mockkObject(VideoAnalysisService.Companion)
+        stubAnalysisService()
+
+        saveWorkoutUseCase = mockk(relaxed = true)
+        coEvery { saveWorkoutUseCase(any()) } coAnswers {
+            savedWorkouts += firstArg<SaveWorkoutUseCase.Params>().workout
+            // mockk hands a Result back unboxed unless the answer suspends once.
+            yield()
+            Result.success(1L)
+        }
+        videoRecordingManager = mockk(relaxed = true)
+        postExerciseRecorder = mockk()
+        videoStorageRepository = mockk(relaxed = true)
+        context = mockk(relaxed = true)
+        val capture = mockk<PostExerciseRecorder.Capture>()
+        every { capture.start(any(), capture(recordingCallbacks)) } returns true
+        every { postExerciseRecorder.acquire() } returns capture
+
+        val settingsRepository = mockk<SettingsRepository>()
+        every { settingsRepository.getBooleanSetting(any(), any()) } answers { flowOf(secondArg<Boolean>()) }
+        every { settingsRepository.getFloatSetting(any(), any()) } answers { flowOf(secondArg<Float>()) }
+        every { settingsRepository.getStringSetting(any(), any()) } answers { flowOf(secondArg<String>()) }
+        every { settingsRepository.getStringSetting("analysis_mode", any()) } returns analysisMode
+        val calibrationRepository = mockk<CalibrationRepository>()
+        every { calibrationRepository.getCalibrationData() } returns flowOf(
+            CalibrationData(pixelsPerMeter = 500f, userHeight = 1.8f, shoulderWidth = 0.45f)
+        )
+        val customExerciseRepository = mockk<CustomExerciseRepository>()
+        every { customExerciseRepository.getExerciseNames() } returns flowOf(emptyList())
+        val poseDetector = mockk<IPoseDetector>(relaxed = true)
+        every { poseDetector.isAvailable() } returns true
+
+        viewModel = WorkoutViewModel(
+            processFrameUseCase = mockk<ProcessWorkoutFrameUseCase>(relaxed = true),
+            analyzeRepUseCase = mockk<AnalyzeRepUseCase>(relaxed = true),
+            saveWorkoutUseCase = saveWorkoutUseCase,
+            checkPersonalRecordsUseCase = mockk<CheckPersonalRecordsUseCase>(relaxed = true),
+            logManualSetUseCase = mockk<LogManualSetUseCase>(relaxed = true),
+            customExerciseRepository = customExerciseRepository,
+            calibrationRepository = calibrationRepository,
+            settingsRepository = settingsRepository,
+            feedbackEmitter = FakeFeedbackEmitter(),
+            videoRecordingManager = videoRecordingManager,
+            postExerciseRecorder = postExerciseRecorder,
+            videoStorageRepository = videoStorageRepository,
+            videoShareManager = mockk<VideoShareManager>(relaxed = true),
+            cameraManager = mockk<CameraManager>(relaxed = true),
+            poseDetector = poseDetector,
+            context = context,
+            logger = mockk<Logger>(relaxed = true),
+            savedStateHandle = SavedStateHandle()
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+    }
+
+    @After
+    fun tearDown() {
+        unmockkAll()
+        Dispatchers.resetMain()
+    }
+
+    protected val state get() = viewModel.uiState.value
+
+    protected fun idle() = testDispatcher.scheduler.advanceUntilIdle()
+
+    /** Runs what is due now; unlike [idle] it ends while the recording timer is ticking. */
+    protected fun settle() = testDispatcher.scheduler.runCurrent()
+
+    protected fun score() = RepQualityScore(
+        totalScore = 80, depthScore = 24, barPathScore = 16, tempoScore = 16, formScore = 24,
+        depthAchieved = true, formIssues = emptyList()
+    )
+
+    /** A finished analysis of a set of [reps] reps; the weight tells sets apart. */
+    protected fun summary(
+        weight: Float,
+        reps: Int = 5,
+        exercise: ExerciseType = ExerciseType.BACK_SQUAT,
+        barTrackSource: BarTrackSource? = null
+    ) = SetSummary(
+        exerciseType = exercise,
+        weight = Kilograms(weight),
+        targetReps = RepCount(5),
+        completedReps = RepCount(reps),
+        repScores = List(reps) { score() },
+        repVelocities = List(reps) { MetersPerSecond(0.5f) },
+        avgVelocity = MetersPerSecond(0.5f),
+        peakVelocity = MetersPerSecond(0.7f),
+        velocityLossPercent = 0f,
+        overallScore = 80,
+        bestRepIndex = 0,
+        worstRepIndex = 0,
+        aggregateFormIssues = emptyList(),
+        barTrackSource = barTrackSource
+    )
+
+    protected fun finishAnalysis(
+        summary: SetSummary,
+        sourceVideoPath: String? = null,
+        recordedVideoPath: String = "/nonexistent/playback.mp4",
+        owner: String = currentOwner
+    ) = publish(AnalysisState.Complete(summary, recordedVideoPath, null, sourceVideoPath), owner)
+
+    /** The service delivers [result] to [owner]; only the owner the ViewModel listens to hears it. */
+    protected fun publish(result: AnalysisState, owner: String = currentOwner) {
+        val flow = resultFlows.getOrPut(owner) { MutableSharedFlow(extraBufferCapacity = 16) }
+        assertTrue(flow.tryEmit(result))
+        settle()
+    }
+
+    protected fun openSummaryWeight() = state.lastSetSummary?.weight?.value
+
+    /** Records a set and stops it; the file write ends when [gate] is completed. */
+    protected fun recordAndStop(gate: CompletableDeferred<Unit>? = null) {
+        val file = temp.newFile("set_${System.nanoTime()}.mp4").also { it.writeBytes(ByteArray(8)) }
+        coEvery { videoRecordingManager.stopRecording() } coAnswers {
+            gate?.await()
+            file
+        }
+        viewModel.startRecording()
+        settle()
+        viewModel.stopRecording()
+        idle()
+    }
+
+    /** A session with one finished set and its summary dismissed: the screen stays alive. */
+    protected fun sessionWithOneSet() {
+        finishAnalysis(summary(weight = 100f))
+        viewModel.dismissSummary()
+    }
+
+    /** Records a set whose analysis is handed to the service; returns the owner it belongs to. */
+    protected fun handOverSet(): String {
+        recordAndStop()
+        return currentOwner
+    }
+
+    protected fun appliedWeights() = savedWeightsAfterSave()
+
+    protected fun savedWeightsAfterSave(): List<Float> {
+        savedWorkouts.clear()
+        viewModel.saveWorkout()
+        idle()
+        return savedWorkouts.singleOrNull()?.sets?.map { it.weight.value } ?: emptyList()
+    }
+
+    /** The import copies on Dispatchers.IO: wait for the real thread, then let the ViewModel resume. */
+    protected fun awaitIo(done: () -> Boolean) {
+        repeat(500) {
+            settle()
+            if (done()) return
+            Thread.sleep(10)
+        }
+        settle()
+    }
+}

@@ -1830,7 +1830,17 @@ class WorkoutViewModel @Inject constructor(
             analysisOwner.value = java.util.UUID.randomUUID().toString()
             // Their plate re-analyses are over with them; the bus deletes those recordings.
             pendingReanalyses.clear()
-            _uiState.update { it.copy(analysesInFlight = 0) }
+            // An idle service will never emit again to drop the placeholder a stop shows while
+            // its file is written. A busy one keeps driving the banner with its own state: that
+            // is the global queue (the athlete's other analyses too), so it is left alone.
+            val serviceIdle = VideoAnalysisService.analysisState.value is VideoAnalysisService.AnalysisState.Idle
+            _uiState.update {
+                if (serviceIdle) {
+                    it.copy(analysesInFlight = 0, analysisProgress = null, analysisProgressDismissed = false)
+                } else {
+                    it.copy(analysesInFlight = 0)
+                }
+            }
         }
     }
 
