@@ -627,7 +627,8 @@ class JumpStrategyTest {
      * - [landingShift]: the floor is this many meters higher on landing;
      * - [farToeUp]: the right toe is this many meters higher, being deeper in the scene;
      * - [oneFoot]: the right foot is driven up by 0.3 m during the last 0.25 s before the jump;
-     * - [swapped]: time ranges (ms from the start) in which left and right landmarks are labeled the other way.
+     * - [swapped]: time ranges (ms from the start) in which left and right landmarks are labeled the other way;
+     * - [standS]: how long the athlete stands before the first stride or the jump.
      */
     private fun approachFrames(
         flightS: Float,
@@ -638,14 +639,15 @@ class JumpStrategyTest {
         landingShift: Float = 0f,
         farToeUp: Float = 0f,
         oneFoot: Boolean = false,
-        swapped: List<LongRange> = emptyList()
+        swapped: List<LongRange> = emptyList(),
+        standS: Float = 0.2f
     ): List<PoseResult> {
         val strideS = 0.18f
         val stanceS = 0.2f
         val runSpeed = 3f
         // Flights as (start, duration, takeoff speed) in seconds.
         val flights = mutableListOf<Triple<Float, Float, Float>>()
-        var clock = stanceS
+        var clock = standS
         repeat(strides) {
             flights += Triple(clock, strideS, g * strideS / 2f)
             clock += strideS + stanceS
@@ -703,6 +705,15 @@ class JumpStrategyTest {
         val run = runApproach(frames)
         assertEquals(1, run.reps)
         assertEquals(expectedHeight(flightS), run.jumps.single().height.value, 0.02f)
+    }
+
+    @Test
+    fun `approach jump from a long stand on a floor that creeps up drops the stale stance samples`() {
+        // The floor creeps 0.1 m/s: the toes are planted (slow) but rise beyond the timing level, so the
+        // heights from the start of the stand are never joined by new ones and go stale after
+        // APPROACH_STANCE_WINDOW_MS. Dropped, the stance is rebuilt at the current floor; kept, the
+        // floor stays where it was 2 s ago and the jump is measured about 7 cm short.
+        assertOneJump(approachFrames(flightS = 0.6f, strides = 0, standS = 2f, drift = 0.1f), 0.6f)
     }
 
     @Test

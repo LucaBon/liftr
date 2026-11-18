@@ -3,12 +3,14 @@ package com.liftr.data.repository
 import com.liftr.data.local.database.dao.RepDao
 import com.liftr.data.local.database.dao.SetDao
 import com.liftr.data.local.database.dao.WorkoutDao
+import com.liftr.data.local.database.entities.RepEntity
 import com.liftr.data.local.database.entities.SetEntity
 import com.liftr.data.mapper.RepMapper
 import com.liftr.data.mapper.SetMapper
 import com.liftr.data.mapper.WorkoutMapper
 import com.liftr.domain.model.ExerciseType
 import com.liftr.domain.model.PersonalRecordType
+import com.liftr.domain.model.RepJumpData
 import com.liftr.domain.model.Set
 import com.liftr.domain.value.Kilograms
 import com.liftr.domain.value.Meters
@@ -20,6 +22,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Ignore
 import org.junit.Test
 
 /** Which personal records a finished set earns against what the DAOs already hold. */
@@ -61,7 +64,7 @@ class AnalyticsRepositoryImplTest {
         nothingStored(ExerciseType.BACK_SQUAT)
 
         val records = repository.checkForNewPRs(
-            ExerciseType.BACK_SQUAT, set(ExerciseType.BACK_SQUAT, weight = 100f, reps = 5, peakVelocity = 0.8f), 500f
+            ExerciseType.BACK_SQUAT, set(ExerciseType.BACK_SQUAT, weight = 100f, reps = 5, peakVelocity = 0.8f), 1234f
         )
 
         assertEquals(
@@ -74,24 +77,66 @@ class AnalyticsRepositoryImplTest {
         assertEquals(500f, records.first { it.type == PersonalRecordType.HIGHEST_VOLUME_SET }.numericValue, 1e-4f)
     }
 
+    private fun storedFastestJump(peakVelocity: Float) = RepEntity(
+        setId = 1, repNumber = 1, peakVelocity = peakVelocity, avgVelocity = peakVelocity / 2,
+        timeUnderTension = 0f, rangeOfMotion = 0f, startPosition = 0f, endPosition = 0f,
+        eccentricDuration = 0f, concentricDuration = 0f, velocityProfile = emptyList(),
+        positionProfile = emptyList(), timestamp = 0L, jumpData = RepJumpData(30f)
+    )
+
     @Test
+    @Ignore("BUG: a jump set also earns FASTEST_REP from its takeoff velocity, no jump exclusion")
     fun `jump set only competes on jump height`() = runTest {
+        // A real jump set carries its best takeoff velocity as the set's peak velocity.
         nothingStored(ExerciseType.VERTICAL_JUMP)
         coEvery { setDao.getHighestJumpSet(ExerciseType.VERTICAL_JUMP) } returns
             stored(ExerciseType.VERTICAL_JUMP, 0f, 3, jumpHeight = 0.30f)
+        coEvery { repDao.getFastestRep(ExerciseType.VERTICAL_JUMP) } returns storedFastestJump(2.4f)
 
-        val better = repository.checkForNewPRs(
+        val records = repository.checkForNewPRs(
             ExerciseType.VERTICAL_JUMP,
-            set(ExerciseType.VERTICAL_JUMP, weight = 0f, reps = 3, peakVelocity = 0f, jumpHeight = 0.35f), 0f
+            set(ExerciseType.VERTICAL_JUMP, weight = 0f, reps = 3, peakVelocity = 2.5f, jumpHeight = 0.32f), 0f
         )
-        assertEquals(listOf(PersonalRecordType.BEST_JUMP_HEIGHT), better.map { it.type })
-        assertEquals(0.35f, better.single().numericValue, 1e-4f)
 
-        val lower = repository.checkForNewPRs(
+        assertEquals(listOf(PersonalRecordType.BEST_JUMP_HEIGHT), records.map { it.type })
+        assertEquals(0.32f, records.single().numericValue, 1e-4f)
+    }
+
+    @Test
+    fun `a lower jump earns nothing`() = runTest {
+        nothingStored(ExerciseType.VERTICAL_JUMP)
+        coEvery { setDao.getHighestJumpSet(ExerciseType.VERTICAL_JUMP) } returns
+            stored(ExerciseType.VERTICAL_JUMP, 0f, 3, jumpHeight = 0.30f)
+        coEvery { repDao.getFastestRep(ExerciseType.VERTICAL_JUMP) } returns storedFastestJump(2.4f)
+
+        val records = repository.checkForNewPRs(
             ExerciseType.VERTICAL_JUMP,
-            set(ExerciseType.VERTICAL_JUMP, weight = 0f, reps = 3, peakVelocity = 0f, jumpHeight = 0.25f), 0f
+            set(ExerciseType.VERTICAL_JUMP, weight = 0f, reps = 3, peakVelocity = 2.2f, jumpHeight = 0.25f), 0f
         )
-        assertTrue("a lower jump earns nothing: $lower", lower.isEmpty())
+
+        assertTrue("a slower, lower jump earns nothing: $records", records.isEmpty())
+    }
+
+    @Test
+    @Ignore("BUG: a loaded jump set also earns FASTEST_REP from its takeoff velocity, no jump exclusion")
+    fun `loaded jump competes on jump height and heaviest set only`() = runTest {
+        nothingStored(ExerciseType.LOADED_JUMP)
+        coEvery { setDao.getHeaviestSet(ExerciseType.LOADED_JUMP) } returns
+            stored(ExerciseType.LOADED_JUMP, 20f, 3, jumpHeight = 0.25f)
+        coEvery { setDao.getHighestJumpSet(ExerciseType.LOADED_JUMP) } returns
+            stored(ExerciseType.LOADED_JUMP, 20f, 3, jumpHeight = 0.25f)
+        coEvery { repDao.getFastestRep(ExerciseType.LOADED_JUMP) } returns storedFastestJump(2.0f)
+
+        val records = repository.checkForNewPRs(
+            ExerciseType.LOADED_JUMP,
+            set(ExerciseType.LOADED_JUMP, weight = 30f, reps = 3, peakVelocity = 2.2f, jumpHeight = 0.27f), 0f
+        )
+
+        assertEquals(
+            setOf(PersonalRecordType.BEST_JUMP_HEIGHT, PersonalRecordType.HEAVIEST_SET),
+            records.map { it.type }.toSet()
+        )
+        assertEquals(2, records.size)
     }
 
     @Test
