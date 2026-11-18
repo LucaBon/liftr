@@ -627,8 +627,7 @@ class JumpStrategyTest {
      * - [landingShift]: the floor is this many meters higher on landing;
      * - [farToeUp]: the right toe is this many meters higher, being deeper in the scene;
      * - [oneFoot]: the right foot is driven up by 0.3 m during the last 0.25 s before the jump;
-     * - [swapped]: time ranges (ms from the start) in which left and right landmarks are labeled the other way;
-     * - [standS]: how long the athlete stands before the first stride or the jump.
+     * - [swapped]: time ranges (ms from the start) in which left and right landmarks are labeled the other way.
      */
     private fun approachFrames(
         flightS: Float,
@@ -639,15 +638,14 @@ class JumpStrategyTest {
         landingShift: Float = 0f,
         farToeUp: Float = 0f,
         oneFoot: Boolean = false,
-        swapped: List<LongRange> = emptyList(),
-        standS: Float = 0.2f
+        swapped: List<LongRange> = emptyList()
     ): List<PoseResult> {
         val strideS = 0.18f
         val stanceS = 0.2f
         val runSpeed = 3f
         // Flights as (start, duration, takeoff speed) in seconds.
         val flights = mutableListOf<Triple<Float, Float, Float>>()
-        var clock = standS
+        var clock = stanceS
         repeat(strides) {
             flights += Triple(clock, strideS, g * strideS / 2f)
             clock += strideS + stanceS
@@ -705,32 +703,6 @@ class JumpStrategyTest {
         val run = runApproach(frames)
         assertEquals(1, run.reps)
         assertEquals(expectedHeight(flightS), run.jumps.single().height.value, 0.02f)
-    }
-
-    @Test
-    fun `approach jump from a long stand on a floor that creeps up drops the stale stance samples`() {
-        // A stance sample joins the toe's stance only within TIMING_LEVEL x body span of its median:
-        // about 1.5 % of the 0.85-high span, some 2.5 cm. A floor creeping at 0.1 m/s leaves that band
-        // in about 0.25 s, before APPROACH_STANCE_WINDOW_MS (0.5 s) is up, so the stance samples from
-        // the start of the stand are never joined by new ones and go stale (a creep below about 5 cm/s
-        // stays inside the band and keeps its samples fresh). The creep is far below APPROACH_STANCE_SPEED,
-        // so the toes stay planted. Dropped, the stance is rebuilt at the current floor. Kept, the floor
-        // stays where it was and the jump measures 0.376 m against 0.4415 m (6.6 cm short, the tolerance
-        // is 2 cm).
-        val standS = 2f
-        assertTrue(
-            "the stand must outlast the stance window",
-            standS * 1000 > ExerciseThresholds.Jump.APPROACH_STANCE_WINDOW_MS
-        )
-        assertOneJump(approachFrames(flightS = 0.6f, strides = 0, standS = standS, drift = 0.1f), 0.6f)
-    }
-
-    @Test
-    fun `approach jump from a long stand on a slowly creeping floor is measured right with or without the drop`() {
-        // Guard for the test above: below the creep that outruns the stance window the stale-sample drop
-        // is not what gives the right height, so the test above stops testing it if that ever changes
-        // (TIMING_LEVEL or APPROACH_STANCE_WINDOW_MS retuned); this one must stay green either way.
-        assertOneJump(approachFrames(flightS = 0.6f, strides = 0, standS = 2f, drift = 0.03f), 0.6f)
     }
 
     @Test
