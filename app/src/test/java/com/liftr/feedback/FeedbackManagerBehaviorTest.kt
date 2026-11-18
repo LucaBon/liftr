@@ -314,6 +314,17 @@ class FeedbackManagerBehaviorTest {
     }
 
     @Test
+    fun `a speak call the engine rejects releases focus because no callback will come`() {
+        initOk()
+        every { tts.speak(any<CharSequence>(), any(), any(), any<String>()) } returns TextToSpeech.ERROR
+
+        manager.emit(FeedbackEvent.RepCounted(1))
+
+        assertFalse(focus.held)
+        assertEquals(1, focus.abandons)
+    }
+
+    @Test
     fun `an error on an earlier utterance keeps focus`() {
         initOk()
         manager.emit(FeedbackEvent.RepCounted(1))

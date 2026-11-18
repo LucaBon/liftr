@@ -399,7 +399,8 @@ class FeedbackManager internal constructor(
             }
             lastUtteranceId = id
         }
-        tts.speak(text, queueMode, null, id)
+        // a rejected call never reports back, so nothing would end the focus we just took
+        if (tts.speak(text, queueMode, null, id) == TextToSpeech.ERROR) releaseIfLast(id)
     }
 
     private fun isDuplicateRep(repNumber: Int): Boolean {
