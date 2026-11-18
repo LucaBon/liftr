@@ -3,9 +3,7 @@ package com.liftr.feedback
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.SavedStateHandle
 import com.liftr.domain.exercise.ExercisePhaseState
-import com.liftr.domain.model.FormIssue
 import com.liftr.domain.exercise.FormValidationResult
-import com.liftr.domain.model.Severity
 import com.liftr.domain.exercise.VelocityLossState
 import com.liftr.domain.logging.Logger
 import com.liftr.domain.model.CalibrationData
@@ -194,73 +192,27 @@ class WorkoutViewModelFeedbackTest {
 
     @Test
     fun `no feedback events emitted when not recording`() {
-        // viewModel is not recording by default
         assertFalse(viewModel.uiState.value.isRecording)
 
-        // Simulate a frame result via the internal handler — not recording, no events
+        // A frame that counts a rep, processed by the ViewModel while no set is being recorded.
+        coEvery { processFrameUseCase(any()) } returns FrameProcessingResult.Success(
+            poseResult = mockPoseResult,
+            velocityData = mockVelocityData,
+            phaseResult = PhaseResult(
+                newState = ExercisePhaseState.initial(),
+                repCounted = true,
+                repCount = 3,
+                debugInfo = ""
+            ),
+            calibrationQuality = CalibrationQuality.OPTIMAL
+        )
         feedbackEmitter.clear()
+        viewModel.processFrame(mockk(relaxed = true))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        // The ViewModel did handle the frame (the rep count it computed is in the state) ...
+        assertEquals(3, viewModel.uiState.value.repCount.value)
+        // ... but, not recording, it emitted no feedback.
         assertEquals(0, feedbackEmitter.emittedEvents.size)
-    }
-
-    @Test
-    fun `FeedbackEvent RepCounted contains correct rep number`() {
-        val event = FeedbackEvent.RepCounted(3)
-        assertEquals(3, event.repNumber)
-    }
-
-    @Test
-    fun `FeedbackEvent VelocityLossAlert contains loss percent`() {
-        val event = FeedbackEvent.VelocityLossAlert(0.25f)
-        assertEquals(0.25f, event.lossPercent, 0.001f)
-    }
-
-    @Test
-    fun `FeedbackEvent FormWarning contains issue data`() {
-        val issue = FormIssue(Severity.WARNING, "knee_cave", "Watch your knees")
-        val event = FeedbackEvent.FormWarning(issue)
-
-        assertEquals("knee_cave", event.issue.message)
-        assertEquals("Watch your knees", event.issue.suggestion)
-        assertEquals(Severity.WARNING, event.issue.severity)
-    }
-
-    @Test
-    fun `FeedbackEvent FormCritical contains issue data`() {
-        val issue = FormIssue(Severity.CRITICAL, "back_rounding", "Stop lifting")
-        val event = FeedbackEvent.FormCritical(issue)
-
-        assertEquals(Severity.CRITICAL, event.issue.severity)
-    }
-
-    @Test
-    fun `fake emitter records events in order`() {
-        feedbackEmitter.emit(FeedbackEvent.RepCounted(1))
-        feedbackEmitter.emit(FeedbackEvent.SetComplete)
-        feedbackEmitter.emit(FeedbackEvent.DepthAchieved)
-
-        assertEquals(3, feedbackEmitter.emittedEvents.size)
-        assertTrue(feedbackEmitter.emittedEvents[0] is FeedbackEvent.RepCounted)
-        assertTrue(feedbackEmitter.emittedEvents[1] is FeedbackEvent.SetComplete)
-        assertTrue(feedbackEmitter.emittedEvents[2] is FeedbackEvent.DepthAchieved)
-    }
-
-    @Test
-    fun `fake emitter eventsOfType filters correctly`() {
-        feedbackEmitter.emit(FeedbackEvent.RepCounted(1))
-        feedbackEmitter.emit(FeedbackEvent.SetComplete)
-        feedbackEmitter.emit(FeedbackEvent.RepCounted(2))
-
-        val repEvents = feedbackEmitter.eventsOfType<FeedbackEvent.RepCounted>()
-        assertEquals(2, repEvents.size)
-        assertEquals(1, repEvents[0].repNumber)
-        assertEquals(2, repEvents[1].repNumber)
-    }
-
-    @Test
-    fun `onCleared stops current speech`() {
-        // We can't easily call onCleared directly (protected), but we can verify
-        // the emitter's stopCurrentSpeech is callable
-        feedbackEmitter.stopCurrentSpeech()
-        assertTrue(feedbackEmitter.speechStopped)
     }
 }

@@ -66,21 +66,9 @@ class VideoStorageRepositoryImpl @Inject constructor(
      */
     override fun cleanupOldRecordings(maxAgeMs: Long) {
         val cutoff = System.currentTimeMillis() - maxAgeMs
-        var deletedCount = 0
-        var freedBytes = 0L
-
-        resolveRecordingsDir()
-            .walkBottomUp()
-            .filter { it.isFile && it.lastModified() < cutoff }
-            .forEach { file ->
-                val size = file.length()
-                if (runCatching { file.delete() }.getOrDefault(false)) {
-                    deletedCount++
-                    freedBytes += size
-                } else {
-                    logger.w(TAG, "Could not delete stale recording: ${file.name}")
-                }
-            }
+        val (deletedCount, freedBytes) = deleteFilesOlderThan(resolveRecordingsDir(), cutoff) { file ->
+            logger.w(TAG, "Could not delete stale recording: ${file.name}")
+        }
 
         if (deletedCount > 0) {
             logger.i(TAG, "Retention: removed $deletedCount recording(s), freed ${freedBytes / 1_048_576} MB")
@@ -91,17 +79,8 @@ class VideoStorageRepositoryImpl @Inject constructor(
         return resolveRecordingsDir().listFiles()
             ?.filter { it.extension == "mp4" }
             ?.map { file ->
-                // Names are "{exercise}_{timestamp}" and exercise names contain
-                // underscores themselves (front_squat, bench_press), so the split
-                // must be anchored at the LAST underscore. Splitting at the first
-                // one yields "front" — not a valid ExerciseType — and every such
-                // recording silently fell back to BACK_SQUAT with a wrong date.
-                val name = file.nameWithoutExtension
-                val exerciseType = runCatching {
-                    ExerciseType.valueOf(name.substringBeforeLast('_').uppercase())
-                }.getOrDefault(ExerciseType.BACK_SQUAT)
-                val timestamp = name.substringAfterLast('_').toLongOrNull()
-                    ?: file.lastModified()
+                val (exerciseType, parsedTimestamp) = parseRecordingName(file.nameWithoutExtension)
+                val timestamp = parsedTimestamp ?: file.lastModified()
                 RecordingInfo(
                     file = file,
                     exerciseType = exerciseType,
@@ -118,4 +97,44 @@ class VideoStorageRepositoryImpl @Inject constructor(
         private const val RECORDINGS_DIR = "recordings"
         private const val ANNOTATED_DIR = "annotated"
     }
+}
+
+/**
+ * Deletes every file under [root] (recursively) last modified before [cutoffMs].
+ * Directories are kept. Returns the number of files deleted and the bytes freed;
+ * [onFailure] is called for each file that could not be deleted.
+ */
+internal fun deleteFilesOlderThan(
+    root: File,
+    cutoffMs: Long,
+    onFailure: (File) -> Unit = {}
+): Pair<Int, Long> {
+    var deletedCount = 0
+    var freedBytes = 0L
+    root.walkBottomUp()
+        .filter { it.isFile && it.lastModified() < cutoffMs }
+        .forEach { file ->
+            val size = file.length()
+            if (runCatching { file.delete() }.getOrDefault(false)) {
+                deletedCount++
+                freedBytes += size
+            } else {
+                onFailure(file)
+            }
+        }
+    return deletedCount to freedBytes
+}
+
+/**
+ * Parses a recording name without extension, `{exercise}_{timestamp}`. Exercise
+ * names contain underscores themselves (front_squat, bench_press), so the split
+ * is anchored at the LAST underscore. Unknown exercise falls back to BACK_SQUAT;
+ * an unparseable timestamp is null.
+ */
+internal fun parseRecordingName(nameWithoutExtension: String): Pair<ExerciseType, Long?> {
+    val type = runCatching {
+        ExerciseType.valueOf(nameWithoutExtension.substringBeforeLast('_').uppercase())
+    }.getOrDefault(ExerciseType.BACK_SQUAT)
+    val timestamp = nameWithoutExtension.substringAfterLast('_').toLongOrNull()
+    return type to timestamp
 }

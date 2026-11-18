@@ -12,21 +12,15 @@ import org.junit.Test
  * yielded "front" — not a valid ExerciseType — so every multi-word exercise
  * silently fell back to BACK_SQUAT with the file's mtime as its timestamp.
  *
- * The parsing mirrors VideoStorageRepositoryImpl.getAllRecordings; it is
- * duplicated here because the repository itself needs an Android Context.
+ * Parsing goes through the production [parseRecordingName] used by
+ * VideoStorageRepositoryImpl.getAllRecordings.
  */
 class RecordingFileNamingTest {
 
     private fun buildName(type: ExerciseType, timestamp: Long) =
         "${type.name.lowercase()}_$timestamp"
 
-    private fun parse(nameWithoutExtension: String): Pair<ExerciseType, Long?> {
-        val type = runCatching {
-            ExerciseType.valueOf(nameWithoutExtension.substringBeforeLast('_').uppercase())
-        }.getOrDefault(ExerciseType.BACK_SQUAT)
-        val timestamp = nameWithoutExtension.substringAfterLast('_').toLongOrNull()
-        return type to timestamp
-    }
+    private fun parse(nameWithoutExtension: String) = parseRecordingName(nameWithoutExtension)
 
     @Test
     fun `every exercise type round-trips through the filename`() {

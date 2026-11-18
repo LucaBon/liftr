@@ -1,0 +1,318 @@
+package com.liftr.ui.screens.workout
+
+import android.content.Context
+import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import androidx.lifecycle.SavedStateHandle
+import com.liftr.data.export.VideoShareManager
+import com.liftr.domain.logging.Logger
+import com.liftr.domain.model.BarTrackSource
+import com.liftr.domain.model.CalibrationData
+import com.liftr.domain.model.ExerciseType
+import com.liftr.domain.model.RepQualityScore
+import com.liftr.domain.model.SetSummary
+import com.liftr.domain.model.Workout
+import com.liftr.domain.repository.CalibrationRepository
+import com.liftr.domain.repository.CustomExerciseRepository
+import com.liftr.domain.repository.SettingsRepository
+import com.liftr.domain.usecase.AnalyzeRepUseCase
+import com.liftr.domain.usecase.CheckPersonalRecordsUseCase
+import com.liftr.domain.usecase.LogManualSetUseCase
+import com.liftr.domain.usecase.ProcessWorkoutFrameUseCase
+import com.liftr.domain.usecase.SaveWorkoutUseCase
+import com.liftr.domain.value.Kilograms
+import com.liftr.domain.value.MetersPerSecond
+import com.liftr.domain.value.RepCount
+import com.liftr.domain.vision.IPoseDetector
+import com.liftr.feedback.FakeFeedbackEmitter
+import com.liftr.service.VideoAnalysisService
+import com.liftr.service.VideoAnalysisService.AnalysisState
+import com.liftr.vision.camera.CameraManager
+import com.liftr.vision.camera.VideoRecordingManager
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkAll
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+/**
+ * Characterization of [WorkoutViewModel]'s session paths: saving the workout and
+ * handling analyses that finish while the athlete is doing something else.
+ *
+ * Analyses are fed in through the real [VideoAnalysisService.results] contract
+ * (the flow is replaced by one the test controls); every assertion reads state
+ * the ViewModel itself computed. Tests named "(current behaviour, see BUG-2)"
+ * describe what the code does today and are expected to change in Wave 1.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class WorkoutViewModelSessionTest {
+
+    @get:Rule val instantExecutorRule = InstantTaskExecutorRule()
+    @get:Rule val temp = TemporaryFolder()
+
+    private val testDispatcher = StandardTestDispatcher()
+    private val analysisMode = MutableStateFlow("post_exercise")
+    private val analysisResults = MutableSharedFlow<AnalysisState>(extraBufferCapacity = 16)
+
+    private lateinit var saveWorkoutUseCase: SaveWorkoutUseCase
+    private lateinit var videoRecordingManager: VideoRecordingManager
+    private lateinit var viewModel: WorkoutViewModel
+
+    /** Every workout handed to the (mocked) persistence, in call order. */
+    private val savedWorkouts = mutableListOf<Workout>()
+
+    @Before
+    fun setup() {
+        Dispatchers.setMain(testDispatcher)
+        mockkObject(VideoAnalysisService.Companion)
+        every { VideoAnalysisService.results(any()) } returns analysisResults
+
+        saveWorkoutUseCase = mockk(relaxed = true)
+        coEvery { saveWorkoutUseCase(any()) } coAnswers {
+            savedWorkouts += firstArg<SaveWorkoutUseCase.Params>().workout
+            Result.success(1L)
+        }
+        videoRecordingManager = mockk(relaxed = true)
+
+        val settingsRepository = mockk<SettingsRepository>()
+        every { settingsRepository.getBooleanSetting(any(), any()) } answers { flowOf(secondArg<Boolean>()) }
+        every { settingsRepository.getFloatSetting(any(), any()) } answers { flowOf(secondArg<Float>()) }
+        every { settingsRepository.getStringSetting(any(), any()) } answers { flowOf(secondArg<String>()) }
+        every { settingsRepository.getStringSetting("analysis_mode", any()) } returns analysisMode
+        val calibrationRepository = mockk<CalibrationRepository>()
+        every { calibrationRepository.getCalibrationData() } returns flowOf(
+            CalibrationData(pixelsPerMeter = 500f, userHeight = 1.8f, shoulderWidth = 0.45f)
+        )
+        val customExerciseRepository = mockk<CustomExerciseRepository>()
+        every { customExerciseRepository.getExerciseNames() } returns flowOf(emptyList())
+        val poseDetector = mockk<IPoseDetector>(relaxed = true)
+        every { poseDetector.isAvailable() } returns true
+
+        viewModel = WorkoutViewModel(
+            processFrameUseCase = mockk<ProcessWorkoutFrameUseCase>(relaxed = true),
+            analyzeRepUseCase = mockk<AnalyzeRepUseCase>(relaxed = true),
+            saveWorkoutUseCase = saveWorkoutUseCase,
+            checkPersonalRecordsUseCase = mockk<CheckPersonalRecordsUseCase>(relaxed = true),
+            logManualSetUseCase = mockk<LogManualSetUseCase>(relaxed = true),
+            customExerciseRepository = customExerciseRepository,
+            calibrationRepository = calibrationRepository,
+            settingsRepository = settingsRepository,
+            feedbackEmitter = FakeFeedbackEmitter(),
+            videoRecordingManager = videoRecordingManager,
+            videoStorageRepository = mockk(relaxed = true),
+            videoShareManager = mockk<VideoShareManager>(relaxed = true),
+            cameraManager = mockk<CameraManager>(relaxed = true),
+            poseDetector = poseDetector,
+            context = mockk<Context>(relaxed = true),
+            logger = mockk<Logger>(relaxed = true),
+            savedStateHandle = SavedStateHandle()
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+    }
+
+    @After
+    fun tearDown() {
+        unmockkAll()
+        Dispatchers.resetMain()
+    }
+
+    private val state get() = viewModel.uiState.value
+
+    private fun idle() = testDispatcher.scheduler.advanceUntilIdle()
+
+    private fun score() = RepQualityScore(
+        totalScore = 80, depthScore = 24, barPathScore = 16, tempoScore = 16, formScore = 24,
+        depthAchieved = true, formIssues = emptyList()
+    )
+
+    /** A finished analysis of a set of [reps] reps; the weight tells sets apart. */
+    private fun summary(
+        weight: Float,
+        reps: Int = 5,
+        exercise: ExerciseType = ExerciseType.BACK_SQUAT,
+        barTrackSource: BarTrackSource? = null
+    ) = SetSummary(
+        exerciseType = exercise,
+        weight = Kilograms(weight),
+        targetReps = RepCount(5),
+        completedReps = RepCount(reps),
+        repScores = List(reps) { score() },
+        repVelocities = List(reps) { MetersPerSecond(0.5f) },
+        avgVelocity = MetersPerSecond(0.5f),
+        peakVelocity = MetersPerSecond(0.7f),
+        velocityLossPercent = 0f,
+        overallScore = 80,
+        bestRepIndex = 0,
+        worstRepIndex = 0,
+        aggregateFormIssues = emptyList(),
+        barTrackSource = barTrackSource
+    )
+
+    private fun finishAnalysis(
+        summary: SetSummary,
+        sourceVideoPath: String? = null,
+        recordedVideoPath: String = "/nonexistent/playback.mp4"
+    ) {
+        assertTrue(
+            "the ViewModel is not collecting analysis results",
+            analysisResults.tryEmit(AnalysisState.Complete(summary, recordedVideoPath, null, sourceVideoPath))
+        )
+        idle()
+    }
+
+    private fun openSummaryWeight() = state.lastSetSummary?.weight?.value
+
+    @Test
+    fun `saveWorkout twice before the write finishes persists the workout once`() {
+        finishAnalysis(summary(weight = 100f))
+        val gate = CompletableDeferred<Unit>()
+        coEvery { saveWorkoutUseCase(any()) } coAnswers {
+            savedWorkouts += firstArg<SaveWorkoutUseCase.Params>().workout
+            gate.await()
+            Result.success(1L)
+        }
+
+        viewModel.saveWorkout()
+        idle()
+        // A set arrives while the first write is still in flight, then Save is tapped again.
+        finishAnalysis(summary(weight = 140f))
+        viewModel.saveWorkout()
+        idle()
+        gate.complete(Unit)
+        idle()
+
+        assertEquals(1, savedWorkouts.size)
+        assertEquals(listOf(100f), savedWorkouts.single().sets.map { it.weight.value })
+        assertTrue(state.workoutSaved)
+        // The set that arrived mid-write is still waiting for the next save.
+        assertEquals(1, state.completedSetCount)
+    }
+
+    @Test
+    fun `failed save puts the sets back ahead of sets added during the write`() {
+        finishAnalysis(summary(weight = 100f))
+        val gate = CompletableDeferred<Unit>()
+        coEvery { saveWorkoutUseCase(any()) } coAnswers {
+            gate.await()
+            Result.failure(IllegalStateException("disk full"))
+        }
+
+        viewModel.saveWorkout()
+        idle()
+        assertEquals("sets are taken out while the write runs", 0, state.completedSetCount)
+        finishAnalysis(summary(weight = 140f))
+        gate.complete(Unit)
+        idle()
+
+        assertEquals(2, state.completedSetCount)
+        assertNotNull(state.analysisError)
+        assertFalse(state.workoutSaved)
+        // The next save persists both, the original first.
+        coEvery { saveWorkoutUseCase(any()) } coAnswers {
+            savedWorkouts += firstArg<SaveWorkoutUseCase.Params>().workout
+            Result.success(2L)
+        }
+        viewModel.saveWorkout()
+        idle()
+        assertEquals(listOf(100f, 140f), savedWorkouts.single().sets.map { it.weight.value })
+    }
+
+    @Test
+    fun `analyzed set with zero reps is not added to the session`() {
+        finishAnalysis(summary(weight = 100f, reps = 0))
+
+        assertEquals(0, state.completedSetCount)
+        assertNull("no rest for a set that was not kept", state.restTimerState)
+        viewModel.saveWorkout()
+        idle()
+        coVerify(exactly = 0) { saveWorkoutUseCase(any()) }
+    }
+
+    @Test
+    fun `analysis finishing during the next recording is queued, not shown`() {
+        // The camera's VideoCapture cannot be created on the JVM, so the next set is
+        // recorded through the live (real-time) path, which sets the same isRecording gate.
+        analysisMode.value = "real_time"
+        idle()
+        viewModel.startRecording()
+        idle()
+        assertTrue("the next set is being recorded", state.isRecording)
+
+        finishAnalysis(summary(weight = 100f))
+
+        assertNull("no summary over a recording", state.lastSetSummary)
+        assertEquals(listOf(100f), state.pendingResults.map { it.summary.weight.value })
+        assertTrue("the recording is left alone", state.isRecording)
+        assertNull("no notice while the recording runs", state.analysisCompleteMessage)
+        assertNull("no rest scrim over a set in progress", state.restTimerState)
+        assertEquals("the set still counts", 1, state.completedSetCount)
+    }
+
+    @Test
+    fun `analysis finishing while a summary is open is queued oldest first`() {
+        finishAnalysis(summary(weight = 100f))
+        assertEquals(100f, openSummaryWeight())
+
+        finishAnalysis(summary(weight = 120f))
+        finishAnalysis(summary(weight = 140f))
+
+        assertEquals("the open summary is not replaced", 100f, openSummaryWeight())
+        assertEquals(listOf(120f, 140f), state.pendingResults.map { it.summary.weight.value })
+        assertEquals(3, state.completedSetCount)
+
+        viewModel.dismissSummary()
+        viewModel.showPendingAnalysisResults()
+        assertEquals(120f, openSummaryWeight())
+        assertEquals(listOf(140f), state.pendingResults.map { it.summary.weight.value })
+
+        viewModel.dismissSummary()
+        viewModel.showPendingAnalysisResults()
+        assertEquals(140f, openSummaryWeight())
+        assertTrue(state.pendingResults.isEmpty())
+    }
+
+    @Test
+    fun `re-analysis replaces the set and does not start the rest timer`() {
+        val raw = temp.newFile("back_squat_1.mp4").also { it.writeBytes(ByteArray(8)) }
+        finishAnalysis(
+            summary(weight = 100f, reps = 5, barTrackSource = BarTrackSource.LANDMARKS),
+            sourceVideoPath = raw.absolutePath
+        )
+        assertEquals(1, state.completedSetCount)
+        assertNotNull("the first analysis starts the rest timer", state.restTimerState)
+        assertNotNull("the plate was not found: the tap is offered", state.plateReanalysis)
+        viewModel.skipRest()
+        assertNull(state.restTimerState)
+
+        viewModel.reanalyzeWithPlateTap(0.5f to 0.5f)
+        finishAnalysis(
+            summary(weight = 100f, reps = 4, barTrackSource = BarTrackSource.PLATE),
+            sourceVideoPath = raw.absolutePath
+        )
+
+        assertEquals("replaced, not added", 1, state.completedSetCount)
+        assertNull("a re-analysis is not a new set: no rest", state.restTimerState)
+        viewModel.saveWorkout()
+        idle()
+        assertEquals(listOf(4), savedWorkouts.single().sets.map { it.completedReps.value })
+    }
+}

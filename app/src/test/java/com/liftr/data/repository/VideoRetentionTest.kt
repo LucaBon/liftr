@@ -17,26 +17,16 @@ import java.util.concurrent.TimeUnit
  *    directory silently returns false, so annotated exports were unreclaimable;
  *  - `getStorageUsedBytes` ignored everything nested, understating usage.
  *
- * The walk logic is duplicated here because the repository itself needs an
- * Android Context; these tests pin the semantics the implementation must keep.
+ * Cleanup goes through the production [deleteFilesOlderThan]; the repository
+ * itself needs an Android Context, so only the walk is exercised here.
  */
 class VideoRetentionTest {
 
     @get:Rule
     val temp = TemporaryFolder()
 
-    private fun cleanup(root: File, maxAgeMs: Long): Pair<Int, Long> {
-        val cutoff = System.currentTimeMillis() - maxAgeMs
-        var count = 0
-        var freed = 0L
-        root.walkBottomUp()
-            .filter { it.isFile && it.lastModified() < cutoff }
-            .forEach { file ->
-                val size = file.length()
-                if (file.delete()) { count++; freed += size }
-            }
-        return count to freed
-    }
+    private fun cleanup(root: File, maxAgeMs: Long): Pair<Int, Long> =
+        deleteFilesOlderThan(root, System.currentTimeMillis() - maxAgeMs)
 
     private fun usedBytes(root: File): Long =
         root.walkTopDown().filter { it.isFile }.sumOf { it.length() }
