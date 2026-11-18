@@ -63,9 +63,6 @@ object SettingsKeys {
 
     // Rest Timer
     const val REST_TIMER_ENABLED = "rest_timer_enabled"
-    const val REST_DURATION_SQUAT = "rest_duration_squat"
-    const val REST_DURATION_BENCH = "rest_duration_bench"
-    const val REST_DURATION_DEADLIFT = "rest_duration_deadlift"
     const val REST_DURATION_DEFAULT = "rest_duration_default"
 
     // Tempo Training

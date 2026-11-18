@@ -1,15 +1,11 @@
 package com.liftr.di
 
-import com.liftr.domain.vision.IMovementPhaseDetector
 import com.liftr.domain.vision.IPoseDetector
 import com.liftr.domain.vision.IPositionCalculator
-import com.liftr.domain.vision.ISquatPhaseDetector
 import com.liftr.domain.vision.IVelocityCalculator
 import com.liftr.vision.calculator.PositionCalculator
 import com.liftr.vision.calculator.VelocityCalculator
 import com.liftr.vision.pose.PoseDetector
-import com.liftr.vision.tracking.MovementPhaseDetector
-import com.liftr.vision.tracking.SquatPhaseDetector
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -54,22 +50,4 @@ abstract class VisionModule {
     abstract fun bindPositionCalculator(
         impl: PositionCalculator
     ): IPositionCalculator
-
-    /**
-     * Binds MovementPhaseDetector to IMovementPhaseDetector interface.
-     */
-    @Binds
-    @Singleton
-    abstract fun bindMovementPhaseDetector(
-        impl: MovementPhaseDetector
-    ): IMovementPhaseDetector
-
-    /**
-     * Binds SquatPhaseDetector to ISquatPhaseDetector interface.
-     */
-    @Binds
-    @Singleton
-    abstract fun bindSquatPhaseDetector(
-        impl: SquatPhaseDetector
-    ): ISquatPhaseDetector
 }

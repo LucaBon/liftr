@@ -196,9 +196,6 @@ object ExerciseThresholds {
         /** Wrist velocity reversal threshold for catch detection (-0.2 m/s) */
         const val CATCH_WRIST_VELOCITY = -0.2f
 
-        /** Wrist velocity stabilization threshold at catch (0.1 m/s) */
-        const val CATCH_STABILIZE_THRESHOLD = 0.1f
-
         /** Hip proximity to standing for recovery completion (10cm) */
         const val RECOVERY_HIP_THRESHOLD = 0.10f
 
@@ -288,34 +285,8 @@ object ExerciseThresholds {
      * Camera and pose detection thresholds.
      */
     object Camera {
-        /** Minimum interval between processed frames in milliseconds (~15 FPS) */
-        const val MIN_FRAME_INTERVAL_MS = 66L
-
         /** Target frame processing rate in FPS */
         const val TARGET_FPS = 15
-
-        /** Log frame stats every N frames */
-        const val FRAME_LOG_INTERVAL = 30
-
-        /** Log detailed pose info every N frames */
-        const val POSE_LOG_INTERVAL = 90
-    }
-
-    /**
-     * Calibration quality thresholds.
-     */
-    object Calibration {
-        /** Minimum visibility threshold for pose landmarks (50%) */
-        const val MIN_LANDMARK_VISIBILITY = 0.5f
-
-        /** Tolerance for total height ratio validation (10%) */
-        const val HEIGHT_RATIO_TOLERANCE = 0.1f
-
-        /** Torso height as percentage of total height (~52%) */
-        const val TORSO_HEIGHT_RATIO = 0.52f
-
-        /** Leg height as percentage of total height (~48%) */
-        const val LEG_HEIGHT_RATIO = 0.48f
     }
 
     /**
@@ -333,9 +304,6 @@ object ExerciseThresholds {
 
         /** Minimum confidence threshold to pass validation (60%) */
         const val CONFIDENCE_THRESHOLD = 0.6f
-
-        /** Hip crease offset as percentage of hip-to-knee distance (12%) */
-        const val HIP_CREASE_OFFSET_RATIO = 0.12f
     }
 
     /**
@@ -489,13 +457,5 @@ object ExerciseThresholds {
          */
         const val MIN_PUSH_OFF_M = 0.10f
         const val MAX_PUSH_OFF_M = 0.70f
-    }
-
-    /**
-     * Velocity calculation thresholds.
-     */
-    object Velocity {
-        /** Log velocity info every N frames */
-        const val VELOCITY_LOG_INTERVAL = 30
     }
 }

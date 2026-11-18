@@ -1,16 +1,11 @@
 package com.liftr.util
 
-import com.liftr.domain.model.PoseKeypoint
-
 object Constants {
     // Logging Tags
     const val TAG_CAMERA = "Liftr_Camera"
-    const val TAG_POSE = "Liftr_Pose"
     const val TAG_WORKOUT = "Liftr_Workout"
-    const val TAG_VELOCITY = "Liftr_Velocity"
     const val TAG_CALIBRATION = "Liftr_Calibration"
     const val TAG_MOVEMENT = "Liftr_Movement"
-    const val TAG_APP = "Liftr_App"
 
     // Camera Configuration - Workout (Fast tracking)
     const val CAMERA_TARGET_WIDTH = 640
@@ -31,9 +26,6 @@ object Constants {
     const val POSE_MIN_DETECTION_CONFIDENCE = 0.3f
     const val POSE_MIN_TRACKING_CONFIDENCE = 0.3f
     const val POSE_MIN_PRESENCE_CONFIDENCE = 0.3f
-
-    // Landmark visibility threshold — minimum confidence to consider a landmark valid.
-    const val LANDMARK_VISIBILITY_THRESHOLD = PoseKeypoint.VISIBILITY_THRESHOLD
 
     // Velocity Calculation
     const val VELOCITY_HISTORY_SIZE = 5 // Buffer size for 2nd order backward difference (requires minimum 3 points)
@@ -64,7 +56,6 @@ object Constants {
     const val KEY_IS_CALIBRATED = "is_calibrated"
 
     // MediaPipe Models
-    const val POSE_MODEL_LITE = "pose_landmarker_lite.task"    // Fast, for real-time workouts
     const val POSE_MODEL_FULL = "pose_landmarker_full.task"    // Accurate, for calibration
     const val POSE_MODEL_HEAVY = "pose_landmarker_heavy.task"  // Most accurate, for calibration
 
