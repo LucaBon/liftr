@@ -247,7 +247,7 @@ class FeedbackManagerBehaviorTest {
         manager.emit(FeedbackEvent.RepCounted(2))
 
         assertTrue(pending.cancelled)
-        assertTrue(scheduler.pending.isEmpty())
+        assertEquals(FeedbackManager.FOCUS_WATCHDOG_MS, scheduler.pending.single().delayMs)
         assertTrue(focus.held)
         assertEquals(1, focus.requests)
     }
@@ -277,7 +277,8 @@ class FeedbackManagerBehaviorTest {
         listener().onStop(first, true)
         listener().onDone(first)
 
-        assertTrue(scheduler.pending.isEmpty())
+        // only the watchdog of the last utterance is pending, no idle release
+        assertEquals(FeedbackManager.FOCUS_WATCHDOG_MS, scheduler.pending.single().delayMs)
         assertTrue(focus.held)
     }
 
@@ -362,14 +363,14 @@ class FeedbackManagerBehaviorTest {
     }
 
     @Test
-    fun `focus that was not granted is never abandoned and is asked for again`() {
+    fun `a refused focus request does not speak but still vibrates and is asked again`() {
         initOk()
         focus.grant = false
         manager.emit(FeedbackEvent.RepCounted(1))
-        listener().onDone(spokenIds.last())
-        scheduler.fireAll()
         manager.stopCurrentSpeech()
 
+        verify(exactly = 0) { tts.speak(any<CharSequence>(), any(), any(), any()) }
+        verify(exactly = 1) { vibrator.vibrate(any<android.os.VibrationEffect>()) }
         assertEquals(0, focus.abandons)
         now += 800
         manager.emit(FeedbackEvent.RepCounted(2))
@@ -427,17 +428,6 @@ class FeedbackManagerBehaviorTest {
     fun `successful TTS init sets voiceAvailable to true`() {
         initOk()
         assertTrue(manager.voiceAvailable.value)
-    }
-
-    @Test
-    fun `failed TTS init sets voiceAvailable to false`() {
-        initOk()
-        assertTrue(manager.voiceAvailable.value)
-
-        // the engine reports an error after it was up (e.g. its service died)
-        initListeners.last().onInit(TextToSpeech.ERROR)
-
-        assertFalse(manager.voiceAvailable.value)
     }
 
     @Test
@@ -507,5 +497,141 @@ class FeedbackManagerBehaviorTest {
         manager.emit(FeedbackEvent.PersonalRecord)
 
         assertEquals(2, spokenIds.toSet().size)
+    }
+
+    private fun spokenCount() = spokenIds.size
+
+    @Test
+    fun `a TTS engine that dies without any callback releases focus through the watchdog`() {
+        initOk()
+        manager.emit(FeedbackEvent.RepCounted(1))
+
+        assertEquals(FeedbackManager.FOCUS_WATCHDOG_MS, scheduler.pending.single().delayMs)
+        scheduler.fireAll()
+
+        assertFalse(focus.held)
+        assertEquals(1, focus.abandons)
+    }
+
+    @Test
+    fun `onDone replaces the watchdog with the idle release`() {
+        initOk()
+        manager.emit(FeedbackEvent.RepCounted(1))
+        listener().onDone(spokenIds.last())
+
+        assertEquals(FeedbackManager.FOCUS_IDLE_RELEASE_MS, scheduler.pending.single().delayMs)
+    }
+
+    @Test
+    fun `a throwing tts speak releases focus and does not propagate`() {
+        initOk()
+        every { tts.speak(any<CharSequence>(), any(), any(), any<String>()) } throws RuntimeException("dead")
+
+        manager.emit(FeedbackEvent.RepCounted(1))
+
+        assertFalse(focus.held)
+        assertEquals(1, focus.abandons)
+    }
+
+    @Test
+    fun `a rep after a transient focus loss is not spoken but still vibrates`() {
+        initOk()
+        manager.emit(FeedbackEvent.RepCounted(1))
+        focus.onChange(android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+        now += 800
+        manager.emit(FeedbackEvent.RepCounted(2))
+
+        assertEquals(1, spokenCount())
+        verify(exactly = 2) { vibrator.vibrate(any<android.os.VibrationEffect>()) }
+    }
+
+    @Test
+    fun `after the focus gain following a transient loss the next rep is spoken`() {
+        initOk()
+        manager.emit(FeedbackEvent.RepCounted(1))
+        focus.onChange(android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+        focus.onChange(android.media.AudioManager.AUDIOFOCUS_GAIN)
+        now += 800
+        manager.emit(FeedbackEvent.RepCounted(2))
+
+        assertEquals(2, spokenCount())
+    }
+
+    @Test
+    fun `a transient loss whose gain never arrives does not silence the counter for good`() {
+        initOk()
+        manager.emit(FeedbackEvent.RepCounted(1))
+        focus.onChange(android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+        now += 800
+        manager.emit(FeedbackEvent.RepCounted(2))
+        assertEquals(1, spokenCount())
+
+        scheduler.fireAll()
+        now += 30_000
+        manager.emit(FeedbackEvent.RepCounted(3))
+
+        assertEquals(2, spokenCount())
+    }
+
+    @Test
+    fun `onError with a code on the last utterance releases focus`() {
+        initOk()
+        manager.emit(FeedbackEvent.RepCounted(1))
+
+        listener().onError(spokenIds.last(), TextToSpeech.ERROR_SYNTHESIS)
+
+        assertFalse(focus.held)
+    }
+
+    @Test
+    fun `onStop of the last utterance schedules one idle release that abandons focus`() {
+        initOk()
+        manager.emit(FeedbackEvent.RepCounted(1))
+        listener().onStop(spokenIds.last(), true)
+
+        assertEquals(FeedbackManager.FOCUS_IDLE_RELEASE_MS, scheduler.pending.single().delayMs)
+        scheduler.fireAll()
+        assertFalse(focus.held)
+        assertEquals(1, focus.abandons)
+    }
+
+    @Test
+    fun `switching engine abandons focus and a late callback from the old engine is ignored`() {
+        initOk()
+        manager.emit(FeedbackEvent.RepCounted(1))
+        val oldId = spokenIds.last()
+        val oldListener = listener()
+        val oldTts = tts
+
+        manager.setTtsEngine("x")
+        assertFalse(focus.held)
+        oldListener.onDone(oldId)
+        assertTrue(scheduler.pending.isEmpty())
+
+        initOk()
+        now += 800
+        manager.emit(FeedbackEvent.RepCounted(2))
+        verify(exactly = 1) { tts.speak(any<CharSequence>(), any(), any(), any()) }
+        verify(exactly = 1) { oldTts.speak(any<CharSequence>(), any(), any(), any()) }
+        assertTrue(focus.held)
+    }
+
+    @Test
+    fun `a stale init error from the old engine does not switch the new engine off`() {
+        manager.setTtsEngine("x")
+        initListeners[1].onInit(TextToSpeech.SUCCESS)
+        initListeners[0].onInit(TextToSpeech.ERROR)
+
+        assertTrue(manager.voiceAvailable.value)
+    }
+
+    @Test
+    fun `a stale init success from the old engine does not mark the new engine ready`() {
+        manager.setTtsEngine("x")
+        initListeners[0].onInit(TextToSpeech.SUCCESS)
+        manager.emit(FeedbackEvent.RepCounted(1))
+
+        assertFalse(manager.voiceAvailable.value)
+        verify(exactly = 0) { tts.speak(any<CharSequence>(), any(), any(), any()) }
     }
 }

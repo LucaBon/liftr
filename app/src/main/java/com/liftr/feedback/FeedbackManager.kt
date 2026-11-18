@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
@@ -69,13 +70,16 @@ class FeedbackManager internal constructor(
         const val GLOBAL_CATEGORY_COOLDOWN_MS = 1500L
 
         /** Guards against a double-fired jump event: every real jump is announced. */
-        const val REP_COOLDOWN_MS = 300L
+        const val JUMP_DUPLICATE_GUARD_MS = 300L
 
         /** The same rep number inside this window is a double-fired event, not a new rep. */
         const val REP_DUPLICATE_WINDOW_MS = 1500L
 
         /** Focus is given back this long after the last cue ends, unless another cue follows. */
-        const val FOCUS_IDLE_RELEASE_MS = 4_000L
+        const val FOCUS_IDLE_RELEASE_MS = 8_000L
+
+        /** Last resort when TTS never reports back (its process died): focus is dropped this long after a cue. */
+        const val FOCUS_WATCHDOG_MS = FOCUS_IDLE_RELEASE_MS + 10_000L
         const val FORM_WARNING_COOLDOWN_NORMAL_MS = 10_000L
         const val FORM_WARNING_COOLDOWN_VERBOSE_MS = 5_000L
         const val VELOCITY_ALERT_COOLDOWN_NORMAL_MS = 5_000L
@@ -159,6 +163,9 @@ class FeedbackManager internal constructor(
     private var focusHeld = false
     private var lastUtteranceId: String? = null
     private var cancelPendingRelease: (() -> Unit)? = null
+    // a call or another transient holder took focus: stay quiet (haptics still fire) until GAIN or the watchdog
+    private var suspendedByTransientLoss = false
+    private val ttsGeneration = AtomicInteger(0)
     private val utteranceCounter = AtomicLong(0L)
     private val lastRep = AtomicReference<Pair<Int, Long>?>(null)
     @Volatile
@@ -190,7 +197,7 @@ class FeedbackManager internal constructor(
                 vibrateShort()
             }
             is FeedbackEvent.JumpMeasured -> {
-                if (!throttleCategory("rep", REP_COOLDOWN_MS)) return
+                if (!throttleCategory("rep", JUMP_DUPLICATE_GUARD_MS)) return
                 speak(
                     localizedContext.getString(R.string.tts_jump_height, event.heightCm),
                     TextToSpeech.QUEUE_FLUSH
@@ -328,7 +335,9 @@ class FeedbackManager internal constructor(
     // ── TTS bootstrap ─────────────────────────────────────────────────
 
     private fun createTts(engine: String?): TextToSpeech {
+        val generation = ttsGeneration.incrementAndGet()
         val listener = TextToSpeech.OnInitListener { status ->
+            if (generation != ttsGeneration.get()) return@OnInitListener // an engine that was replaced
             if (status == TextToSpeech.SUCCESS) {
                 val usable = applyLocaleToTts(currentLocale.get())
                 ttsReady.set(true)
@@ -391,16 +400,23 @@ class FeedbackManager internal constructor(
         if (!audioEnabled.get() || !ttsReady.get()) return
         val id = "liftr-${utteranceCounter.incrementAndGet()}"
         synchronized(focusLock) {
+            if (suspendedByTransientLoss) return
             cancelPendingReleaseLocked()
             if (!focusHeld) {
                 focusHeld = runCatching { audioFocus.request(::onFocusChange) }
                     .onFailure { Timber.w(it, "Audio focus request failed") }
                     .getOrDefault(false)
+                if (!focusHeld) return
             }
             lastUtteranceId = id
+            // if the TTS process dies no end callback ever comes; onDone/onStop replace this
+            scheduleReleaseLocked(FOCUS_WATCHDOG_MS, id)
         }
         // a rejected call never reports back, so nothing would end the focus we just took
-        if (tts.speak(text, queueMode, null, id) == TextToSpeech.ERROR) releaseIfLast(id)
+        val result = runCatching { tts.speak(text, queueMode, null, id) }
+            .onFailure { Timber.w(it, "TTS speak failed") }
+            .getOrDefault(TextToSpeech.ERROR)
+        if (result == TextToSpeech.ERROR) releaseIfLast(id)
     }
 
     private fun isDuplicateRep(repNumber: Int): Boolean {
@@ -412,19 +428,31 @@ class FeedbackManager internal constructor(
     private fun onFocusChange(change: Int) {
         when (change) {
             AudioManager.AUDIOFOCUS_LOSS -> releaseFocus()
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> runCatching { tts.stop() }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                synchronized(focusLock) {
+                    suspendedByTransientLoss = true
+                    // GAIN may never come; the watchdog then gives focus up and clears the flag
+                    scheduleReleaseLocked(FOCUS_WATCHDOG_MS, lastUtteranceId)
+                }
+                runCatching { tts.stop() }
+            }
+            AudioManager.AUDIOFOCUS_GAIN -> synchronized(focusLock) { suspendedByTransientLoss = false }
         }
     }
 
     private fun scheduleReleaseIfLast(utteranceId: String?) {
         synchronized(focusLock) {
             if (utteranceId == null || utteranceId != lastUtteranceId || !focusHeld) return
-            cancelPendingReleaseLocked()
-            cancelPendingRelease = scheduler(FOCUS_IDLE_RELEASE_MS) {
-                synchronized(focusLock) {
-                    // a cue spoken after this fired but before it got the lock replaced the id
-                    if (lastUtteranceId == utteranceId) releaseFocusLocked()
-                }
+            scheduleReleaseLocked(FOCUS_IDLE_RELEASE_MS, utteranceId)
+        }
+    }
+
+    private fun scheduleReleaseLocked(delayMs: Long, utteranceId: String?) {
+        cancelPendingReleaseLocked()
+        cancelPendingRelease = scheduler(delayMs) {
+            synchronized(focusLock) {
+                // a cue spoken after this fired but before it got the lock replaced the id
+                if (lastUtteranceId == utteranceId) releaseFocusLocked()
             }
         }
     }
@@ -440,6 +468,7 @@ class FeedbackManager internal constructor(
     private fun releaseFocusLocked() {
         cancelPendingReleaseLocked()
         lastUtteranceId = null
+        suspendedByTransientLoss = false
         if (focusHeld) {
             focusHeld = false
             runCatching { audioFocus.abandon() }.onFailure { Timber.w(it, "Audio focus abandon failed") }
