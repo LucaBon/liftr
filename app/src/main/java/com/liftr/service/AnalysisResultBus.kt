@@ -85,12 +85,24 @@ object AnalysisResultBus {
     }
 }
 
+/** How a run of [VideoAnalysisService] ended, for deciding which files go. */
+internal sealed interface AnalysisEnd {
+    /** The analysis produced a summary. */
+    data class Finished(val annotatedPath: String?, val keepForTap: Boolean) : AnalysisEnd
+
+    /** It failed: the recording may be the only copy of a live set, so it stays. */
+    data object Failed : AnalysisEnd
+}
+
 /**
  * The raw recording [video] goes once an annotated export exists, unless
- * [keepForTap]: the lifter can still tap the plate and analyze again.
+ * [AnalysisEnd.Finished.keepForTap]: the lifter can still tap the plate and
+ * analyze again. A failed analysis deletes nothing.
  */
-internal fun recordingsToDelete(annotatedPath: String?, keepForTap: Boolean, video: File): List<File> =
-    if (annotatedPath != null && !keepForTap) listOf(video) else emptyList()
+internal fun recordingsToDelete(end: AnalysisEnd, video: File): List<File> = when (end) {
+    is AnalysisEnd.Finished -> if (end.annotatedPath != null && !end.keepForTap) listOf(video) else emptyList()
+    AnalysisEnd.Failed -> emptyList()
+}
 
 /** A failed analysis of [video], which stays on disk: the retention sweep removes it. */
 internal fun failedAnalysis(video: File, message: String?): AnalysisState.Error =

@@ -63,8 +63,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.File
-import kotlin.coroutines.cancellation.CancellationException
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -540,7 +540,7 @@ class AnalyzeVideoUseCase @Inject constructor(
                                 finalVelocityData = velocity
                             )
                         )
-                    }.getOrNull()
+                    }.onFailure { if (it is CancellationException) throw it }.getOrNull()
                     val formIssues: List<FormIssue> = analysis?.formValidation?.issues ?: emptyList()
                     lastCatchType = analysis?.catchType
 

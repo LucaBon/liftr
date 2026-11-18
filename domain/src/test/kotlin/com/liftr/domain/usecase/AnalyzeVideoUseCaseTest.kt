@@ -20,15 +20,20 @@ import com.liftr.domain.vision.VideoPoseSource
 import io.mockk.every
 import io.mockk.justRun
 import io.mockk.mockk
+import io.mockk.verify
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.util.concurrent.CancellationException
 import java.io.File
+import java.util.concurrent.CancellationException
 
 class AnalyzeVideoUseCaseTest {
 
@@ -106,7 +111,7 @@ class AnalyzeVideoUseCaseTest {
     }
 
     @Test
-    fun `cancellation propagates`() = runBlocking {
+    fun `a CancellationException thrown from poses is rethrown, not turned into a failure`() = runBlocking {
         val useCase = AnalyzeVideoUseCase(
             calculator(), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)
         )
@@ -133,6 +138,39 @@ class AnalyzeVideoUseCaseTest {
 
         val thrown = outcome.exceptionOrNull()
         assertTrue("expected a thrown CancellationException, got $outcome", thrown is CancellationException)
+    }
+
+    @Test
+    fun `cancellation propagates`() = runBlocking {
+        val logger = mockk<com.liftr.domain.logging.Logger>(relaxed = true)
+        val useCase = AnalyzeVideoUseCase(
+            calculator(), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), logger
+        )
+        val source = object : VideoPoseSource {
+            override val totalFrames = 1
+            override fun poses(include: (Long) -> Boolean): Flow<VideoPoseSource.Frame> =
+                flow { awaitCancellation() }
+            override fun close() = Unit
+        }
+
+        val job = launch {
+            useCase.invoke(
+                AnalyzeVideoUseCase.Params(
+                    videoFile = File("set.mp4"),
+                    exerciseType = ExerciseType.BACK_SQUAT,
+                    weight = Kilograms(100f),
+                    targetReps = 1,
+                    calibrationData = CalibrationData(pixelsPerMeter, 1.75f, 0.45f)
+                ),
+                source,
+                onProgress = {}
+            )
+        }
+        delay(200) // let it reach poses()
+        job.cancelAndJoin()
+
+        assertTrue(job.isCancelled)
+        verify(exactly = 0) { logger.e(any(), any(), any()) }
     }
 
     // A lift whose phases come from the strategy; squats take theirs from the bar track.

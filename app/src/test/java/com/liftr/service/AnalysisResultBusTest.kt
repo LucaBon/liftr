@@ -99,9 +99,10 @@ class AnalysisResultBusTest {
     @Test
     fun `raw recording is kept when the plate was not found even with an annotated export`() {
         val video = File("raw.mp4")
-        assertTrue(recordingsToDelete("annotated.mp4", keepForTap = true, video = video).isEmpty())
-        assertEquals(listOf(video), recordingsToDelete("annotated.mp4", keepForTap = false, video = video))
-        assertTrue(recordingsToDelete(null, keepForTap = false, video = video).isEmpty())
+        assertTrue(recordingsToDelete(AnalysisEnd.Finished("annotated.mp4", keepForTap = true), video).isEmpty())
+        val dropRaw = AnalysisEnd.Finished("annotated.mp4", keepForTap = false)
+        assertEquals(listOf(video), recordingsToDelete(dropRaw, video))
+        assertTrue(recordingsToDelete(AnalysisEnd.Finished(null, keepForTap = false), video).isEmpty())
     }
 
     @Test
@@ -128,9 +129,15 @@ class AnalysisResultBusTest {
 
     @Test
     fun `recordingsToDelete is empty on failure`() {
-        // A failure has no annotated export, so nothing is dropped, whatever keepForTap says.
-        val video = File("raw.mp4")
-        assertTrue(recordingsToDelete(null, keepForTap = true, video = video).isEmpty())
-        assertTrue(recordingsToDelete(null, keepForTap = false, video = video).isEmpty())
+        assertTrue(recordingsToDelete(AnalysisEnd.Failed, File("raw.mp4")).isEmpty())
+    }
+
+    @Test
+    fun `the service deletes recordings in one place only, through recordingsToDelete`() {
+        // runAnalysis ends every outcome in discardRecordings(); a second deleteRecording
+        // call (say in a failure branch) would bypass recordingsToDelete.
+        val source = File("src/main/java/com/liftr/service/VideoAnalysisService.kt").readText()
+        assertEquals(1, Regex("deleteRecording\\(").findAll(source).count())
+        assertTrue(source.contains("recordingsToDelete(end, video)"))
     }
 }

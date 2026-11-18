@@ -30,11 +30,13 @@ import com.liftr.vision.recording.AnnotatedVideoGenerator
 import com.liftr.vision.recording.FrameCompositor
 import com.liftr.vision.video.VideoFilePoseSource
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
@@ -172,7 +174,7 @@ class VideoAnalysisService : LifecycleService() {
             // Must publish an error: the screen is waiting on this recording's
             // result, and returning silently leaves it waiting forever.
             logger.w(TAG, "Missing analysis params, stopping service")
-            if (owner != null) finish(owner, AnalysisState.Error("Analysis could not be started."))
+            if (owner != null) finish(owner, startFailure(videoPath, "Analysis could not be started."))
             stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -212,7 +214,7 @@ class VideoAnalysisService : LifecycleService() {
             updateAnalyzing { it.copy(queued = pendingRequests.get() - 1) }
         } else {
             logger.e(TAG, "Could not queue analysis request")
-            finish(owner, AnalysisState.Error("Analysis could not be started."))
+            finish(owner, startFailure(videoPath, "Analysis could not be started."))
             if (pendingRequests.decrementAndGet() == 0) {
                 stopForegroundCompat()
             }
@@ -280,6 +282,7 @@ class VideoAnalysisService : LifecycleService() {
                 lensDistortionCorrector = lensDistortionCorrector
             ).use { it.isAvailable() }
             if (!poseModelAvailable) {
+                discardRecordings(AnalysisEnd.Failed, videoFile)
                 finish(owner, failedAnalysis(videoFile, "Pose analysis isn't available on this device."))
                 return
             }
@@ -340,8 +343,7 @@ class VideoAnalysisService : LifecycleService() {
                     // the raw file stays until the summary is dismissed.
                     val keepForTap = exerciseType.tracksBarPlate() &&
                         summary.barTrackSource == BarTrackSource.LANDMARKS
-                    recordingsToDelete(annotatedPath, keepForTap, videoFile)
-                        .forEach { videoStorageRepository.deleteRecording(it) }
+                    discardRecordings(AnalysisEnd.Finished(annotatedPath, keepForTap), videoFile)
                     val playbackPath = annotatedPath ?: videoFile.absolutePath
                     finish(
                         owner,
@@ -355,15 +357,21 @@ class VideoAnalysisService : LifecycleService() {
                     logger.i(TAG, "Analysis complete (playback=$playbackPath, annotated=$annotatedPath)")
                 },
                 onFailure = { error ->
-                    // The recording stays: it may be the only copy of a live set.
+                    discardRecordings(AnalysisEnd.Failed, videoFile)
                     finish(owner, failedAnalysis(videoFile, error.message))
                     logger.e(TAG, "Analysis failed", error)
                 }
             )
         } catch (e: CancellationException) {
-            // The service is going down: the recording stays and nothing is published.
-            throw e
+            // Rethrown only when this job was cancelled (the service is going down): the
+            // recording stays and nothing is published. A stray one is an ordinary failure,
+            // or it would end the worker loop and strand every later request.
+            currentCoroutineContext().ensureActive()
+            discardRecordings(AnalysisEnd.Failed, videoFile)
+            finish(owner, failedAnalysis(videoFile, e.message ?: "Unexpected error"))
+            logger.e(TAG, "Analysis crashed", e)
         } catch (e: Throwable) {
+            discardRecordings(AnalysisEnd.Failed, videoFile)
             finish(owner, failedAnalysis(videoFile, e.message ?: "Unexpected error"))
             logger.e(TAG, "Analysis crashed", e)
         }
@@ -371,6 +379,20 @@ class VideoAnalysisService : LifecycleService() {
         // Tearing down the service is the worker loop's job, once the whole
         // queue is drained — doing it per run cancelled analyses that were
         // still waiting behind this one.
+    }
+
+    /** A start-up error that still names the recording when it exists, so a retry can find it. */
+    private fun startFailure(videoPath: String?, message: String): AnalysisState.Error {
+        val video = videoPath?.let(::File)?.takeIf { it.exists() }
+        return if (video != null) failedAnalysis(video, message) else AnalysisState.Error(message)
+    }
+
+    /**
+     * The only place a recording is deleted: every way [runAnalysis] ends goes through
+     * [recordingsToDelete], which keeps the file of a failed analysis.
+     */
+    private fun discardRecordings(end: AnalysisEnd, video: File) {
+        recordingsToDelete(end, video).forEach { videoStorageRepository.deleteRecording(it) }
     }
 
     private fun showProgress(progress: AnalyzeVideoUseCase.Progress) {
