@@ -376,7 +376,6 @@
     <ID>MagicNumber:VideoSpeedCheck.kt$VideoSpeedCheck$4.0</ID>
     <ID>MagicNumber:VideoSpeedCheck.kt$VideoSpeedCheck$8.0</ID>
     <ID>MagicNumber:VideoTimeBase.kt$VideoTimeBase.Result$1_000_000.0</ID>
-    <ID>MaxLineLength:AnalyzeRepUseCaseTest.kt$AnalyzeRepUseCaseTest$bufferedFrames = List(perFrame.size) { AnalyzeRepUseCase.RepFrame(mockk(relaxed = true), MovementPhase.CONCENTRIC) }</ID>
     <ID>MaxLineLength:AnalyzeRepUseCaseTest.kt$AnalyzeRepUseCaseTest$perFrame.map { FormValidationResult(isValid = it.none { i -&gt; i.severity == Severity.CRITICAL }, issues = it) }</ID>
     <ID>MaxLineLength:AnalyzeVideoReboundTest.kt$AnalyzeVideoReboundTest$assertEquals("contact $i", pogoContacts[i - 1] * 1000, summary.repContactTimesMs[i]!!.toDouble(), 1000.0 / 240)</ID>
     <ID>MaxLineLength:AnalyzeVideoReboundTest.kt$AnalyzeVideoReboundTest$private</ID>
@@ -392,7 +391,7 @@
     <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$barTrack</ID>
     <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$excursion = jumpWindow?.excursion.takeUnless { params.exerciseType == ExerciseType.APPROACH_JUMP }</ID>
     <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$if</ID>
-    <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$if (pose.timestampUs &lt;= it.untilUs &amp;&amp; newPhase != MovementPhase.TOP) it.frames += AnalyzeRepUseCase.RepFrame(pose, newPhase) else finishLanding()</ID>
+    <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$if (pose.timestampUs &lt;= it.untilUs &amp;&amp; newPhase != MovementPhase.TOP) it.frames += RepFrame(pose, newPhase) else finishLanding()</ID>
     <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$it.takeoffVelocity?.let { v -&gt; "%.2f m/s (%.1f cm)".format(v, it.velocityHeightCm) } ?: "n/a"</ID>
     <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$logger</ID>
     <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$logger.i(TAG, "Analyzing ${params.videoFile.name} exercise=${params.exerciseType} weight=${params.weight.value}")</ID>
@@ -408,7 +407,6 @@
     <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase.SquatContext$/** Diagnostics: meters per normalized-y/image-height unit at each pose, from a calculator session of its own. */</ID>
     <ID>MaxLineLength:AnalyzeVideoUseCaseTest.kt$AnalyzeVideoUseCaseTest$/** Three deadlifts at 30 fps as the bar's height above the floor (m): 1 s on it, pulls of 0.5 m, rep 2 a dead stop. */</ID>
     <ID>MaxLineLength:BenchPressStrategy.kt$BenchPressStrategy$logger.d(TAG, "CONCENTRIC: returnDist=%.2f m, elbowAngle=${elbowAngle?.let { "%.1f°".format(it) } ?: "N/A"}, nearStart=$nearStart, elbowsExtended=$elbowsExtended".format(returnDistance))</ID>
-    <ID>MaxLineLength:BenchPressStrategy.kt$BenchPressStrategy$private</ID>
     <ID>MaxLineLength:BenchPressStrategy.kt$BenchPressStrategy$shouldersY = bodyPositions.shouldersY?.let { positionCalculator.pixelsToMeters(it, poseResult, calibrationData) }</ID>
     <ID>MaxLineLength:BidirectionalVelocityCalculatorTest.kt$BidirectionalVelocityCalculatorTest$PositionSample(positionMeters = 2f * (i * periodUs / 1e6).toFloat(), timestampMs = us / 1000, timestampUs = us)</ID>
     <ID>MaxLineLength:BodyPositionCalculator.kt$BodyPositionCalculator$?.</ID>
@@ -430,7 +428,6 @@
     <ID>MaxLineLength:CameraAlignmentCheckerTest.kt$CameraAlignmentCheckerTest$Triple("Square Front", PoseResultTestFixtures.createSquarePose(true), AlignmentIssue.TILTED)</ID>
     <ID>MaxLineLength:CameraAlignmentCheckerTest.kt$CameraAlignmentCheckerTest$println("$name: issue=${result.issue}, tilt=${result.tiltAngleDegrees}, shoulderRatio=${result.shoulderWidthToHeightRatio}")</ID>
     <ID>MaxLineLength:CameraAlignmentCheckerTest.kt$CameraAlignmentCheckerTest$val (landscapeAR, landscapeIsPortrait) = getOrientationInfo(landscapeTilted.imageWidth, landscapeTilted.imageHeight)</ID>
-    <ID>MaxLineLength:CatchTypeTest.kt$CatchTypeTest$private</ID>
     <ID>MaxLineLength:CleanStrategy.kt$CleanStrategy$.</ID>
     <ID>MaxLineLength:CleanStrategy.kt$CleanStrategy$kneesX = bodyPositions.kneesX?.let { positionCalculator.pixelsToMeters(it, poseResult, calibrationData) }</ID>
     <ID>MaxLineLength:CleanStrategy.kt$CleanStrategy$logger.d(TAG, "CATCH/RECOVERY: hipAngle=${hipAngle?.let { "%.1f°".format(it) } ?: "N/A"}, kneeAngle=${kneeAngle?.let { "%.1f°".format(it) } ?: "N/A"}")</ID>
@@ -518,7 +515,6 @@
     <ID>MaxLineLength:SnatchStrategy.kt$SnatchStrategy$val settled = state.catchTime?.let { poseResult.timestampUs / 1000 - it &gt;= ExerciseThresholds.Catch.SETTLE_MS } ?: true</ID>
     <ID>MaxLineLength:SquatDepthValidator.kt$SquatDepthValidator$if (shinY &lt;= 0f || hypot(thighX, thighY) &lt; MIN_LEG_SEGMENT_M || hypot(shinX, shinY) &lt; MIN_LEG_SEGMENT_M) return null</ID>
     <ID>MaxLineLength:SquatDepthValidator.kt$SquatDepthValidator$value = "${(abs(creaseToKneeDistance) * 100).toInt()}cm ${if (creaseToKneeDistance &gt;= 0) "below" else "above"}"</ID>
-    <ID>MaxLineLength:SquatFormChecksTest.kt$SquatFormChecksTest$AnalyzeRepUseCase.RepFrame(pose(heelY = y).copy(timestamp = i * 33L, timestampUs = i * 33_000L), MovementPhase.ECCENTRIC)</ID>
     <ID>MaxLineLength:SquatFormChecksTest.kt$SquatFormChecksTest$assertTrue("$fps fps", heelIssues(back, heelRepAt(fps, flatMs = 1000, liftedMs = 0, outlierMs = 500)).isEmpty())</ID>
     <ID>MaxLineLength:SquatStrategyBase.kt$SquatStrategyBase$logger.d(tag, "ECCENTRIC: descent=%.2f m, sufficientDepth=$sufficientDepth, hipsAtDepth=$hipsAtDepth".format(descent))</ID>
     <ID>MaxLineLength:TrackGapsTest.kt$TrackGapsTest$listOf("0.10-0.30 s (sanity, 3 frames)", "0.50-0.50 s (track jump, 1 frames)", "0.60-0.60 s (sanity, 1 frames)")</ID>
@@ -547,7 +543,7 @@
     <ID>ReturnCount:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$private suspend fun barTrack( params: Params, poses: List&lt;PoseResult&gt;, plates: Map&lt;Long, PlateObservation&gt;, landmarks: List&lt;Float?&gt; ): BarTrack</ID>
     <ID>ReturnCount:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase.Companion$internal fun noPoseGaps(timesUs: List&lt;Long&gt;): List&lt;String&gt;</ID>
     <ID>ReturnCount:BackSquatStrategy.kt$BackSquatStrategy$override fun startingBarPosition(state: ExercisePhaseState): Float?</ID>
-    <ID>ReturnCount:BenchPressStrategy.kt$BenchPressStrategy$private fun checkChestPause(frames: List&lt;AnalyzeRepUseCase.RepFrame&gt;, calibrationData: CalibrationData): FormIssue?</ID>
+    <ID>ReturnCount:BenchPressStrategy.kt$BenchPressStrategy$private fun checkChestPause(frames: List&lt;RepFrame&gt;, calibrationData: CalibrationData): FormIssue?</ID>
     <ID>ReturnCount:BenchPressStrategy.kt$BenchPressStrategy$private fun detectBottomTransition(state: ExercisePhaseState, wristsY: Float?): PhaseTransitionResult</ID>
     <ID>ReturnCount:BenchPressStrategy.kt$BenchPressStrategy$private fun detectConcentricTransition( state: ExercisePhaseState, wristsY: Float?, elbowAngle: Float? ): PhaseTransitionResult</ID>
     <ID>ReturnCount:BenchPressStrategy.kt$BenchPressStrategy$private fun detectEccentricTransition(state: ExercisePhaseState, wristsY: Float?): PhaseTransitionResult</ID>
@@ -558,10 +554,10 @@
     <ID>ReturnCount:BodyPositionCalculator.kt$BodyPositionCalculator$private fun calculatePixelsPerMeterUnchecked( poseResult: PoseResult, calibrationData: CalibrationData? ): CalibrationResult</ID>
     <ID>ReturnCount:BodyPositionCalculator.kt$BodyPositionCalculator$private fun lyingBodyCalibration(poseResult: PoseResult, calibrationData: CalibrationData): CalibrationResult?</ID>
     <ID>ReturnCount:CameraViewClassifier.kt$CameraViewClassifier$fun shoulderWidthRatio(pose: PoseResult): Float?</ID>
-    <ID>ReturnCount:CatchClassifier.kt$internal fun classifyCatch( frames: List&lt;AnalyzeRepUseCase.RepFrame&gt;, positionCalculator: IPositionCalculator, calibrationData: CalibrationData ): CatchType?</ID>
+    <ID>ReturnCount:CatchClassifier.kt$internal fun classifyCatch( frames: List&lt;RepFrame&gt;, positionCalculator: IPositionCalculator, calibrationData: CalibrationData ): CatchType?</ID>
     <ID>ReturnCount:CenterOfMassCalculator.kt$CenterOfMassCalculator$fun centerOfMass(pose: PoseResult, extraMassFraction: Float = 0f): Pair&lt;Float, Float&gt;?</ID>
     <ID>ReturnCount:CenterOfMassCalculator.kt$CenterOfMassCalculator$private fun handPosition(side: Side, visible: (Int) -&gt; PoseKeypoint?): Point?</ID>
-    <ID>ReturnCount:CleanStrategy.kt$CleanStrategy$private fun checkForwardJump( frames: List&lt;AnalyzeRepUseCase.RepFrame&gt;, calibrationData: CalibrationData ): FormIssue?</ID>
+    <ID>ReturnCount:CleanStrategy.kt$CleanStrategy$private fun checkForwardJump( frames: List&lt;RepFrame&gt;, calibrationData: CalibrationData ): FormIssue?</ID>
     <ID>ReturnCount:CleanStrategy.kt$CleanStrategy$private fun detectFirstPullToSecondPull( state: ExercisePhaseState, wristsY: Float?, hipsY: Float?, timestampUs: Long ): PhaseTransitionResult</ID>
     <ID>ReturnCount:CleanStrategy.kt$CleanStrategy$private fun detectIdleToFirstPull( state: ExercisePhaseState, wristsY: Float?, hipsY: Float?, timestampUs: Long ): PhaseTransitionResult</ID>
     <ID>ReturnCount:CleanStrategy.kt$CleanStrategy$private fun detectLockoutToIdle( state: ExercisePhaseState, wristsY: Float? ): PhaseTransitionResult</ID>
@@ -580,7 +576,7 @@
     <ID>ReturnCount:GenerateExportUseCase.kt$GenerateExportUseCase$private fun csvField(raw: String): String</ID>
     <ID>ReturnCount:JumpFlightValidator.kt$JumpFlightValidator$fun checkWithoutOutliers(taus: List&lt;Double&gt;, heights: List&lt;Double&gt;): Pair&lt;JumpFitCheck, List&lt;Int&gt;&gt;?</ID>
     <ID>ReturnCount:JumpFlightValidator.kt$JumpFlightValidator$private fun evaluate(taus: List&lt;Double&gt;, heights: List&lt;Double&gt;): Evaluation?</ID>
-    <ID>ReturnCount:JumpMechanics.kt$JumpMechanics.Companion$fun of(jumpHeightM: Float, pushOffM: Float, systemMassKg: Float): JumpMechanics?</ID>
+    <ID>ReturnCount:JumpMechanicsFactory.kt$fun JumpMechanics.Companion.of(jumpHeightM: Float, pushOffM: Float, systemMassKg: Float): JumpMechanics?</ID>
     <ID>ReturnCount:JumpPathWindow.kt$JumpPathWindow$private fun excursion(takeoffMs: Double, landingMs: Double, timed: Boolean): JumpExcursion?</ID>
     <ID>ReturnCount:JumpPathWindow.kt$JumpPathWindow$private fun fitCheck( flight: List&lt;Sample&gt;, takeoffMs: Double, cmPerUnitY: Float ): Pair&lt;JumpFitCheck?, List&lt;Sample&gt;&gt;</ID>
     <ID>ReturnCount:JumpPathWindow.kt$JumpPathWindow$private fun takeoffVelocity(flight: List&lt;Sample&gt;, takeoffMs: Double, cmPerUnitY: Float): Float?</ID>
@@ -589,7 +585,7 @@
     <ID>ReturnCount:JumpPathWindow.kt$JumpPathWindow.Companion$fun cmPerUnitY(pose: PoseResult, userHeightM: Float): Float?</ID>
     <ID>ReturnCount:JumpStrategy.kt$JumpStrategy$fun pushOffMechanics( jump: JumpData, excursion: JumpExcursion?, calibrationData: CalibrationData, load: Kilograms ): JumpMechanics?</ID>
     <ID>ReturnCount:JumpStrategy.kt$JumpStrategy$override fun detectPhase( poseResult: PoseResult, calibrationData: CalibrationData, currentState: ExercisePhaseState ): PhaseTransitionResult</ID>
-    <ID>ReturnCount:JumpStrategy.kt$JumpStrategy$private fun checkLanding(frames: List&lt;AnalyzeRepUseCase.RepFrame&gt;): FormIssue?</ID>
+    <ID>ReturnCount:JumpStrategy.kt$JumpStrategy$private fun checkLanding(frames: List&lt;RepFrame&gt;): FormIssue?</ID>
     <ID>ReturnCount:JumpStrategy.kt$JumpStrategy$private fun detectGroundPhase( state: ExercisePhaseState, tracking: JumpTrackingState, frame: Frame, timestamp: Double ): PhaseTransitionResult</ID>
     <ID>ReturnCount:JumpStrategy.kt$JumpStrategy$private fun detectLanding( state: ExercisePhaseState, tracking: JumpTrackingState, frame: Frame, timestamp: Double, calibrationData: CalibrationData ): PhaseTransitionResult</ID>
     <ID>ReturnCount:JumpStrategy.kt$JumpStrategy$private fun fitFlightMs(samples: List&lt;Pair&lt;Double, Float&gt;&gt;, takeoffRise: Float, landingRise: Float): Float?</ID>
@@ -622,7 +618,7 @@
     <ID>ReturnCount:SquatDepthValidator.kt$SquatDepthValidator$private fun checkKneeAngle( state: ExercisePhaseState, depthType: SquatDepthType ): DepthValidationResult.ValidationMethod?</ID>
     <ID>ReturnCount:SquatDepthValidator.kt$SquatDepthValidator$private fun checkSimpleHipKnee( state: ExercisePhaseState, depthType: SquatDepthType, tolerance: Meters ): DepthValidationResult.ValidationMethod?</ID>
     <ID>ReturnCount:SquatDepthValidator.kt$SquatDepthValidator$private fun estimateHipCrease(state: ExercisePhaseState): Float?</ID>
-    <ID>ReturnCount:SquatStrategyBase.kt$SquatStrategyBase$override fun validateRep( frames: List&lt;AnalyzeRepUseCase.RepFrame&gt;, calibrationData: CalibrationData, currentState: ExercisePhaseState? ): List&lt;FormIssue&gt;</ID>
+    <ID>ReturnCount:SquatStrategyBase.kt$SquatStrategyBase$override fun validateRep( frames: List&lt;RepFrame&gt;, calibrationData: CalibrationData, currentState: ExercisePhaseState? ): List&lt;FormIssue&gt;</ID>
     <ID>ReturnCount:SquatStrategyBase.kt$SquatStrategyBase$private fun checkTorsoAngle(poseResult: PoseResult): FormIssue?</ID>
     <ID>ReturnCount:SquatStrategyBase.kt$SquatStrategyBase$private fun detectBottomTransition(state: ExercisePhaseState, barPosition: Float?): PhaseTransitionResult</ID>
     <ID>ReturnCount:SquatStrategyBase.kt$SquatStrategyBase$private fun detectConcentricTransition(state: ExercisePhaseState, barPosition: Float?): PhaseTransitionResult</ID>

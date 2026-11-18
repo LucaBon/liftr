@@ -54,8 +54,24 @@ tasks.jacocoTestReport {
     }
 }
 
-tasks.jacocoTestCoverageVerification {
+// JaCoCo skips the verification (which counts as success) when no execution data
+// exists, and a 0/0 count is not a violation. Fail loudly instead.
+val coverageDataGuard = tasks.register("coverageDataGuard") {
     dependsOn(tasks.test)
+    val execFiles = tasks.test.map { it.extensions.getByType<JacocoTaskExtension>().destinationFile!! }
+    doLast {
+        if (!execFiles.get().exists()) {
+            throw GradleException("Coverage gate: no execution data at ${execFiles.get()}")
+        }
+        if (coverageClassTree.isEmpty) {
+            throw GradleException("Coverage gate: the class tree to measure is empty")
+        }
+    }
+}
+
+tasks.jacocoTestCoverageVerification {
+    dependsOn(coverageDataGuard)
+    executionData.setFrom(tasks.test.map { it.extensions.getByType<JacocoTaskExtension>().destinationFile!! })
     classDirectories.setFrom(coverageClassTree)
     violationRules {
         rule {

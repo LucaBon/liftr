@@ -1,5 +1,22 @@
 # Overrides on top of detekt's default rule set (buildUponDefaultConfig = true).
-# Existing findings live in <module>/detekt-baseline.xml; add rule tweaks here.
+# Existing findings live in <module>/detekt-baseline.xml.
 # Regenerate baselines with: ./gradlew detektBaseline
 config:
   validation: true
+
+# Compose idioms: PascalCase Composables, long parameter lists, long UI bodies,
+# and layout literals in ui/ are not defects.
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+
+complexity:
+  LongParameterList:
+    ignoreAnnotated: ['Composable']
+  LongMethod:
+    ignoreAnnotated: ['Composable']
+
+style:
+  MagicNumber:
+    # Defaults (detekt 1.23.5) plus '**/ui/**'.
+    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/androidUnitTest/**', '**/androidInstrumentedTest/**', '**/jsTest/**', '**/iosTest/**', '**/*.kts', '**/ui/**']

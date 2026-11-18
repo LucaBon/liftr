@@ -107,6 +107,8 @@ android {
 
     // Regenerate with: ./gradlew :app:updateLintBaseline
     lint {
+        // English first; restore to error with the Italian translation work (I18N-IT)
+        warning += "MissingTranslation"
         baseline = file("lint-baseline.xml")
         abortOnError = true
         warningsAsErrors = false
@@ -259,8 +261,10 @@ val coverageClassTree = fileTree(
 ) {
     exclude(coverageFileFilter)
 }
-val coverageExecutionData = fileTree(layout.buildDirectory.get().asFile) {
-    include("jacoco/testDebugUnitTest.exec", "outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec")
+// The exec file the unit-test task itself writes (AGP sets the destination).
+// Looked up lazily: AGP registers the task after this script is evaluated.
+val coverageExecutionData = provider {
+    (tasks.getByName("testDebugUnitTest") as Test).extensions.getByType<JacocoTaskExtension>().destinationFile!!
 }
 
 tasks.register<JacocoReport>("jacocoTestReport") {
@@ -281,29 +285,44 @@ tasks.register<JacocoReport>("jacocoTestReport") {
     executionData.setFrom(coverageExecutionData)
 }
 
-tasks.register<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
+// JaCoCo skips the verification (which counts as success) when no execution data
+// exists, and a 0/0 count is not a violation. Fail loudly instead.
+val coverageDataGuard = tasks.register("coverageDataGuard") {
     dependsOn("jacocoTestReport")
+    doLast {
+        val exec = coverageExecutionData.get()
+        if (!exec.exists()) {
+            throw GradleException("Coverage gate: no execution data at $exec")
+        }
+        if (coverageClassTree.isEmpty) {
+            throw GradleException("Coverage gate: the class tree to measure is empty")
+        }
+    }
+}
+
+tasks.register<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
+    dependsOn(coverageDataGuard)
     group = "Verification"
     description = "Verify Jacoco coverage thresholds"
 
     // Ratchet, not a target: bundle-level, because Android-bound code sits near zero
     // on the JVM.
-    // Measured 2026-11-18: LINE 452/3208 = 14.09 %, BRANCH 94/1413 = 6.65 %; minimums
-    // are about 2 points below (12 %, 4 %). Raise them as tests are added, never
+    // Measured 2026-11-18 on develop cf32e54: LINE 495/3222 = 15.36 %, BRANCH 102/1413 = 7.22 %;
+    // minimums are about 2 points below (13 %, 5 %). Raise them as tests are added, never
     // lower them to make a build pass.
     violationRules {
         rule {
             limit {
                 counter = "LINE"
                 value = "COVEREDRATIO"
-                minimum = "0.12".toBigDecimal()
+                minimum = "0.13".toBigDecimal()
             }
         }
         rule {
             limit {
                 counter = "BRANCH"
                 value = "COVEREDRATIO"
-                minimum = "0.04".toBigDecimal()
+                minimum = "0.05".toBigDecimal()
             }
         }
     }
