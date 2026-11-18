@@ -103,4 +103,34 @@ class AnalysisResultBusTest {
         assertEquals(listOf(video), recordingsToDelete("annotated.mp4", keepForTap = false, video = video))
         assertTrue(recordingsToDelete(null, keepForTap = false, video = video).isEmpty())
     }
+
+    @Test
+    fun `a failing analysis leaves the recording and reports its path`() = runTest {
+        val video = File("/v/live_set.mp4")
+        val failed = failedAnalysis(video, "Analysis failed")
+        assertEquals(video.absolutePath, failed.recordingPath)
+
+        // The bus hands the error over without touching the file, and so does release.
+        AnalysisResultBus.finish("A", failed)
+        AnalysisResultBus.results("A").test {
+            assertEquals(failed, awaitItem())
+            cancel()
+        }
+        AnalysisResultBus.finish("B", failed)
+        AnalysisResultBus.release("B")
+        assertTrue(deleted.isEmpty())
+    }
+
+    @Test
+    fun `a failure without a message still reads as one`() {
+        assertEquals("Analysis failed", failedAnalysis(File("v.mp4"), null).message)
+    }
+
+    @Test
+    fun `recordingsToDelete is empty on failure`() {
+        // A failure has no annotated export, so nothing is dropped, whatever keepForTap says.
+        val video = File("raw.mp4")
+        assertTrue(recordingsToDelete(null, keepForTap = true, video = video).isEmpty())
+        assertTrue(recordingsToDelete(null, keepForTap = false, video = video).isEmpty())
+    }
 }

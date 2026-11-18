@@ -27,6 +27,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CancellationException
 import java.io.File
 
 class AnalyzeVideoUseCaseTest {
@@ -102,6 +103,36 @@ class AnalyzeVideoUseCaseTest {
         // Skip the filter's settling at both ends.
         val middle = annotations.subList(5, 16).map { it.velocity.value }
         assertEquals(0.5f, middle.average().toFloat(), 0.1f)
+    }
+
+    @Test
+    fun `cancellation propagates`() = runBlocking {
+        val useCase = AnalyzeVideoUseCase(
+            calculator(), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)
+        )
+        val source = object : VideoPoseSource {
+            override val totalFrames = 1
+            override fun poses(include: (Long) -> Boolean): Flow<VideoPoseSource.Frame> =
+                flow { throw CancellationException("analysis cancelled") }
+            override fun close() = Unit
+        }
+
+        val outcome = runCatching {
+            useCase.invoke(
+                AnalyzeVideoUseCase.Params(
+                    videoFile = File("set.mp4"),
+                    exerciseType = ExerciseType.BACK_SQUAT,
+                    weight = Kilograms(100f),
+                    targetReps = 1,
+                    calibrationData = CalibrationData(pixelsPerMeter, 1.75f, 0.45f)
+                ),
+                source,
+                onProgress = {}
+            )
+        }
+
+        val thrown = outcome.exceptionOrNull()
+        assertTrue("expected a thrown CancellationException, got $outcome", thrown is CancellationException)
     }
 
     // A lift whose phases come from the strategy; squats take theirs from the bar track.

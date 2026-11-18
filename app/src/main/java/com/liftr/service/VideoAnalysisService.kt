@@ -31,6 +31,7 @@ import com.liftr.vision.recording.FrameCompositor
 import com.liftr.vision.video.VideoFilePoseSource
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -93,7 +94,11 @@ class VideoAnalysisService : LifecycleService() {
             /** The recording that was analyzed; still on disk only if it was kept (see runAnalysis). */
             val sourceVideoPath: String? = null
         ) : AnalysisState()
-        data class Error(val message: String) : AnalysisState()
+        /**
+         * @property recordingPath The recording the failed analysis left on disk, if
+         *   there is one, so a retry can find it.
+         */
+        data class Error(val message: String, val recordingPath: String? = null) : AnalysisState()
     }
 
     /**
@@ -275,8 +280,7 @@ class VideoAnalysisService : LifecycleService() {
                 lensDistortionCorrector = lensDistortionCorrector
             ).use { it.isAvailable() }
             if (!poseModelAvailable) {
-                videoStorageRepository.deleteRecording(videoFile)
-                finish(owner, AnalysisState.Error("Pose analysis isn't available on this device."))
+                finish(owner, failedAnalysis(videoFile, "Pose analysis isn't available on this device."))
                 return
             }
 
@@ -351,14 +355,16 @@ class VideoAnalysisService : LifecycleService() {
                     logger.i(TAG, "Analysis complete (playback=$playbackPath, annotated=$annotatedPath)")
                 },
                 onFailure = { error ->
-                    videoStorageRepository.deleteRecording(videoFile)
-                    finish(owner, AnalysisState.Error(error.message ?: "Analysis failed"))
+                    // The recording stays: it may be the only copy of a live set.
+                    finish(owner, failedAnalysis(videoFile, error.message))
                     logger.e(TAG, "Analysis failed", error)
                 }
             )
+        } catch (e: CancellationException) {
+            // The service is going down: the recording stays and nothing is published.
+            throw e
         } catch (e: Throwable) {
-            videoStorageRepository.deleteRecording(videoFile)
-            finish(owner, AnalysisState.Error(e.message ?: "Unexpected error"))
+            finish(owner, failedAnalysis(videoFile, e.message ?: "Unexpected error"))
             logger.e(TAG, "Analysis crashed", e)
         }
         // Per-run resources (pose detectors) are closed by each analysis pass.

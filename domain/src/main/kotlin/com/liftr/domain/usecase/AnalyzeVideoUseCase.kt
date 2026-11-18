@@ -63,6 +63,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.File
+import kotlin.coroutines.cancellation.CancellationException
 import javax.inject.Inject
 import kotlin.math.abs
 import kotlin.math.sqrt
@@ -242,6 +243,8 @@ class AnalyzeVideoUseCase @Inject constructor(
 
             logger.i(TAG, "Analysis complete: ${summary.completedReps.value} reps, score=${summary.overallScore}")
             Result.success(summary)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logger.e(TAG, "Analysis failed", e)
             Result.failure(e)

@@ -91,3 +91,7 @@ object AnalysisResultBus {
  */
 internal fun recordingsToDelete(annotatedPath: String?, keepForTap: Boolean, video: File): List<File> =
     if (annotatedPath != null && !keepForTap) listOf(video) else emptyList()
+
+/** A failed analysis of [video], which stays on disk: the retention sweep removes it. */
+internal fun failedAnalysis(video: File, message: String?): AnalysisState.Error =
+    AnalysisState.Error(message ?: "Analysis failed", recordingPath = video.absolutePath)
