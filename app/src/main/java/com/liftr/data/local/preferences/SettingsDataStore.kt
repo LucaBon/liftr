@@ -93,13 +93,14 @@ class SettingsDataStore @Inject constructor(
 
     /**
      * Returns [stored] with only `userHeight` replaced, every other field untouched, or null
-     * when it is empty or not a JSON object, or the height is not a positive finite number (the caller then leaves the stored value as is).
+     * when it is empty or not a JSON object, or the height is not a positive finite number
+     * (the caller then leaves the stored value as is). NaN or infinity would make the stored
+     * JSON undecodable and drop every measurement.
      */
     private fun withUserHeight(stored: String, heightMeters: Float): String? {
-        // NaN or infinity would make the stored JSON undecodable and drop every measurement.
-        if (!heightMeters.isFinite() || heightMeters <= 0f) return null
-        val obj = runCatching { json.parseToJsonElement(stored) as? JsonObject }.getOrNull() ?: return null
-        return JsonObject(obj + ("userHeight" to JsonPrimitive(heightMeters))).toString()
+        val validHeight = heightMeters.isFinite() && heightMeters > 0f
+        val obj = if (validHeight) runCatching { json.parseToJsonElement(stored) as? JsonObject }.getOrNull() else null
+        return obj?.let { JsonObject(it + ("userHeight" to JsonPrimitive(heightMeters))).toString() }
     }
 
     suspend fun updatePixelsPerMeter(pixelsPerMeter: Float) {

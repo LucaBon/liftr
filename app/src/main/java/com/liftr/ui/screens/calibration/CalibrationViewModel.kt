@@ -56,7 +56,7 @@ class CalibrationViewModel @Inject constructor(
         val shoulderWidth = _uiState.value.shoulderWidth.toFloatOrNull()
 
         // Validation
-        if (height == null || !height.isFinite() || height < 100 || height > 250) {
+        if (height == null || height !in MIN_HEIGHT_CM..MAX_HEIGHT_CM) {
             _uiState.value = _uiState.value.copy(
                 heightError = "Please enter a valid height (100-250 cm)"
             )
@@ -102,6 +102,9 @@ class CalibrationViewModel @Inject constructor(
         }
     }
 }
+
+private const val MIN_HEIGHT_CM = 100f
+private const val MAX_HEIGHT_CM = 250f
 
 data class CalibrationState(
     val height: String = "",
