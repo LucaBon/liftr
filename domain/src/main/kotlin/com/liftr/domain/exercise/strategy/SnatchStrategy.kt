@@ -52,7 +52,6 @@ class SnatchStrategy @Inject constructor(
 
     override val exerciseType = ExerciseType.SNATCH
 
-
     private val criteriaRef = AtomicReference(ExerciseCriteria(
         minDescentDepth = ExerciseThresholds.Snatch.MIN_PULL_HEIGHT,
         returnTolerance = ExerciseThresholds.Snatch.RETURN_TOLERANCE,

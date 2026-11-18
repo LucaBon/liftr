@@ -65,8 +65,6 @@ class DeadliftStrategy @Inject constructor(
 
     companion object {
         private const val TAG = "DeadliftStrategy"
-
-        /** Least visibility for a joint to be used in an angle. */
     }
 
     override fun detectPhase(

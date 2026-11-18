@@ -2,6 +2,7 @@ package com.liftr.data.local.database
 
 import com.liftr.domain.model.JumpFitCheck
 import com.liftr.domain.model.JumpQuality
+import com.liftr.domain.calculator.of
 import com.liftr.domain.model.JumpMechanics
 import com.liftr.domain.model.RepJumpData
 import org.junit.Assert.assertEquals

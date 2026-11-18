@@ -5,7 +5,6 @@ import com.liftr.domain.model.PoseKeypoint
 import com.liftr.domain.model.PoseResult
 import kotlin.math.abs
 
-
 /**
  * Tells a side-on athlete from one facing the camera by how wide the shoulders
  * look relative to body height: about 0.25 facing the camera, 0.18 at 45° and

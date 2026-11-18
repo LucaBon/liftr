@@ -1,5 +1,6 @@
 package com.liftr.domain.exercise.strategy
 
+import com.liftr.domain.calculator.of
 import com.liftr.domain.model.JumpMechanics
 import com.liftr.domain.exercise.ExerciseCriteria
 import com.liftr.domain.exercise.ExerciseMetrics

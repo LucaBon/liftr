@@ -50,7 +50,6 @@ class CleanStrategy @Inject constructor(
 
     override val exerciseType = ExerciseType.CLEAN
 
-
     private val criteriaRef = AtomicReference(ExerciseCriteria(
         minDescentDepth = ExerciseThresholds.Clean.MIN_PULL_HEIGHT,
         returnTolerance = ExerciseThresholds.Clean.RETURN_TOLERANCE,

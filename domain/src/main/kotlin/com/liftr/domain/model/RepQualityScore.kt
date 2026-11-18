@@ -1,6 +1,5 @@
 package com.liftr.domain.model
 
-
 /**
  * Quality score for a single repetition, broken down into 4 components.
  *
