@@ -92,6 +92,7 @@ class WorkoutViewModelRepCounterTest : WorkoutViewModelTestBase() {
         coVerify(exactly = 0) { videoRecordingManager.stopRecording() }
     }
 
+    // No jump case: the jumps are not eligible for the counter, so no live jump height can be spoken.
     @Test
     fun `rep counter mode emits a spoken count and no velocity, velocity-loss or jump-height event`() {
         startCountedSet()
@@ -152,6 +153,8 @@ class WorkoutViewModelRepCounterTest : WorkoutViewModelTestBase() {
         viewModel.startRecording()
         settle()
         coVerify(exactly = 1) { processFrameUseCase.startSet() }
+        feed(repFrame(repCount = 1, averageVelocity = 0.5f))
+        assertEquals("a rep is counted in set 1", 1, state.repCount.value)
         stopCurrentRecording()
 
         viewModel.startRecording()

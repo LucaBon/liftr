@@ -314,13 +314,12 @@ class WorkoutViewModel @Inject constructor(
      * case and the HUD stays off.
      */
     private fun refreshRepCounter() {
-        _uiState.update {
-            val enabled = repCounterSetting &&
-                it.analysisMode == AnalysisMode.POST_EXERCISE &&
-                it.selectedExercise in REP_COUNTER_EXERCISES
-            repCounterEnabled = enabled
-            it.copy(repCounterEnabled = enabled)
-        }
+        val current = _uiState.value
+        val enabled = repCounterSetting &&
+            current.analysisMode == AnalysisMode.POST_EXERCISE &&
+            current.selectedExercise in REP_COUNTER_EXERCISES
+        _uiState.update { it.copy(repCounterEnabled = enabled) }
+        repCounterEnabled = enabled
     }
 
     /**

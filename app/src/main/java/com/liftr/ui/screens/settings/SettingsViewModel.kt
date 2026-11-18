@@ -91,7 +91,6 @@ class SettingsViewModel @Inject constructor(
     // Post-exercise analysis (Feature 17)
     /** The real-time mode switch exists in development builds only. */
     val realTimeSwitchVisible: Boolean = realTimeModeGate.allowed
-    private val realTimeAllowed = realTimeModeGate.allowed
 
     private val _postExerciseAnalysisEnabled = MutableStateFlow(true)
     val postExerciseAnalysisEnabled: StateFlow<Boolean> = _postExerciseAnalysisEnabled.asStateFlow()
@@ -429,7 +428,7 @@ class SettingsViewModel @Inject constructor(
                 SettingsKeys.ANALYSIS_MODE_POST_EXERCISE
             ).collect { mode ->
                 _postExerciseAnalysisEnabled.value =
-                    mode != SettingsKeys.ANALYSIS_MODE_REAL_TIME || !realTimeAllowed
+                    mode != SettingsKeys.ANALYSIS_MODE_REAL_TIME || !realTimeSwitchVisible
             }
         }
         viewModelScope.launch {

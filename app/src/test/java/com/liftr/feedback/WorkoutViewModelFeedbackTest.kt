@@ -82,6 +82,10 @@ class WorkoutViewModelFeedbackTest {
     private lateinit var logger: Logger
     private lateinit var viewModel: WorkoutViewModel
 
+    private val allowedGate = object : RealTimeModeGate() {
+        override val allowed = true
+    }
+
     private val mockPoseResult = mockk<PoseResult>(relaxed = true)
     private val mockVelocityData = VelocityData(
         instantaneous = MetersPerSecond(0.80f),
@@ -147,7 +151,7 @@ class WorkoutViewModelFeedbackTest {
             videoShareManager = videoShareManager,
             cameraManager = cameraManager,
             poseDetector = poseDetector,
-            realTimeModeGate = RealTimeModeGate(),
+            realTimeModeGate = allowedGate,
             context = context,
             logger = logger,
             savedStateHandle = SavedStateHandle()
@@ -192,7 +196,7 @@ class WorkoutViewModelFeedbackTest {
             videoShareManager = videoShareManager,
             cameraManager = cameraManager,
             poseDetector = poseDetector,
-            realTimeModeGate = RealTimeModeGate(),
+            realTimeModeGate = allowedGate,
             context = context,
             logger = logger,
             savedStateHandle = SavedStateHandle()
