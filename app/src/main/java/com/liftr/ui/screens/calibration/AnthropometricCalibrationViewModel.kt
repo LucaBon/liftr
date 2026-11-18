@@ -3,6 +3,7 @@ package com.liftr.ui.screens.calibration
 import androidx.camera.core.ImageProxy
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.liftr.BuildConfig
 import com.liftr.domain.model.AnthropometricData
 import com.liftr.domain.repository.CalibrationRepository
 import com.liftr.domain.model.CalibrationData
@@ -240,7 +241,11 @@ class AnthropometricCalibrationViewModel @Inject constructor(
             } else null
         }.sortedByDescending { it.second }
 
-        Timber.tag(TAG_CALIBRATION).d("Frame scores: ${scoredFrames.map { String.format("%.2f", it.second) }}")
+        if (BuildConfig.DEBUG) {
+            Timber.tag(TAG_CALIBRATION).d(
+                "Frame scores: ${scoredFrames.map { String.format("%.2f", it.second) }}"
+            )
+        }
 
         // Try frames in order of quality until we get valid measurements
         for ((frame, score) in scoredFrames) {

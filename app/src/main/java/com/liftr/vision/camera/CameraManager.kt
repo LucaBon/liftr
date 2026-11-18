@@ -14,14 +14,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import androidx.lifecycle.LifecycleOwner
+import com.liftr.BuildConfig
 import com.liftr.di.CameraExecutor
 import com.liftr.util.Constants
 import com.liftr.util.Constants.TAG_CAMERA
 import dagger.hilt.android.qualifiers.ApplicationContext
-import timber.log.Timber
 import java.util.concurrent.ExecutorService
 import javax.inject.Inject
 import javax.inject.Singleton
+import timber.log.Timber
 
 /**
  * The set of CameraX use cases bound at once. CameraX supports at most 3
@@ -128,7 +129,6 @@ class CameraManager @Inject constructor(
         // Prevent multiple camera bindings
         if (camera != null || isInitializing) {
             Timber.tag(TAG_CAMERA).w("Camera already started or initializing, skipping")
-            Timber.w("Camera already started or initializing, skipping")
             return
         }
 
@@ -142,7 +142,6 @@ class CameraManager @Inject constructor(
                 Timber.tag(TAG_CAMERA).d("Camera provider future listener triggered")
                 if (bindToken != bindGeneration) {
                     Timber.tag(TAG_CAMERA).w("Camera was stopped while initializing, skipping bind")
-                    Timber.w("Camera was stopped while initializing, skipping bind")
                     return@addListener
                 }
                 cameraProvider = cameraProviderFuture.get()
@@ -191,12 +190,14 @@ class CameraManager @Inject constructor(
                             val currentTime = System.currentTimeMillis()
                             // Log FPS and actual resolution every 30 frames
                             if (frameCount % 30 == 0) {
-                                val elapsed = currentTime - lastLogTime
-                                val fps = (30 * 1000f) / elapsed
-                                Timber.tag(TAG_CAMERA).d(
-                                    "Camera FPS: %.1f (frame #%d), actual resolution: %dx%d"
-                                    .format(fps, frameCount, imageProxy.width, imageProxy.height)
-                                )
+                                if (BuildConfig.DEBUG) {
+                                    val elapsed = currentTime - lastLogTime
+                                    val fps = (30 * 1000f) / elapsed
+                                    Timber.tag(TAG_CAMERA).d(
+                                        "Camera FPS: %.1f (frame #%d), actual resolution: %dx%d"
+                                            .format(fps, frameCount, imageProxy.width, imageProxy.height)
+                                    )
+                                }
                                 lastLogTime = currentTime
                             }
                             onFrameAnalyzed(imageProxy)
@@ -208,8 +209,8 @@ class CameraManager @Inject constructor(
 
                 // Use selected camera
                 Timber.tag(TAG_CAMERA).d(
-                    "Using ${if (currentCameraSelector == CameraSelector.DEFAULT_FRONT_CAMERA) "front" else "back"}"
-                    + " camera"
+                    "Using ${if (currentCameraSelector == CameraSelector.DEFAULT_FRONT_CAMERA) "front" else "back"}" +
+                        " camera"
                 )
 
                 // Unbind all and bind new use cases
@@ -247,11 +248,9 @@ class CameraManager @Inject constructor(
                     // Retrieve camera intrinsics for lens distortion correction
                     retrieveCameraIntrinsics(analysisWidth, analysisHeight)
                 } ?: Timber.tag(TAG_CAMERA).w("Camera object is null after binding")
-                Timber.d("✅ Camera started successfully")
             } catch (e: Exception) {
                 isInitializing = false
                 Timber.tag(TAG_CAMERA).e(e, "❌ Camera initialization failed")
-                Timber.e(e, "Camera initialization failed")
             }
         }, ContextCompat.getMainExecutor(context))
     }
@@ -533,7 +532,6 @@ class CameraManager @Inject constructor(
             } catch (e: Exception) {
                 isInitializing = false
                 Timber.tag(TAG_CAMERA).e(e, "❌ Camera initialization failed in recording mode")
-                Timber.e(e, "Camera initialization failed in recording mode")
             }
         }, ContextCompat.getMainExecutor(context))
     }
@@ -590,7 +588,6 @@ class CameraManager @Inject constructor(
             // Only stop if camera is actually running
             if (camera == null && !isInitializing) {
                 Timber.tag(TAG_CAMERA).d("Camera not running, skipping stop")
-                Timber.d("Camera not running, skipping stop")
                 return
             }
 
@@ -615,10 +612,8 @@ class CameraManager @Inject constructor(
             lensDistortionCorrector.clearCache()
 
             Timber.tag(TAG_CAMERA).i("✅ Camera stopped (total frames processed: $frameCount)")
-            Timber.d("✅ Camera stopped")
         } catch (e: Exception) {
             Timber.tag(TAG_CAMERA).e(e, "❌ Error stopping camera")
-            Timber.e(e, "Error stopping camera")
         }
     }
 }
