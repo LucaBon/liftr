@@ -26,6 +26,22 @@ interface WorkoutRepository {
     fun getWorkouts(): Flow<List<Workout>>
 
     /**
+     * Retrieves all workouts for list screens, newest first. Same sets and reps as [getWorkouts],
+     * but reps carry only the fields the cards show: empty velocity and position profiles and no
+     * jump data.
+     */
+    fun getWorkoutSummaries(): Flow<List<Workout>>
+
+    /** The number of saved workouts, as a reactive stream. */
+    fun getWorkoutCount(): Flow<Int>
+
+    /**
+     * The newest workout, or null when there is none. Its sets are loaded but their reps are not
+     * (empty lists), which is all the Home card reads.
+     */
+    fun getLatestWorkout(): Flow<Workout?>
+
+    /**
      * Retrieves a specific workout by its ID.
      *
      * @param id The unique identifier of the workout

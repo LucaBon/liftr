@@ -196,6 +196,12 @@ class SaveWorkoutUseCaseTest {
             throw NotImplementedError()
         }
 
+        override fun getWorkoutSummaries(): Flow<List<Workout>> = throw NotImplementedError()
+
+        override fun getWorkoutCount(): Flow<Int> = throw NotImplementedError()
+
+        override fun getLatestWorkout(): Flow<Workout?> = throw NotImplementedError()
+
         override suspend fun getWorkoutById(id: Long): Result<Workout> {
             throw NotImplementedError()
         }

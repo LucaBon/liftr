@@ -22,6 +22,7 @@ import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.unmockkStatic
 import io.mockk.verify
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -79,7 +80,8 @@ class WorkoutRepositoryFullIntegrationTest {
             mapper = mapper,
             setMapper = setMapper,
             repMapper = repMapper,
-            logger = logger
+            logger = logger,
+            mappingDispatcher = Dispatchers.Default
         )
     }
 

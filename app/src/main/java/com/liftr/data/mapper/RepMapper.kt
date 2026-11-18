@@ -1,5 +1,6 @@
 package com.liftr.data.mapper
 
+import com.liftr.data.local.database.dao.RepSummary
 import com.liftr.data.local.database.entities.RepEntity
 import com.liftr.domain.model.Rep
 import com.liftr.domain.model.RepScoreParts
@@ -42,6 +43,35 @@ class RepMapper @Inject constructor() {
             catchType = entity.catchType,
             meanEccentricVelocity = entity.meanEccentricVelocity,
             bottomPauseMs = entity.bottomPauseMs
+        )
+    }
+
+    /**
+     * Converts a [RepSummary] to a Rep with empty profiles and no jump data, as the list screens
+     * read it; every other field is the one [toDomain] sets.
+     */
+    fun toSummaryDomain(summary: RepSummary): Rep {
+        return Rep(
+            id = summary.id,
+            setId = summary.setId,
+            repNumber = summary.repNumber,
+            peakVelocity = MetersPerSecond(summary.peakVelocity),
+            avgVelocity = MetersPerSecond(summary.avgVelocity),
+            timeUnderTension = summary.timeUnderTension,
+            rangeOfMotion = Meters(summary.rangeOfMotion),
+            startPosition = Meters(summary.startPosition),
+            endPosition = Meters(summary.endPosition),
+            eccentricDuration = summary.eccentricDuration,
+            concentricDuration = summary.concentricDuration,
+            velocityProfile = emptyList(),
+            positionProfile = emptyList(),
+            timestamp = summary.timestamp,
+            qualityScore = summary.qualityScore,
+            jump = null,
+            scoreParts = scoreParts(summary.depthScore, summary.barPathScore, summary.tempoScore, summary.formScore),
+            catchType = summary.catchType,
+            meanEccentricVelocity = summary.meanEccentricVelocity,
+            bottomPauseMs = summary.bottomPauseMs
         )
     }
 
@@ -90,12 +120,16 @@ class RepMapper @Inject constructor() {
     }
 
     /** The stored component points, or null unless all four were stored. */
-    fun scoreParts(entity: RepEntity): RepScoreParts? {
-        return RepScoreParts(
-            depth = entity.depthScore ?: return null,
-            barPath = entity.barPathScore ?: return null,
-            tempo = entity.tempoScore ?: return null,
-            form = entity.formScore ?: return null
-        )
+    fun scoreParts(entity: RepEntity): RepScoreParts? =
+        scoreParts(entity.depthScore, entity.barPathScore, entity.tempoScore, entity.formScore)
+
+    // Four plain null checks read better here than a helper; ComplexCondition counts each one.
+    @Suppress("ComplexCondition")
+    private fun scoreParts(depth: Int?, barPath: Int?, tempo: Int?, form: Int?): RepScoreParts? {
+        return if (depth != null && barPath != null && tempo != null && form != null) {
+            RepScoreParts(depth, barPath, tempo, form)
+        } else {
+            null
+        }
     }
 }

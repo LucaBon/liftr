@@ -22,12 +22,13 @@ class HomeViewModel @Inject constructor(
 ) : ViewModel() {
 
     val uiState: StateFlow<HomeUiState> = combine(
-        workoutRepository.getWorkouts(),
+        workoutRepository.getLatestWorkout(),
+        workoutRepository.getWorkoutCount(),
         calibrationRepository.isCalibrated()
-    ) { workouts, calibrated ->
+    ) { latest, count, calibrated ->
         HomeUiState(
-            lastWorkout = workouts.maxByOrNull { it.date },
-            totalWorkouts = workouts.size,
+            lastWorkout = latest,
+            totalWorkouts = count,
             isCalibrated = calibrated
         )
     }.stateIn(

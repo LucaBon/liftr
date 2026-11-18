@@ -13,8 +13,12 @@ interface SetDao {
     @Query("SELECT * FROM sets WHERE workoutId = :workoutId")
     fun getSetsForWorkout(workoutId: Long): Flow<List<SetEntity>>
 
-    @Query("SELECT * FROM sets WHERE workoutId = :workoutId ORDER BY timestamp ASC")
+    @Query("SELECT * FROM sets WHERE workoutId = :workoutId ORDER BY timestamp ASC, id ASC")
     suspend fun getSetsForWorkoutSync(workoutId: Long): List<SetEntity>
+
+    /** All sets of all workouts, so a list of workouts loads its sets with one query. */
+    @Query("SELECT * FROM sets ORDER BY workoutId ASC, timestamp ASC, id ASC")
+    suspend fun getAllSetsSync(): List<SetEntity>
 
     @Query("""
         SELECT * FROM sets
@@ -53,7 +57,7 @@ interface SetDao {
 
     @Query("""
         SELECT * FROM sets
-        WHERE exerciseType = :exerciseType AND jumpHeight IS NOT NULL
+        WHERE exerciseType = :exerciseType AND isManual = 0 AND jumpHeight IS NOT NULL
         ORDER BY jumpHeight DESC LIMIT 1
     """)
     suspend fun getHighestJumpSet(exerciseType: ExerciseType): SetEntity?

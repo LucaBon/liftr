@@ -3,10 +3,12 @@ package com.liftr.data.mapper
 import com.liftr.data.local.database.entities.RepEntity
 import com.liftr.domain.model.PositionProfile
 import com.liftr.domain.model.Rep
+import com.liftr.domain.model.RepScoreParts
 import com.liftr.domain.model.VelocityProfile
 import com.liftr.domain.value.Meters
 import com.liftr.domain.value.MetersPerSecond
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 
@@ -408,4 +410,22 @@ class RepMapperTest {
             timestamp = timestamp
         )
     }
+
+    @Test
+    fun `score parts are all four stored points, and null when any one is missing`() {
+        val full = repEntity(depth = 21, barPath = 22, tempo = 23, form = 24)
+        assertEquals(RepScoreParts(21, 22, 23, 24), mapper.scoreParts(full))
+
+        assertNull(mapper.scoreParts(full.copy(depthScore = null)))
+        assertNull(mapper.scoreParts(full.copy(barPathScore = null)))
+        assertNull(mapper.scoreParts(full.copy(tempoScore = null)))
+        assertNull(mapper.scoreParts(full.copy(formScore = null)))
+    }
+
+    private fun repEntity(depth: Int?, barPath: Int?, tempo: Int?, form: Int?) = RepEntity(
+        setId = 1L, repNumber = 1, peakVelocity = 1f, avgVelocity = 0.5f, timeUnderTension = 1f,
+        rangeOfMotion = 0.5f, startPosition = 0f, endPosition = 0.5f, eccentricDuration = 1f,
+        concentricDuration = 1f, velocityProfile = emptyList(), positionProfile = emptyList(), timestamp = 1L,
+        depthScore = depth, barPathScore = barPath, tempoScore = tempo, formScore = form
+    )
 }

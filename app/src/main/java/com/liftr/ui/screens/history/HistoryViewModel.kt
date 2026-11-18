@@ -17,7 +17,7 @@ class HistoryViewModel @Inject constructor(
     private val workoutRepository: WorkoutRepository
 ) : ViewModel() {
 
-    val uiState: StateFlow<HistoryState> = workoutRepository.getWorkouts()
+    val uiState: StateFlow<HistoryState> = workoutRepository.getWorkoutSummaries()
         .map { workouts ->
             if (workouts.isEmpty()) {
                 HistoryState.Empty

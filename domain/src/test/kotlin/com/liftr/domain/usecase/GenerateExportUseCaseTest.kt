@@ -296,6 +296,12 @@ class GenerateExportUseCaseTest {
 
         override fun getWorkouts(): Flow<List<Workout>> = flowOf(workouts)
 
+        override fun getWorkoutSummaries(): Flow<List<Workout>> = flowOf(workouts)
+
+        override fun getWorkoutCount(): Flow<Int> = flowOf(workouts.size)
+
+        override fun getLatestWorkout(): Flow<Workout?> = flowOf(workouts.maxByOrNull { it.date })
+
         override suspend fun getWorkoutById(id: Long): Result<Workout> =
             Result.failure(NotImplementedError())
 

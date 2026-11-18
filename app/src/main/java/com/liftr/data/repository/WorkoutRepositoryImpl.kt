@@ -9,14 +9,17 @@ import com.liftr.data.local.database.entities.WorkoutEntity
 import com.liftr.data.mapper.RepMapper
 import com.liftr.data.mapper.SetMapper
 import com.liftr.data.mapper.WorkoutMapper
+import com.liftr.di.DefaultDispatcher
 import com.liftr.domain.error.LiftrError
 import com.liftr.domain.logging.Logger
 import com.liftr.domain.model.Workout
 import com.liftr.domain.repository.WorkoutRepository
 import com.liftr.domain.util.mapError
 import com.liftr.domain.util.onError
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.sql.SQLException
@@ -32,7 +35,9 @@ class WorkoutRepositoryImpl @Inject constructor(
     private val mapper: WorkoutMapper,
     private val setMapper: SetMapper,
     private val repMapper: RepMapper,
-    private val logger: Logger
+    private val logger: Logger,
+    /** Where the list flows map rows to domain models. */
+    @DefaultDispatcher private val mappingDispatcher: CoroutineDispatcher
 ) : WorkoutRepository {
 
     companion object {
@@ -91,6 +96,41 @@ class WorkoutRepositoryImpl @Inject constructor(
             .map { workoutEntities ->
                 workoutEntities.map { loadWorkoutWithSetsAndReps(it) }
             }
+    }
+
+    /**
+     * Three SELECTs for any number of workouts (workouts, all sets, all rep summaries), and the
+     * rep rows leave out their JSON columns. Sets and reps are written in the same transaction as
+     * their workout, so the workouts table is the only one to observe.
+     */
+    override fun getWorkoutSummaries(): Flow<List<Workout>> {
+        return workoutDao.getAllWorkouts()
+            .map { workoutEntities ->
+                if (workoutEntities.isEmpty()) return@map emptyList()
+                val repsBySet = repDao.getRepSummaries().groupBy { it.setId }
+                val setsByWorkout = setDao.getAllSetsSync().groupBy { it.workoutId }
+                workoutEntities.map { workout ->
+                    val sets = setsByWorkout[workout.id].orEmpty().map { set ->
+                        val reps = repsBySet[set.id].orEmpty().map { repMapper.toSummaryDomain(it) }
+                        setMapper.toDomain(set, reps)
+                    }
+                    mapper.toDomain(workout, sets)
+                }
+            }
+            .flowOn(mappingDispatcher)
+    }
+
+    override fun getWorkoutCount(): Flow<Int> = workoutDao.observeWorkoutCount()
+
+    override fun getLatestWorkout(): Flow<Workout?> {
+        return workoutDao.observeLatestWorkout()
+            .map { entity ->
+                entity?.let {
+                    val sets = setDao.getSetsForWorkoutSync(it.id).map { set -> setMapper.toDomain(set) }
+                    mapper.toDomain(it, sets)
+                }
+            }
+            .flowOn(mappingDispatcher)
     }
 
     override suspend fun getWorkoutById(id: Long): Result<Workout> = runCatching {

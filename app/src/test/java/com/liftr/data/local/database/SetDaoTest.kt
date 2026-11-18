@@ -55,6 +55,37 @@ class SetDaoTest {
         assertNotNull(setDao.getSetsForWorkoutSync(workoutId).firstOrNull { it.id == manualId })
     }
 
+    @Test
+    fun `a manual set typed as a jump with a height never becomes the highest jump set`() = runBlocking {
+        val workoutId = db.workoutDao().insertWorkout(WorkoutEntity(date = 1_000L, duration = 60L))
+        val type = ExerciseType.VERTICAL_JUMP
+        val setDao = db.setDao()
+        val trackedId = setDao.insertSet(set(workoutId, type, weight = 0f, timestamp = 2_000L).copy(jumpHeight = 0.40f))
+        setDao.insertSet(
+            set(workoutId, type, weight = 0f, timestamp = 3_000L, isManual = true).copy(jumpHeight = 0.90f)
+        )
+
+        assertEquals(trackedId, setDao.getHighestJumpSet(type)?.id)
+    }
+
+    @Test
+    fun `sets with the same timestamp come out in id order in the per-workout and the all-sets query`() = runBlocking {
+        val setDao = db.setDao()
+        val first = db.workoutDao().insertWorkout(WorkoutEntity(date = 1_000L, duration = 60L))
+        val second = db.workoutDao().insertWorkout(WorkoutEntity(date = 2_000L, duration = 60L))
+        val type = ExerciseType.BACK_SQUAT
+        val ids = listOf(first, second, first, second, first).map {
+            setDao.insertSet(set(it, type, weight = 20f, timestamp = 5_000L, isManual = true))
+        }
+
+        val all = setDao.getAllSetsSync()
+        for (workoutId in listOf(first, second)) {
+            val expected = ids.filter { id -> all.first { it.id == id }.workoutId == workoutId }
+            assertEquals(expected, setDao.getSetsForWorkoutSync(workoutId).map { it.id })
+            assertEquals(expected, all.filter { it.workoutId == workoutId }.map { it.id })
+        }
+    }
+
     private fun set(
         workoutId: Long,
         type: ExerciseType,

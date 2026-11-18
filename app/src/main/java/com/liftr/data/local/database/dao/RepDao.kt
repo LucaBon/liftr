@@ -19,6 +19,16 @@ interface RepDao {
     @Query("SELECT * FROM reps WHERE setId = :setId ORDER BY repNumber ASC")
     suspend fun getRepsForSetSync(setId: Long): List<RepEntity>
 
+    /** Every rep without its JSON columns, grouped by set; one query for any number of sets. */
+    @Query("""
+        SELECT id, setId, repNumber, peakVelocity, avgVelocity, timeUnderTension, rangeOfMotion,
+               startPosition, endPosition, eccentricDuration, concentricDuration, timestamp, qualityScore,
+               depthScore, barPathScore, tempoScore, formScore, catchType, meanEccentricVelocity, bottomPauseMs
+        FROM reps
+        ORDER BY setId ASC, repNumber ASC
+    """)
+    suspend fun getRepSummaries(): List<RepSummary>
+
     @Query("SELECT AVG(avgVelocity) FROM reps WHERE setId = :setId")
     suspend fun getAverageVelocityForSet(setId: Long): Float?
 
