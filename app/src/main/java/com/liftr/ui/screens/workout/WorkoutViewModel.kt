@@ -1476,9 +1476,7 @@ class WorkoutViewModel @Inject constructor(
             knownCaptureFps = captureFps,
             plateSeed = plateSeed
         )
-        try {
-            ContextCompat.startForegroundService(context, intent)
-        } catch (e: RuntimeException) {
+        runCatching { ContextCompat.startForegroundService(context, intent) }.onFailure { e ->
             // Nothing will ever report back for this one: do not wait for it.
             logger.e(TAG, "Could not start the analysis service", e)
             analysisSettled()
@@ -1680,14 +1678,10 @@ class WorkoutViewModel @Inject constructor(
         }
         // Re-entrancy guard: without it, two taps before the first write
         // finishes both pass the isEmpty() check and persist the workout twice.
-        if (isSaving) {
-            logger.w(TAG, "Save already in progress")
-            return
-        }
         // A set still being analyzed would be lost with the screen: the caller
-        // asks the athlete first (the state says why nothing was written).
-        if (_uiState.value.analysesInFlight > 0) {
-            logger.w(TAG, "Save postponed: ${_uiState.value.analysesInFlight} analysis(es) in flight")
+        // asks the athlete first (analysesInFlight says why nothing was written).
+        if (isSaving || _uiState.value.analysesInFlight > 0) {
+            logger.w(TAG, "Save skipped: in progress=$isSaving, analyses in flight=${_uiState.value.analysesInFlight}")
             return
         }
         isSaving = true
