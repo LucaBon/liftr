@@ -139,5 +139,14 @@ class AnalysisResultBusTest {
         val source = File("src/main/java/com/liftr/service/VideoAnalysisService.kt").readText()
         assertEquals(1, Regex("deleteRecording\\(").findAll(source).count())
         assertTrue(source.contains("recordingsToDelete(end, video)"))
+        // One success call and four failure calls (pose model unavailable, onFailure, stray
+        // cancellation, catch Throwable): this changes when a failure branch is added.
+        assertEquals(1, Regex("discardRecordings\\(AnalysisEnd\\.Finished").findAll(source).count())
+        assertEquals(4, Regex("discardRecordings\\(AnalysisEnd\\.Failed").findAll(source).count())
+        // runAnalysis never deletes by itself (keepDebugRecording legitimately does).
+        val body = source.substringAfter("private suspend fun runAnalysis(")
+            .substringBefore("private fun startFailure(")
+        assertTrue("runAnalysis not found, was it renamed?", body.isNotBlank())
+        assertTrue(!body.contains(".delete(") && !body.contains("fileDeleter"))
     }
 }

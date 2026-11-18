@@ -17,13 +17,14 @@ import com.liftr.domain.repository.SettingsRepository
 import com.liftr.domain.vision.IPositionCalculator
 import com.liftr.domain.vision.PlateObservation
 import com.liftr.domain.vision.VideoPoseSource
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.justRun
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -146,13 +147,15 @@ class AnalyzeVideoUseCaseTest {
         val useCase = AnalyzeVideoUseCase(
             calculator(), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), logger
         )
+        val reached = CompletableDeferred<Unit>()
         val source = object : VideoPoseSource {
             override val totalFrames = 1
             override fun poses(include: (Long) -> Boolean): Flow<VideoPoseSource.Frame> =
-                flow { awaitCancellation() }
+                flow { reached.complete(Unit); awaitCancellation() }
             override fun close() = Unit
         }
 
+        var returned = false
         val job = launch {
             useCase.invoke(
                 AnalyzeVideoUseCase.Params(
@@ -165,12 +168,57 @@ class AnalyzeVideoUseCaseTest {
                 source,
                 onProgress = {}
             )
+            returned = true
         }
-        delay(200) // let it reach poses()
+        reached.await() // cancel only once the analysis is inside poses()
         job.cancelAndJoin()
 
-        assertTrue(job.isCancelled)
+        // A swallowed cancellation would come back as Result.failure and set the flag.
+        assertTrue(job.isCancelled && !returned)
         verify(exactly = 0) { logger.e(any(), any(), any()) }
+    }
+
+    @Test
+    fun `a CancellationException from a rep's analysis ends the run`() = runBlocking {
+        val ys = (0..61).map { if (it <= 40) 0.6f + 0.1f * it / 40f else 0.7f - 0.5f * (it - 40) / 20f }
+        var frame = 0
+        val strategy = mockk<ExerciseStrategy> {
+            every { detectPhase(any(), any(), any()) } answers {
+                val i = frame++
+                val phase = if (i in 41..60) MovementPhase.ECCENTRIC else MovementPhase.TOP
+                PhaseTransitionResult(ExercisePhaseState(currentPhase = phase), repCompleted = i == 61)
+            }
+        }
+        val factory = mockk<ExerciseStrategyFactory> { every { getStrategy(any()) } returns strategy }
+        val repAnalysis = mockk<AnalyzeRepUseCase>()
+        coEvery { repAnalysis(any()) } throws CancellationException("stray")
+        val useCase = AnalyzeVideoUseCase(
+            calculator(), factory, repAnalysis, mockk(relaxed = true), mockk(relaxed = true)
+        )
+        val poses = ys.mapIndexed { i, y -> poseAt(y, i * 50L) }
+        val source = object : VideoPoseSource {
+            override val totalFrames = poses.size
+            override fun poses(include: (Long) -> Boolean): Flow<VideoPoseSource.Frame> =
+                flow { poses.forEach { emit(VideoPoseSource.Frame(it.timestamp, it)) } }
+            override fun close() = Unit
+        }
+
+        val outcome = runCatching {
+            useCase.invoke(
+                AnalyzeVideoUseCase.Params(
+                    videoFile = File("set.mp4"),
+                    exerciseType = ExerciseType.CLEAN,
+                    weight = Kilograms(100f),
+                    targetReps = 1,
+                    calibrationData = CalibrationData(pixelsPerMeter, 1.75f, 0.45f)
+                ),
+                source,
+                onProgress = {}
+            )
+        }
+
+        val thrown = outcome.exceptionOrNull()
+        assertTrue("expected the rep's CancellationException, got $outcome", thrown is CancellationException)
     }
 
     // A lift whose phases come from the strategy; squats take theirs from the bar track.
