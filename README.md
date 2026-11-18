@@ -28,7 +28,7 @@ An Android app that turns your phone camera into a barbell-tracking coach. Uses 
 
 ## Build
 
-Requires Android Studio Meerkat (2024.3.2) or newer (the project uses Android Gradle Plugin 8.9) with JDK 17.
+Requires Android Studio Meerkat or newer (the project uses Android Gradle Plugin 8.9) with JDK 17.
 
 ```bash
 ./gradlew assembleDebug            # Build debug APK

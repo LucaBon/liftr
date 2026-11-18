@@ -42,7 +42,7 @@ git rebase --signoff HEAD~N    # last N commits
   - `data/` and `vision/` — Android/framework code, implements `domain/` interfaces.
   - `ui/` — Compose, ViewModels, navigation.
 - **Value objects:** prefer `Kilograms`, `Meters`, `MetersPerSecond`, etc. over raw `Float` in domain signatures.
-- **New lift support:** add the strategy under `domain/exercise/strategy/`, register it in `ExerciseStrategyFactory` (both the `when` block and `getAllStrategies()`), and add an integration test under `domain/src/test/kotlin/com/liftr/domain/exercise/strategy/`.
+- **New lift support:** add the strategy under `domain/exercise/strategy/`, register it in `ExerciseStrategyFactory` (a constructor parameter, the `when` block and `getAllStrategies()`), add a `@Provides` in `di/ExerciseModule.kt` and an `ExerciseType` entry, and add an integration test under `domain/src/test/kotlin/com/liftr/domain/exercise/strategy/`.
 - **Commit messages:** short imperative subject (`fix:`, `feat:`, `refactor:`, `test:`, `docs:`, `chore:`), optional body explaining the why.
 
 ## What we do NOT accept

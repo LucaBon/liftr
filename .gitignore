@@ -110,6 +110,11 @@ leakcanary-*
 # Robolectric
 .robolectric/
 
+# Eclipse / VS Code Java extension metadata (created inside Gradle modules)
+.project
+.classpath
+.settings/
+
 # Generated documentation
 javadoc/
 kdoc/
