@@ -79,7 +79,16 @@ class WorkoutViewModelSessionTest {
 
     private val testDispatcher = StandardTestDispatcher()
     private val analysisMode = MutableStateFlow("post_exercise")
-    private val analysisResults = MutableSharedFlow<AnalysisState>(extraBufferCapacity = 16)
+    /** One result flow per owner, as the bus has: a result for an old owner reaches nobody. */
+    private val resultFlows = mutableMapOf<String, MutableSharedFlow<AnalysisState>>()
+
+    /** Owners the ViewModel subscribed to, oldest first; the last one is the current owner. */
+    private val subscribedOwners = mutableListOf<String>()
+
+    /** Owners handed to [VideoAnalysisService.createIntent], one per analysis handed over. */
+    private val handedOverOwners = mutableListOf<String>()
+    private val releasedOwners = mutableListOf<String>()
+    private val currentOwner get() = subscribedOwners.last()
 
     private lateinit var saveWorkoutUseCase: SaveWorkoutUseCase
     private lateinit var videoRecordingManager: VideoRecordingManager
@@ -95,12 +104,20 @@ class WorkoutViewModelSessionTest {
     fun setup() {
         Dispatchers.setMain(testDispatcher)
         mockkObject(VideoAnalysisService.Companion)
-        every { VideoAnalysisService.results(any()) } returns analysisResults
+        every { VideoAnalysisService.results(any()) } answers {
+            val owner = firstArg<String>()
+            subscribedOwners += owner
+            resultFlows.getOrPut(owner) { MutableSharedFlow(extraBufferCapacity = 16) }
+        }
+        every { VideoAnalysisService.release(any()) } answers { releasedOwners += firstArg<String>() }
         // The companion is a spy: stub what would otherwise leave static state behind.
         every { VideoAnalysisService.setRecordingActive(any()) } just Runs
         every {
             VideoAnalysisService.createIntent(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
-        } returns mockk<Intent>(relaxed = true)
+        } answers {
+            handedOverOwners += secondArg<String>()
+            mockk<Intent>(relaxed = true)
+        }
 
         saveWorkoutUseCase = mockk(relaxed = true)
         coEvery { saveWorkoutUseCase(any()) } coAnswers {
@@ -198,12 +215,14 @@ class WorkoutViewModelSessionTest {
     private fun finishAnalysis(
         summary: SetSummary,
         sourceVideoPath: String? = null,
-        recordedVideoPath: String = "/nonexistent/playback.mp4"
-    ) {
-        assertTrue(
-            "the ViewModel is not collecting analysis results",
-            analysisResults.tryEmit(AnalysisState.Complete(summary, recordedVideoPath, null, sourceVideoPath))
-        )
+        recordedVideoPath: String = "/nonexistent/playback.mp4",
+        owner: String = currentOwner
+    ) = publish(AnalysisState.Complete(summary, recordedVideoPath, null, sourceVideoPath), owner)
+
+    /** The service delivers [result] to [owner]; only the owner the ViewModel listens to hears it. */
+    private fun publish(result: AnalysisState, owner: String = currentOwner) {
+        val flow = resultFlows.getOrPut(owner) { MutableSharedFlow(extraBufferCapacity = 16) }
+        assertTrue(flow.tryEmit(result))
         settle()
     }
 
@@ -424,8 +443,7 @@ class WorkoutViewModelSessionTest {
         recordAndStop()
         assertTrue(viewModel.hasUnsavedSets())
 
-        assertTrue(analysisResults.tryEmit(AnalysisState.Error("Analysis failed")))
-        idle()
+        publish(AnalysisState.Error("Analysis failed"))
 
         assertFalse("nothing is left to wait for", viewModel.hasUnsavedSets())
         assertEquals("Analysis failed", state.analysisError)
@@ -510,15 +528,37 @@ class WorkoutViewModelSessionTest {
         )
     }
 
-    @Test
-    fun `the late result of an abandoned analysis is dropped and the next one still counts`() {
+    /** A session with one finished set and its summary dismissed: the screen stays alive. */
+    private fun sessionWithOneSet() {
         finishAnalysis(summary(weight = 100f))
         viewModel.dismissSummary()
+    }
+
+    /** Records a set whose analysis is handed to the service; returns the owner it belongs to. */
+    private fun handOverSet(): String {
         recordAndStop()
+        return currentOwner
+    }
+
+    private fun appliedWeights() = savedWeightsAfterSave()
+
+    private fun savedWeightsAfterSave(): List<Float> {
+        savedWorkouts.clear()
+        viewModel.saveWorkout()
+        idle()
+        return savedWorkouts.singleOrNull()?.sets?.map { it.weight.value } ?: emptyList()
+    }
+
+    @Test
+    fun `the late result of an abandoned analysis is dropped and the next one still counts`() {
+        sessionWithOneSet()
+        val abandoned = handOverSet()
         viewModel.abandonInFlightWork()
         idle()
+        assertTrue("the old owner is released", abandoned in releasedOwners)
+        assertTrue("the ViewModel listens to a new owner", currentOwner != abandoned)
 
-        finishAnalysis(summary(weight = 140f))
+        finishAnalysis(summary(weight = 140f), owner = abandoned)
 
         assertEquals("the late set is not added", 1, state.completedSetCount)
         assertNull("no summary for a set the athlete discarded", state.lastSetSummary)
@@ -526,16 +566,153 @@ class WorkoutViewModelSessionTest {
         assertEquals("the count never goes below zero", 0, state.analysesInFlight)
 
         // A late failure is dropped the same way, and a later set is not swallowed by it.
-        recordAndStop()
+        val second = handOverSet()
         viewModel.abandonInFlightWork()
-        assertTrue(analysisResults.tryEmit(AnalysisState.Error("Analysis failed")))
         idle()
+        publish(AnalysisState.Error("Analysis failed"), owner = second)
         assertNull(state.analysisError)
-        recordAndStop()
+        handOverSet()
         assertEquals(1, state.analysesInFlight)
         finishAnalysis(summary(weight = 160f))
         assertEquals(0, state.analysesInFlight)
         assertEquals(2, state.completedSetCount)
+    }
+
+    @Test
+    fun `an abandoned analysis is not matched to a later set whose file is missing`() {
+        sessionWithOneSet()
+        val a = handOverSet()
+        viewModel.abandonInFlightWork()
+        idle()
+
+        coEvery { videoRecordingManager.stopRecording() } returns null
+        viewModel.startRecording()
+        settle()
+        viewModel.stopRecording()
+        idle()
+        assertEquals("set B reports its own failure", 0, state.analysesInFlight)
+        assertNotNull(state.analysisError)
+
+        finishAnalysis(summary(weight = 140f), owner = a)
+
+        assertEquals("the discarded set is not applied", 1, state.completedSetCount)
+        assertNull("and no summary pops up", state.lastSetSummary)
+        assertEquals(0, state.analysesInFlight)
+    }
+
+    @Test
+    fun `an abandoned analysis does not hide the service rejecting the next set`() {
+        sessionWithOneSet()
+        val a = handOverSet()
+        viewModel.abandonInFlightWork()
+        idle()
+        handOverSet()
+
+        publish(AnalysisState.Error("Recording file not found or empty."))
+        assertEquals("the athlete hears about set B", "Recording file not found or empty.", state.analysisError)
+        assertEquals(0, state.analysesInFlight)
+
+        finishAnalysis(summary(weight = 140f), owner = a)
+        assertEquals("the discarded set is not applied", 1, state.completedSetCount)
+        assertNull(state.lastSetSummary)
+    }
+
+    @Test
+    fun `a set abandoned before it was handed over never reaches the service and does not hide a later import`() {
+        sessionWithOneSet()
+        val gate = CompletableDeferred<Unit>()
+        recordAndStop(gate)
+        assertEquals("counted while its file is written", 1, state.analysesInFlight)
+        viewModel.abandonInFlightWork()
+        idle()
+
+        every { videoStorageRepository.getRecordingFile(any(), any()) } returns temp.newFile("import_c.mp4")
+        every { context.contentResolver.openInputStream(any()) } returns ByteArrayInputStream(ByteArray(8))
+        viewModel.importVideo(mockk(relaxed = true))
+        awaitIo { state.analysisProgress != null }
+        assertEquals(1, state.analysesInFlight)
+
+        gate.complete(Unit)
+        idle()
+        finishAnalysis(summary(weight = 140f))
+
+        assertEquals("the import is applied", 2, state.completedSetCount)
+        assertEquals(0, state.analysesInFlight)
+        assertEquals("only the import was handed to the service", 1, handedOverOwners.size)
+        assertEquals(currentOwner, handedOverOwners.single())
+    }
+
+    @Test
+    fun `an import abandoned while it is copied is not handed to the service`() {
+        sessionWithOneSet()
+        val copy = temp.newFile("import_d.mp4")
+        var deleted = false
+        every { videoStorageRepository.getRecordingFile(any(), any()) } returns copy
+        every { videoStorageRepository.deleteRecording(any()) } answers { deleted = true; true }
+        every { context.contentResolver.openInputStream(any()) } returns ByteArrayInputStream(ByteArray(8))
+
+        viewModel.importVideo(mockk(relaxed = true))
+        viewModel.abandonInFlightWork()
+        awaitIo { deleted }
+
+        assertTrue("the copy of a discarded import is removed", deleted)
+        assertTrue("nothing was handed to the service", handedOverOwners.isEmpty())
+        assertEquals(0, state.analysesInFlight)
+        assertNull("no error for a set the athlete discarded", state.analysisError)
+        assertEquals(1, state.completedSetCount)
+    }
+
+    @Test
+    fun `an abandoned analysis that never reports back does not swallow the next set`() {
+        sessionWithOneSet()
+        handOverSet()
+        viewModel.abandonInFlightWork()
+        idle()
+
+        handOverSet()
+        finishAnalysis(summary(weight = 140f))
+
+        assertEquals(2, state.completedSetCount)
+        assertEquals(0, state.analysesInFlight)
+        assertEquals(listOf(100f, 140f), appliedWeights())
+    }
+
+    @Test
+    fun `two abandoned analyses and a fresh set, the fresh one arrives in between`() {
+        sessionWithOneSet()
+        val first = handOverSet()
+        val second = handOverSet()
+        assertEquals(first, second)
+        viewModel.abandonInFlightWork()
+        idle()
+        val fresh = handOverSet()
+
+        finishAnalysis(summary(weight = 120f), owner = first)
+        finishAnalysis(summary(weight = 160f), owner = fresh)
+        finishAnalysis(summary(weight = 130f), owner = second)
+
+        assertEquals(2, state.completedSetCount)
+        assertEquals(0, state.analysesInFlight)
+        assertEquals(listOf(100f, 160f), appliedWeights())
+    }
+
+    @Test
+    fun `two abandoned analyses and a fresh set, the fresh one arrives first`() {
+        sessionWithOneSet()
+        val first = handOverSet()
+        val second = handOverSet()
+        viewModel.abandonInFlightWork()
+        idle()
+        val fresh = handOverSet()
+
+        finishAnalysis(summary(weight = 160f), owner = fresh)
+        finishAnalysis(summary(weight = 120f), owner = first)
+        publish(AnalysisState.Error("Analysis failed"), owner = second)
+
+        assertEquals(2, state.completedSetCount)
+        assertNull("the abandoned failure is not shown", state.analysisError)
+        assertEquals(0, state.analysesInFlight)
+        assertEquals(listOf(100f, 160f), appliedWeights())
     }
 
     @Test

@@ -84,6 +84,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -237,8 +238,12 @@ class WorkoutViewModel @Inject constructor(
     private var recordingTimerJob: Job? = null
 
     // Above init: the collectors init launches read these.
-    /** Identifies this workout's analyses, so their results come back here and nowhere else. */
-    private val analysisOwner = java.util.UUID.randomUUID().toString()
+    /**
+     * Identifies this workout's analyses, so their results come back here and nowhere else.
+     * It changes when the athlete abandons the analyses in flight: everything the old owner
+     * still produces is dropped by the result bus, so it can never be mistaken for a newer set.
+     */
+    private val analysisOwner = MutableStateFlow(java.util.UUID.randomUUID().toString())
 
     /** A stopped recording CameraX is still writing out; analyses keep waiting. */
     private val recordingFinalizing = MutableStateFlow(false)
@@ -302,6 +307,7 @@ class WorkoutViewModel @Inject constructor(
      * Observes the global analysis service state and folds it into UI state.
      * On completion the analyzed set is persisted exactly like a real-time set.
      */
+    @OptIn(ExperimentalCoroutinesApi::class)
     private fun observeAnalysisService() {
         viewModelScope.launch {
             VideoAnalysisService.analysisState.collect { state ->
@@ -328,12 +334,12 @@ class WorkoutViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
-            VideoAnalysisService.results(analysisOwner).collect { result ->
+            analysisOwner.flatMapLatest { VideoAnalysisService.results(it) }.collect { result ->
                 when (result) {
-                    is VideoAnalysisService.AnalysisState.Complete -> onAnalysisResult(result)
+                    is VideoAnalysisService.AnalysisState.Complete -> onAnalysisComplete(result)
                     is VideoAnalysisService.AnalysisState.Error -> {
                         logger.e(TAG, "Analysis error: ${result.message}")
-                        if (analysisSettled()) return@collect
+                        analysisSettled()
                         // An analysis that failed to start never ran, so no
                         // Idle follows to drop its banner: drop it here unless
                         // another analysis is still running.
@@ -367,16 +373,8 @@ class WorkoutViewModel @Inject constructor(
         }
     }
 
-    /** A finished analysis: applied, unless the athlete abandoned it meanwhile. */
-    private fun onAnalysisResult(result: VideoAnalysisService.AnalysisState.Complete) {
-        if (analysisSettled()) {
-            logger.i(TAG, "Result of an abandoned analysis dropped")
-        } else {
-            onAnalysisComplete(result)
-        }
-    }
-
     private fun onAnalysisComplete(state: VideoAnalysisService.AnalysisState.Complete) {
+        analysisSettled()
         val playbackFile = java.io.File(state.recordedVideoPath)
             .takeIf { it.exists() && it.length() > 0 }
         val tapped = state.sourceVideoPath?.let { pendingReanalyses.remove(it) }
@@ -1178,14 +1176,17 @@ class WorkoutViewModel @Inject constructor(
         previousRepCount = 0
         previousPhase = MovementPhase.IDLE
 
+        val generation = setGeneration
         val started = capture.start(
             exerciseType = _uiState.value.selectedExercise
         ) { event ->
             // A recording that dies on its own (storage full, camera taken)
             // never gets a Stop; without this the set looks like it is still
             // being recorded and every queued analysis stays paused.
+            // Only this recording's own failure counts: a late one from an abandoned
+            // recording must not stop the next one.
             if (event is VideoRecordEvent.Finalize && event.hasError() &&
-                _uiState.value.isVideoRecording
+                generation == setGeneration && _uiState.value.isVideoRecording
             ) {
                 if (_uiState.value.analysisMode == AnalysisMode.POST_EXERCISE) {
                     // The partial file may still be usable; stopPostExerciseRecording
@@ -1438,11 +1439,18 @@ class WorkoutViewModel @Inject constructor(
 
         // Read before the suspend: a camera release while the file finalizes clears it.
         val captureFps = cameraManager.recordingFps
+        val owner = analysisOwner.value
         viewModelScope.launch {
             val videoFile = try {
                 videoRecordingManager.stopRecording()
             } finally {
                 recordingFinalizing.value = false
+            }
+            if (owner != analysisOwner.value) {
+                // Abandoned while the file was being written: nothing to analyze or report.
+                logger.i(TAG, "Recording abandoned before its analysis was handed over")
+                videoFile?.let { videoStorageRepository.deleteRecording(it) }
+                return@launch
             }
             if (videoFile == null) {
                 logger.e(TAG, "Cannot analyze: recording file missing after finalize")
@@ -1461,11 +1469,12 @@ class WorkoutViewModel @Inject constructor(
                     it.copy(analysisError = context.getString(R.string.recording_interrupted_analyzing))
                 }
             }
-            startAnalysis(videoFile, calibration, captureFps)
+            startAnalysis(owner, videoFile, calibration, captureFps)
         }
     }
 
     private fun startAnalysis(
+        owner: String,
         videoFile: File,
         calibration: CalibrationData,
         captureFps: Int?,
@@ -1476,7 +1485,7 @@ class WorkoutViewModel @Inject constructor(
         analysisCaptureFps[videoFile.absolutePath] = captureFps
         val intent = VideoAnalysisService.createIntent(
             context = context,
-            owner = analysisOwner,
+            owner = owner,
             videoFile = videoFile,
             exerciseType = reanalyzing?.exerciseType ?: state.selectedExercise,
             weight = reanalyzing?.weight ?: state.weight,
@@ -1553,7 +1562,7 @@ class WorkoutViewModel @Inject constructor(
                 analysesInFlight = it.analysesInFlight + 1
             )
         }
-        startAnalysis(raw, calibration, analysisCaptureFps[offer.videoPath], seed, summary)
+        startAnalysis(analysisOwner.value, raw, calibration, analysisCaptureFps[offer.videoPath], seed, summary)
     }
 
     /** Deletes the kept raw recording of [offer] unless a re-analysis is still reading it. */
@@ -1582,6 +1591,7 @@ class WorkoutViewModel @Inject constructor(
             return
         }
         val exercise = state.selectedExercise
+        val owner = analysisOwner.value
         importInProgress = true
         _uiState.update { it.copy(analysesInFlight = it.analysesInFlight + 1) }
         viewModelScope.launch {
@@ -1598,6 +1608,12 @@ class WorkoutViewModel @Inject constructor(
                         .getOrDefault(false)
                         .also { ok -> if (!ok) videoStorageRepository.deleteRecording(target) }
                 }
+                if (owner != analysisOwner.value) {
+                    // Abandoned while copying: nothing to analyze or report.
+                    logger.i(TAG, "Import abandoned before its analysis was handed over")
+                    if (copied) videoStorageRepository.deleteRecording(target)
+                    return@launch
+                }
                 if (!copied) {
                     _uiState.update { it.copy(analysisError = "Could not import the video.") }
                     analysisSettled()
@@ -1609,7 +1625,7 @@ class WorkoutViewModel @Inject constructor(
                         analysisProgressDismissed = false
                     )
                 }
-                startAnalysis(target, calibration, captureFps = null)
+                startAnalysis(owner, target, calibration, captureFps = null)
             } finally {
                 importInProgress = false
             }
@@ -1781,9 +1797,11 @@ class WorkoutViewModel @Inject constructor(
      * What the leave dialog was asking about goes: a running recording, else the sets
      * still being analyzed. [completedSets] stays as it is and can be saved.
      *
-     * A result that comes back later for an abandoned analysis is dropped (see
-     * [analysisSettled]): the athlete discarded that set, and applying it after they
-     * have since chosen to save or leave would put a set in the session they never saw.
+     * Whatever an abandoned analysis produces later is dropped: the athlete discarded
+     * that set, and applying it after they have since chosen to save or leave would put
+     * a set in the session they never saw. Each stage that was still running here (a file
+     * being written out, an import being copied) notices the owner changed and hands
+     * nothing over.
      */
     fun abandonInFlightWork() {
         val state = _uiState.value
@@ -1796,27 +1814,19 @@ class WorkoutViewModel @Inject constructor(
             _uiState.update { it.copy(isRecording = false, isVideoRecording = false) }
         } else if (state.analysesInFlight > 0) {
             logger.i(TAG, "Abandoning ${state.analysesInFlight} analysis(es) in flight")
-            abandonedAnalyses += state.analysesInFlight
+            // A new owner for whatever comes next; the bus drops everything the old one
+            // still delivers (and deletes its videos), including start-time errors.
+            VideoAnalysisService.release(analysisOwner.value)
+            analysisOwner.value = java.util.UUID.randomUUID().toString()
+            // Their plate re-analyses are over with them; the bus deletes those recordings.
+            pendingReanalyses.clear()
             _uiState.update { it.copy(analysesInFlight = 0) }
         }
     }
 
-    /** Analyses abandoned by the athlete whose result or failure has not come back yet. */
-    private var abandonedAnalyses = 0
-
-    /**
-     * One analysis handed over by this screen has ended, with a result or a failure.
-     *
-     * @return true when it was an abandoned one: its outcome is to be ignored. They end
-     * before any newer one (the service queue is first in, first out).
-     */
-    private fun analysisSettled(): Boolean {
-        if (abandonedAnalyses > 0) {
-            abandonedAnalyses--
-            return true
-        }
+    /** One analysis handed over by this screen has ended, with a result or a failure. */
+    private fun analysisSettled() {
         _uiState.update { it.copy(analysesInFlight = (it.analysesInFlight - 1).coerceAtLeast(0)) }
-        return false
     }
 
     /**
@@ -2171,7 +2181,7 @@ class WorkoutViewModel @Inject constructor(
         // No set is being recorded once this screen is gone, and nobody is
         // left to open the summaries of analyses still queued.
         VideoAnalysisService.setRecordingActive(false)
-        VideoAnalysisService.release(analysisOwner)
+        VideoAnalysisService.release(analysisOwner.value)
         feedbackEmitter.stopCurrentSpeech()
     }
 }
