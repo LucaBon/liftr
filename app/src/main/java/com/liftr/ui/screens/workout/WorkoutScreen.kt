@@ -63,6 +63,7 @@ import com.liftr.ui.common.depthPartLabelRes
 import com.liftr.ui.common.formatKg
 import com.liftr.ui.common.formatWeightInput
 import com.liftr.ui.common.parseWeightKg
+import com.liftr.ui.common.weightFieldHasError
 import com.liftr.domain.model.ScoreGrade
 import com.liftr.domain.model.BarTrackSource
 import com.liftr.domain.model.SetSummary
@@ -1390,6 +1391,7 @@ fun WorkoutSetupPanel(
     var weightText by remember(selectedExercise) {
         mutableStateOf(formatWeightInput(weight))
     }
+    var weightEdited by remember(selectedExercise) { mutableStateOf(false) }
     var repsText by remember(targetReps) {
         mutableStateOf(targetReps.toString())
     }
@@ -1420,11 +1422,12 @@ fun WorkoutSetupPanel(
                 value = if (hasLoad) weightText else "",
                 onValueChange = { text ->
                     weightText = text
+                    weightEdited = true
                     parseWeightKg(text)?.let { onWeightChanged(it) }
                 },
                 enabled = hasLoad,
                 // Blank or invalid text keeps the last valid weight and is flagged.
-                isError = hasLoad && parseWeightKg(weightText) == null,
+                isError = hasLoad && weightFieldHasError(weightText, weightEdited),
                 label = { Text(stringResource(if (hasLoad) R.string.weight_label else R.string.bodyweight_only)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,

@@ -56,6 +56,21 @@ class WeightFormatTest {
         assertEquals(102f, parseWeightKg("102,")!!, 0f)
     }
 
+    @Test fun `field error is raised for blank only after an edit`() {
+        assertEquals(false, weightFieldHasError("", edited = false))
+        assertEquals(false, weightFieldHasError("  ", edited = false))
+        assertEquals(true, weightFieldHasError("", edited = true))
+        assertEquals(true, weightFieldHasError(" ", edited = true))
+    }
+
+    @Test fun `field error for valid and invalid text does not depend on edited`() {
+        for (edited in listOf(false, true)) {
+            assertEquals(false, weightFieldHasError("102,5", edited))
+            assertEquals(true, weightFieldHasError("abc", edited))
+            assertEquals(true, weightFieldHasError("1e3", edited))
+        }
+    }
+
     @Test fun `parse rejects java float syntax`() {
         for (text in listOf("1e3", "100f", "100d", "0x1p3", "1e30", "+5", "-0", "1 0")) {
             assertNull("'$text' must be rejected", parseWeightKg(text))

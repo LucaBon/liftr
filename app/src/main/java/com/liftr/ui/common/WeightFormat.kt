@@ -23,6 +23,14 @@ fun parseWeightKg(text: String): Float? {
 }
 
 /**
+ * Whether a weight field shows its error state. Invalid text is always an error; blank
+ * text is one only after the athlete edited the field (a fresh, untouched field is empty
+ * without being wrong, a cleared one silently keeps the previous weight).
+ */
+fun weightFieldHasError(text: String, edited: Boolean): Boolean =
+    if (text.isBlank()) edited else parseWeightKg(text) == null
+
+/**
  * Plain number for a weight: at most 2 decimals, no trailing zeros, never scientific
  * notation. Always uses a dot: the output is built with BigDecimal, not with the default
  * locale, so it is the same on every phone. Non finite values print as "0".
