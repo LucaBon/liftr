@@ -1,6 +1,7 @@
 package com.liftr.ui.screens.workout
 
 import android.content.Context
+import android.content.Intent
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.SavedStateHandle
 import com.liftr.data.export.VideoShareManager
@@ -28,9 +29,11 @@ import com.liftr.service.VideoAnalysisService
 import com.liftr.service.VideoAnalysisService.AnalysisState
 import com.liftr.vision.camera.CameraManager
 import com.liftr.vision.camera.VideoRecordingManager
+import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
@@ -85,6 +88,11 @@ class WorkoutViewModelSessionTest {
         Dispatchers.setMain(testDispatcher)
         mockkObject(VideoAnalysisService.Companion)
         every { VideoAnalysisService.results(any()) } returns analysisResults
+        // The companion is a spy: stub what would otherwise leave static state behind.
+        every { VideoAnalysisService.setRecordingActive(any()) } just Runs
+        every {
+            VideoAnalysisService.createIntent(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+        } returns mockk<Intent>(relaxed = true)
 
         saveWorkoutUseCase = mockk(relaxed = true)
         coEvery { saveWorkoutUseCase(any()) } coAnswers {
@@ -208,6 +216,26 @@ class WorkoutViewModelSessionTest {
     }
 
     @Test
+    fun `saveWorkout tapped twice persists the workout once`() {
+        finishAnalysis(summary(weight = 100f))
+        val gate = CompletableDeferred<Unit>()
+        coEvery { saveWorkoutUseCase(any()) } coAnswers {
+            savedWorkouts += firstArg<SaveWorkoutUseCase.Params>().workout
+            gate.await()
+            Result.success(1L)
+        }
+
+        viewModel.saveWorkout()
+        viewModel.saveWorkout()
+        idle()
+        gate.complete(Unit)
+        idle()
+
+        assertEquals(1, savedWorkouts.size)
+        assertEquals(listOf(100f), savedWorkouts.single().sets.map { it.weight.value })
+    }
+
+    @Test
     fun `failed save puts the sets back ahead of sets added during the write`() {
         finishAnalysis(summary(weight = 100f))
         val gate = CompletableDeferred<Unit>()
@@ -249,8 +277,11 @@ class WorkoutViewModelSessionTest {
 
     @Test
     fun `analysis finishing during the next recording is queued, not shown`() {
-        // The camera's VideoCapture cannot be created on the JVM, so the next set is
-        // recorded through the live (real-time) path, which sets the same isRecording gate.
+        // Only isRecording is covered here: the default record-then-analyze mode sets
+        // isVideoRecording, which needs a CameraX VideoCapture, and that class's static
+        // initializer fails on the JVM (even mockk(relaxed = true) of it throws
+        // ExceptionInInitializerError). Without a production seam the isVideoRecording
+        // half of the gate is UNCOVERED; the live (real-time) path sets the other half.
         analysisMode.value = "real_time"
         idle()
         viewModel.startRecording()
