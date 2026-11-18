@@ -18,7 +18,7 @@ import com.liftr.data.local.database.entities.WorkoutEntity
         SetEntity::class,
         RepEntity::class
     ],
-    version = 7,
+    version = LiftDatabase.VERSION,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -28,6 +28,8 @@ abstract class LiftDatabase : RoomDatabase() {
     abstract fun repDao(): RepDao
 
     companion object {
+        const val VERSION = 7
+
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE reps ADD COLUMN qualityScore INTEGER NOT NULL DEFAULT 0")
@@ -68,5 +70,15 @@ abstract class LiftDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE reps ADD COLUMN bottomPauseMs INTEGER DEFAULT NULL")
             }
         }
+
+        /** Every migration, in order. A new one goes here, so [MigrationChainTest] and the database builder see it. */
+        val ALL_MIGRATIONS: Array<Migration> = arrayOf(
+            MIGRATION_1_2,
+            MIGRATION_2_3,
+            MIGRATION_3_4,
+            MIGRATION_4_5,
+            MIGRATION_5_6,
+            MIGRATION_6_7
+        )
     }
 }

@@ -26,6 +26,15 @@ class RepJumpDataConverterTest {
     }
 
     @Test
+    fun `a row with a field the model no longer has still decodes`() {
+        val json = """{"flightHeightCm":31.5,"removedLongAgo":12,"path":[]}"""
+
+        val jump = converters.toRepJumpData(json)!!
+
+        assertEquals(31.5f, jump.flightHeightCm, 0.001f)
+    }
+
+    @Test
     fun `a row saved before push-off mechanics still decodes, without them`() {
         val json = """{"flightHeightCm":31.5,"peakPowerW":3254.0,"path":[]}"""
 
