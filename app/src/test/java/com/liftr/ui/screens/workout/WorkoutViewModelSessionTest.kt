@@ -100,10 +100,8 @@ class WorkoutViewModelSessionTest {
     /** Every workout handed to the (mocked) persistence, in call order. */
     private val savedWorkouts = mutableListOf<Workout>()
 
-    @Before
-    fun setup() {
-        Dispatchers.setMain(testDispatcher)
-        mockkObject(VideoAnalysisService.Companion)
+    /** Stubs the process-global service companion: results per owner, intents, releases. */
+    private fun stubAnalysisService() {
         every { VideoAnalysisService.results(any()) } answers {
             val owner = firstArg<String>()
             subscribedOwners += owner
@@ -118,6 +116,13 @@ class WorkoutViewModelSessionTest {
             handedOverOwners += secondArg<String>()
             mockk<Intent>(relaxed = true)
         }
+    }
+
+    @Before
+    fun setup() {
+        Dispatchers.setMain(testDispatcher)
+        mockkObject(VideoAnalysisService.Companion)
+        stubAnalysisService()
 
         saveWorkoutUseCase = mockk(relaxed = true)
         coEvery { saveWorkoutUseCase(any()) } coAnswers {

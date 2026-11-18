@@ -1183,17 +1183,14 @@ class WorkoutViewModel @Inject constructor(
             // A recording that dies on its own (storage full, camera taken)
             // never gets a Stop; without this the set looks like it is still
             // being recorded and every queued analysis stays paused.
-            // Only this recording's own failure counts: a late one from an abandoned
-            // recording must not stop the next one.
-            if (event is VideoRecordEvent.Finalize && event.hasError() &&
-                generation == setGeneration && _uiState.value.isVideoRecording
-            ) {
+            val failure = event.ownFailure(generation)
+            if (failure != null) {
                 if (_uiState.value.analysisMode == AnalysisMode.POST_EXERCISE) {
                     // The partial file may still be usable; stopPostExerciseRecording
                     // is idempotent against a user stop racing this callback.
                     stopPostExerciseRecording(interrupted = true)
                 } else {
-                    onRecordingFailed(event.error)
+                    onRecordingFailed(failure.error)
                 }
             }
         }
@@ -1222,6 +1219,12 @@ class WorkoutViewModel @Inject constructor(
         }
         startRecordingTimer()
     }
+
+    /** Only this recording's own failure counts: a late one from an abandoned recording must not stop the next. */
+    private fun VideoRecordEvent.ownFailure(generation: Int): VideoRecordEvent.Finalize? =
+        (this as? VideoRecordEvent.Finalize)?.takeIf {
+            it.hasError() && generation == setGeneration && _uiState.value.isVideoRecording
+        }
 
     private fun onRecordingFailed(error: Int) {
         logger.e(TAG, "Recording failed on its own (error=$error)")
@@ -1440,41 +1443,48 @@ class WorkoutViewModel @Inject constructor(
         // Read before the suspend: a camera release while the file finalizes clears it.
         val captureFps = cameraManager.recordingFps
         val owner = analysisOwner.value
-        viewModelScope.launch {
-            val videoFile = try {
-                videoRecordingManager.stopRecording()
-            } finally {
-                recordingFinalizing.value = false
-            }
-            if (owner != analysisOwner.value) {
-                // Abandoned while the file was being written: nothing to analyze or report.
-                logger.i(TAG, "Recording abandoned before its analysis was handed over")
-                videoFile?.let { videoStorageRepository.deleteRecording(it) }
-                return@launch
-            }
-            if (videoFile == null) {
-                logger.e(TAG, "Cannot analyze: recording file missing after finalize")
-                _uiState.update {
-                    it.copy(
-                        analysisProgress = null,
-                        analysisError = "Recording failed — nothing to analyze."
-                    )
-                }
-                analysisSettled()
-                return@launch
-            }
+        viewModelScope.launch { finishStoppedRecording(owner, calibration, captureFps, interrupted) }
+    }
 
-            if (interrupted) {
-                _uiState.update {
-                    it.copy(analysisError = context.getString(R.string.recording_interrupted_analyzing))
-                }
-            }
-            startAnalysis(owner, videoFile, calibration, captureFps)
+    /** Waits for the stopped recording's file and hands it to the analysis service, if still wanted. */
+    private suspend fun finishStoppedRecording(
+        owner: String,
+        calibration: CalibrationData,
+        captureFps: Int?,
+        interrupted: Boolean
+    ) {
+        val videoFile = try {
+            videoRecordingManager.stopRecording()
+        } finally {
+            recordingFinalizing.value = false
         }
+        if (owner != analysisOwner.value) {
+            // Abandoned while the file was being written: nothing to analyze or report.
+            logger.i(TAG, "Recording abandoned before its analysis was handed over")
+            videoFile?.let { videoStorageRepository.deleteRecording(it) }
+            return
+        }
+        if (videoFile == null) {
+            logger.e(TAG, "Cannot analyze: recording file missing after finalize")
+            _uiState.update {
+                it.copy(
+                    analysisProgress = null,
+                    analysisError = "Recording failed — nothing to analyze."
+                )
+            }
+            analysisSettled()
+            return
+        }
+
+        if (interrupted) {
+            _uiState.update {
+                it.copy(analysisError = context.getString(R.string.recording_interrupted_analyzing))
+            }
+        }
+        startAnalysis(videoFile, calibration, captureFps)
     }
 
     private fun startAnalysis(
-        owner: String,
         videoFile: File,
         calibration: CalibrationData,
         captureFps: Int?,
@@ -1485,7 +1495,7 @@ class WorkoutViewModel @Inject constructor(
         analysisCaptureFps[videoFile.absolutePath] = captureFps
         val intent = VideoAnalysisService.createIntent(
             context = context,
-            owner = owner,
+            owner = analysisOwner.value,
             videoFile = videoFile,
             exerciseType = reanalyzing?.exerciseType ?: state.selectedExercise,
             weight = reanalyzing?.weight ?: state.weight,
@@ -1562,7 +1572,7 @@ class WorkoutViewModel @Inject constructor(
                 analysesInFlight = it.analysesInFlight + 1
             )
         }
-        startAnalysis(analysisOwner.value, raw, calibration, analysisCaptureFps[offer.videoPath], seed, summary)
+        startAnalysis(raw, calibration, analysisCaptureFps[offer.videoPath], seed, summary)
     }
 
     /** Deletes the kept raw recording of [offer] unless a re-analysis is still reading it. */
@@ -1625,7 +1635,7 @@ class WorkoutViewModel @Inject constructor(
                         analysisProgressDismissed = false
                     )
                 }
-                startAnalysis(owner, target, calibration, captureFps = null)
+                startAnalysis(target, calibration, captureFps = null)
             } finally {
                 importInProgress = false
             }
