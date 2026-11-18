@@ -50,6 +50,13 @@ fun AnthropometricCalibrationScreen(
     val uiState by viewModel.uiState.collectAsState()
     val cameraPermissionState = rememberPermissionState(Manifest.permission.CAMERA)
 
+    // The camera is in use for the whole time this screen is composed.
+    val view = androidx.compose.ui.platform.LocalView.current
+    DisposableEffect(Unit) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
+
     Scaffold {  paddingValues ->
         Box(
             modifier = Modifier

@@ -44,6 +44,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.yield
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -64,8 +65,7 @@ import org.junit.rules.TemporaryFolder
  *
  * Analyses are fed in through the real [VideoAnalysisService.results] contract
  * (the flow is replaced by one the test controls); every assertion reads state
- * the ViewModel itself computed. Tests named "(current behaviour, see BUG-2)"
- * describe what the code does today and are expected to change in Wave 1.
+ * the ViewModel itself computed.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class WorkoutViewModelSessionTest {
@@ -99,6 +99,8 @@ class WorkoutViewModelSessionTest {
         saveWorkoutUseCase = mockk(relaxed = true)
         coEvery { saveWorkoutUseCase(any()) } coAnswers {
             savedWorkouts += firstArg<SaveWorkoutUseCase.Params>().workout
+            // mockk hands a Result back unboxed unless the answer suspends once.
+            yield()
             Result.success(1L)
         }
         videoRecordingManager = mockk(relaxed = true)
@@ -366,5 +368,95 @@ class WorkoutViewModelSessionTest {
         viewModel.saveWorkout()
         idle()
         assertEquals(listOf(4), savedWorkouts.single().sets.map { it.completedReps.value })
+    }
+
+    /** Records a set and stops it; the file write ends when [gate] is completed. */
+    private fun recordAndStop(gate: CompletableDeferred<Unit>? = null) {
+        val file = temp.newFile("set_${System.nanoTime()}.mp4").also { it.writeBytes(ByteArray(8)) }
+        coEvery { videoRecordingManager.stopRecording() } coAnswers {
+            gate?.await()
+            file
+        }
+        viewModel.startRecording()
+        settle()
+        viewModel.stopRecording()
+        idle()
+    }
+
+    @Test
+    fun `hasUnsavedSets is true while an analysis is in flight`() {
+        assertFalse("nothing to lose yet", viewModel.hasUnsavedSets())
+
+        recordAndStop()
+
+        assertTrue("a set is being analyzed", viewModel.hasUnsavedSets())
+        assertEquals("nothing is saved yet", 0, state.completedSetCount)
+        finishAnalysis(summary(weight = 100f))
+        assertTrue(viewModel.hasUnsavedSets())
+    }
+
+    @Test
+    fun `hasUnsavedSets is true in the gap between stop and the analysis being queued`() {
+        val gate = CompletableDeferred<Unit>()
+        recordAndStop(gate)
+
+        assertFalse("the recording is closed", state.isVideoRecording)
+        assertTrue("the file is still being written", viewModel.hasUnsavedSets())
+
+        gate.complete(Unit)
+        idle()
+        assertTrue("the analysis is queued", viewModel.hasUnsavedSets())
+    }
+
+    @Test
+    fun `an analysis that fails brings the in-flight count back to zero`() {
+        recordAndStop()
+        assertTrue(viewModel.hasUnsavedSets())
+
+        assertTrue(analysisResults.tryEmit(AnalysisState.Error("Analysis failed")))
+        idle()
+
+        assertFalse("nothing is left to wait for", viewModel.hasUnsavedSets())
+        assertEquals("Analysis failed", state.analysisError)
+    }
+
+    @Test
+    fun `a recording whose file never appears brings the in-flight count back to zero`() {
+        coEvery { videoRecordingManager.stopRecording() } returns null
+        viewModel.startRecording()
+        settle()
+        viewModel.stopRecording()
+        idle()
+
+        assertFalse(viewModel.hasUnsavedSets())
+        assertNotNull(state.analysisError)
+    }
+
+    @Test
+    fun `a set with no reps brings the in-flight count back to zero`() {
+        recordAndStop()
+        finishAnalysis(summary(weight = 100f, reps = 0))
+
+        assertFalse(viewModel.hasUnsavedSets())
+    }
+
+    @Test
+    fun `save while a set is analyzing does not drop it`() {
+        finishAnalysis(summary(weight = 100f))
+        recordAndStop()
+
+        viewModel.saveWorkout()
+        idle()
+
+        assertEquals("nothing is written while a set is still coming", 0, savedWorkouts.size)
+        assertFalse(state.workoutSaved)
+        assertEquals("the finished set stays in the session", 1, state.completedSetCount)
+
+        finishAnalysis(summary(weight = 140f))
+        viewModel.saveWorkout()
+        idle()
+
+        assertEquals(listOf(100f, 140f), savedWorkouts.single().sets.map { it.weight.value })
+        assertTrue(state.workoutSaved)
     }
 }

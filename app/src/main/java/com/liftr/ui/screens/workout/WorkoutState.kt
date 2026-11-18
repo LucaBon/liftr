@@ -71,6 +71,12 @@ data class WorkoutState(
     // When true the compact banner is hidden but analysis keeps running.
     val analysisProgressDismissed: Boolean = false,
     val analysisError: String? = null,
+    /**
+     * Analyses this screen handed over (a recording stopped, a video imported or a plate
+     * re-analysis) whose result or failure has not come back yet. Unlike [analysisProgress]
+     * it is not the global queue, and unlike [pendingResults] it covers sets not yet saved.
+     */
+    val analysesInFlight: Int = 0,
     // Playable set video (raw recording or annotated export when enabled).
     val annotatedVideo: AnnotatedVideoInfo? = null,
     val playbackIsAnnotated: Boolean = false,

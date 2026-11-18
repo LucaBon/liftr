@@ -333,6 +333,7 @@ class WorkoutViewModel @Inject constructor(
                     is VideoAnalysisService.AnalysisState.Complete -> onAnalysisComplete(result)
                     is VideoAnalysisService.AnalysisState.Error -> {
                         logger.e(TAG, "Analysis error: ${result.message}")
+                        analysisSettled()
                         // An analysis that failed to start never ran, so no
                         // Idle follows to drop its banner: drop it here unless
                         // another analysis is still running.
@@ -367,6 +368,7 @@ class WorkoutViewModel @Inject constructor(
     }
 
     private fun onAnalysisComplete(state: VideoAnalysisService.AnalysisState.Complete) {
+        analysisSettled()
         val playbackFile = java.io.File(state.recordedVideoPath)
             .takeIf { it.exists() && it.length() > 0 }
         val tapped = state.sourceVideoPath?.let { pendingReanalyses.remove(it) }
@@ -1418,7 +1420,9 @@ class WorkoutViewModel @Inject constructor(
                 // An analysis already running keeps its progress; the service
                 // adds this recording to its queue count.
                 analysisProgress = it.analysisProgress ?: AnalysisProgress(0, 1, 0f, 0),
-                analysisProgressDismissed = false
+                analysisProgressDismissed = false,
+                // Counted from the stop on: the file write is not yet a queued analysis.
+                analysesInFlight = it.analysesInFlight + 1
             )
         }
 
@@ -1438,6 +1442,7 @@ class WorkoutViewModel @Inject constructor(
                         analysisError = "Recording failed — nothing to analyze."
                     )
                 }
+                analysisSettled()
                 return@launch
             }
 
@@ -1471,7 +1476,15 @@ class WorkoutViewModel @Inject constructor(
             knownCaptureFps = captureFps,
             plateSeed = plateSeed
         )
-        ContextCompat.startForegroundService(context, intent)
+        try {
+            ContextCompat.startForegroundService(context, intent)
+        } catch (e: RuntimeException) {
+            // Nothing will ever report back for this one: do not wait for it.
+            logger.e(TAG, "Could not start the analysis service", e)
+            analysisSettled()
+            _uiState.update { it.copy(analysisError = "Could not start the analysis.") }
+            return
+        }
         logger.i(TAG, "Post-exercise analysis service started for ${videoFile.name} (${videoFile.length()} bytes)")
     }
 
@@ -1518,7 +1531,8 @@ class WorkoutViewModel @Inject constructor(
                 playbackIsAnnotated = false,
                 plateReanalysis = null,
                 analysisProgress = it.analysisProgress ?: AnalysisProgress(0, 1, 0f, 0),
-                analysisProgressDismissed = false
+                analysisProgressDismissed = false,
+                analysesInFlight = it.analysesInFlight + 1
             )
         }
         startAnalysis(raw, calibration, analysisCaptureFps[offer.videoPath], seed, summary)
@@ -1551,6 +1565,7 @@ class WorkoutViewModel @Inject constructor(
         }
         val exercise = state.selectedExercise
         importInProgress = true
+        _uiState.update { it.copy(analysesInFlight = it.analysesInFlight + 1) }
         viewModelScope.launch {
             try {
                 // The picked file may be removed or unreadable; never leave a partial copy behind.
@@ -1567,6 +1582,7 @@ class WorkoutViewModel @Inject constructor(
                 }
                 if (!copied) {
                     _uiState.update { it.copy(analysisError = "Could not import the video.") }
+                    analysisSettled()
                     return@launch
                 }
                 _uiState.update {
@@ -1668,6 +1684,12 @@ class WorkoutViewModel @Inject constructor(
             logger.w(TAG, "Save already in progress")
             return
         }
+        // A set still being analyzed would be lost with the screen: the caller
+        // asks the athlete first (the state says why nothing was written).
+        if (_uiState.value.analysesInFlight > 0) {
+            logger.w(TAG, "Save postponed: ${_uiState.value.analysesInFlight} analysis(es) in flight")
+            return
+        }
         isSaving = true
 
         // Take the sets out of the accumulator up front. Clearing after the
@@ -1737,8 +1759,13 @@ class WorkoutViewModel @Inject constructor(
         }
     }
 
-    /** Returns true if there are unsaved completed sets */
-    fun hasUnsavedSets(): Boolean = completedSets.isNotEmpty()
+    /** True while sets are saved in the session or still being recorded-out or analyzed. */
+    fun hasUnsavedSets(): Boolean = completedSets.isNotEmpty() || _uiState.value.analysesInFlight > 0
+
+    /** One analysis handed over by this screen has ended, with a result or a failure. */
+    private fun analysisSettled() {
+        _uiState.update { it.copy(analysesInFlight = (it.analysesInFlight - 1).coerceAtLeast(0)) }
+    }
 
     /**
      * Generates a SetSummary from accumulated per-rep data.

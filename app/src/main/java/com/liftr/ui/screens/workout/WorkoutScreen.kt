@@ -142,12 +142,80 @@ fun WorkoutScreen(
         videoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
     }
     var showSaveDialog by remember { mutableStateOf(false) }
+    var showAnalyzingDialog by remember { mutableStateOf(false) }
+    var showStopDialog by remember { mutableStateOf(false) }
 
+    // The camera is in use for the whole time this screen is composed.
+    DisposableEffect(Unit) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
+
+    val isSetRecording = uiState.isRecording || uiState.isVideoRecording
+    val hasAnalysesInFlight = uiState.analysesInFlight > 0
     // The toolbar arrow prompts before discarding tracked sets; system back has
     // to do the same, otherwise gesture/hardware back destroys the ViewModel and
     // silently throws away the whole session.
-    BackHandler(enabled = viewModel.hasUnsavedSets()) {
-        showSaveDialog = true
+    val onBackRequested = {
+        when {
+            isSetRecording -> showStopDialog = true
+            hasAnalysesInFlight -> showAnalyzingDialog = true
+            viewModel.hasUnsavedSets() -> showSaveDialog = true
+            else -> onNavigateBack()
+        }
+    }
+    BackHandler(enabled = isSetRecording || hasAnalysesInFlight || viewModel.hasUnsavedSets()) {
+        onBackRequested()
+    }
+
+    if (showStopDialog) {
+        AlertDialog(
+            onDismissRequest = { showStopDialog = false },
+            title = { Text(stringResource(R.string.recording_leave_title)) },
+            text = { Text(stringResource(R.string.recording_leave_message)) },
+            confirmButton = {
+                TextButton(onClick = { showStopDialog = false }) {
+                    Text(stringResource(R.string.recording_leave_keep))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showStopDialog = false
+                    onNavigateBack()
+                }) {
+                    Text(stringResource(R.string.recording_leave_discard))
+                }
+            }
+        )
+    }
+
+    if (showAnalyzingDialog) {
+        AlertDialog(
+            onDismissRequest = { showAnalyzingDialog = false },
+            title = { Text(stringResource(R.string.analyzing_leave_title)) },
+            text = {
+                Text(
+                    pluralStringResource(
+                        R.plurals.analyzing_leave_message,
+                        uiState.analysesInFlight,
+                        uiState.analysesInFlight
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { showAnalyzingDialog = false }) {
+                    Text(stringResource(R.string.analyzing_leave_wait))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showAnalyzingDialog = false
+                    onNavigateBack()
+                }) {
+                    Text(stringResource(R.string.analyzing_leave_discard))
+                }
+            }
+        )
     }
 
     // Save confirmation dialog
@@ -158,9 +226,14 @@ fun WorkoutScreen(
             text = { Text(stringResource(R.string.save_workout_message, uiState.completedSetCount)) },
             confirmButton = {
                 TextButton(onClick = {
-                    viewModel.saveWorkout()
                     showSaveDialog = false
-                    onNavigateBack()
+                    if (hasAnalysesInFlight) {
+                        // Saving now would leave the analyzing set behind: ask the same question.
+                        showAnalyzingDialog = true
+                    } else {
+                        viewModel.saveWorkout()
+                        onNavigateBack()
+                    }
                 }) {
                     Text(stringResource(R.string.save_workout_save))
                 }
@@ -207,13 +280,7 @@ fun WorkoutScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.workout_title)) },
                 navigationIcon = {
-                    IconButton(onClick = {
-                        if (viewModel.hasUnsavedSets()) {
-                            showSaveDialog = true
-                        } else {
-                            onNavigateBack()
-                        }
-                    }) {
+                    IconButton(onClick = { onBackRequested() }) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.content_desc_back)

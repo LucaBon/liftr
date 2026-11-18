@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Leaving the workout screen while sets are still being analyzed -->
+    <string name="analyzing_leave_title">Sets still being analyzed</string>
+    <plurals name="analyzing_leave_message">
+        <item quantity="one">%d set is still being analyzed. If you leave now it will be lost.</item>
+        <item quantity="other">%d sets are still being analyzed. If you leave now they will be lost.</item>
+    </plurals>
+    <string name="analyzing_leave_wait">Wait</string>
+    <string name="analyzing_leave_discard">Discard</string>
+
+    <!-- Leaving the workout screen while a set is being recorded -->
+    <string name="recording_leave_title">Stop and discard this set?</string>
+    <string name="recording_leave_message">The set being recorded will not be saved.</string>
+    <string name="recording_leave_keep">Keep recording</string>
+    <string name="recording_leave_discard">Discard</string>
+</resources>
