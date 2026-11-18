@@ -333,10 +333,10 @@ class FeedbackManager internal constructor(
      * since many devices ship both a compressed and a neural voice per locale.
      */
     private fun applyLocaleToTts(locale: Locale) {
-        var usable = languageUsable(runCatching { tts.setLanguage(locale) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED))
+        var usable = languageUsable(setTtsLanguage(locale))
         if (!usable) {
             // Fall back to English — the default resource strings are English.
-            usable = languageUsable(runCatching { tts.setLanguage(Locale.ENGLISH) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED))
+            usable = languageUsable(setTtsLanguage(Locale.ENGLISH))
             if (!usable) Timber.w("No usable TTS language for %s or English", locale)
         }
         _voiceAvailable.value = usable
@@ -345,6 +345,9 @@ class FeedbackManager internal constructor(
             runCatching { tts.voice = bestVoice }
         }
     }
+
+    private fun setTtsLanguage(locale: Locale): Int =
+        runCatching { tts.setLanguage(locale) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
 
     private fun languageUsable(result: Int): Boolean =
         result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED
