@@ -4,15 +4,18 @@
 #   scripts/check.sh --fast   skips :app:assembleRelease (R8 build)
 # Extra checks: drop an executable *.sh into scripts/checks.d/; each runs first.
 # A *.sh there that is not executable fails the run (so a missing exec bit
-# cannot silently disable a check).
+# cannot silently disable a check). The exec bits of both directories are checked
+# up front, before any build, also under --fast.
 # Post-release checks: every executable scripts/checks.d/post-release/*.sh runs
 # right after :app:assembleRelease (from the repo root, no arguments), so a check
 # can inspect the release APK. Same rule for a non-executable *.sh. Skipped, with
 # a notice, under --fast.
-# The two unit-test steps run with --rerun --no-build-cache: Gradle's build cache
-# must not restore results without running a test. The cache still serves
-# compilation, lint, detekt and packaging. The test counts printed at the end
-# come from the XML reports of that same run.
+# The two unit-test steps run with --rerun: Gradle must execute the tests, not
+# restore their results (see CLAUDE.md). The test counts printed at the end come
+# from the XML reports of that same run: a marker is touched before the tests and
+# any counted report older than it fails the count step (a report left behind by a
+# deleted test class fails it too: run `./gradlew cleanTest` then).
+# The app unit tests run once: a second run was considered and dropped (1.9).
 set -u
 
 # Resolve through symlinks so the script works when linked from elsewhere.
@@ -29,6 +32,9 @@ case "${1:-}" in
     --fast) fast=1 ;;
     *) echo "usage: scripts/check.sh [--fast]" >&2; exit 2 ;;
 esac
+
+marker="$(mktemp "${TMPDIR:-/tmp}/liftr-check-marker.XXXXXX")" || exit 1
+trap 'rm -f "$marker"' EXIT
 
 step() {
     local name="$1"
@@ -93,31 +99,46 @@ step "hygiene: no .omc under src" hygiene_no_omc_in_sources
 step "hygiene: domain has no android imports" hygiene_domain_is_pure
 step "hygiene: current Room schema is tracked" hygiene_room_schema_tracked
 
+# Fails if a *.sh in a checks directory is not executable (it would be skipped).
+check_exec_bits() {
+    local check bad=0
+    for check in "$@"; do
+        [ -e "$check" ] || continue
+        if [ ! -x "$check" ]; then
+            echo "$check is not executable (chmod +x it)"
+            bad=1
+        fi
+    done
+    return "$bad"
+}
+
 run_checks_in() {
     local check
     for check in "$1"/*.sh; do
         [ -e "$check" ] || continue
-        if [ ! -x "$check" ]; then
-            echo
-            echo "FAILED: $check is not executable (chmod +x it)" >&2
-            exit 1
-        fi
         step "$check" "$check"
     done
 }
 
-# Sums tests, skipped and failures+errors from the XML reports of the run above.
+step "check exec bits" check_exec_bits scripts/checks.d/*.sh scripts/checks.d/post-release/*.sh
+
+# Sums tests, skipped and failures+errors from the XML reports of the run above;
+# fails on a report older than the marker.
 print_test_counts() {
-    python3 - <<'PY'
-import glob, sys
+    python3 - "$marker" <<'PY'
+import glob, os, sys
+marker_mtime = os.stat(sys.argv[1]).st_mtime_ns
 import xml.etree.ElementTree as ET
 bad = False
+stale = []
 for name, pattern in (
     ("domain", "domain/build/test-results/test/*.xml"),
     ("app", "app/build/test-results/testDebugUnitTest/*.xml"),
 ):
     tests = skipped = failed = 0
     for path in glob.glob(pattern):
+        if os.stat(path).st_mtime_ns < marker_mtime:
+            stale.append(path)
         root = ET.parse(path).getroot()
         tests += int(root.get("tests"))
         skipped += int(root.get("skipped"))
@@ -125,14 +146,18 @@ for name, pattern in (
     print(f"{name}: {tests} tests, {skipped} skipped, {failed} failed")
     if tests == 0 or failed:
         bad = True
+if stale:
+    print(f"{len(stale)} stale report(s), older than this run (first: {stale[0]}); "
+          "the tests did not run, or a deleted test left a report: ./gradlew cleanTest")
+    bad = True
 sys.exit(1 if bad else 0)
 PY
 }
 
 run_checks_in scripts/checks.d
 
-step "domain tests" ./gradlew :domain:test --rerun --no-build-cache
-step "app unit tests" ./gradlew :app:testDebugUnitTest --rerun --no-build-cache
+step "domain tests" ./gradlew :domain:test --rerun
+step "app unit tests" ./gradlew :app:testDebugUnitTest --rerun
 step "lint" ./gradlew :app:lintDebug
 step "detekt" ./gradlew detekt
 step "coverage gate" ./gradlew jacocoTestCoverageVerification
