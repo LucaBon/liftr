@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- No cloud backup (decision 2026-11-18). Phone-to-phone transfer carries history
-     (Room database plus its WAL/SHM sidecars) and settings (DataStore). Once a section has
+     (Room database plus its WAL file; SQLite rebuilds the SHM) and settings (DataStore).
+     Read by Android 12+ (API 31+) only; API 26-30 read backup_rules.xml. Once a section has
      an include, everything not listed is left out: files/recordings/, external files
      (debug recordings) and the caches (cache/exports) never transfer. Lint rejects an
      exclude that is not inside an included path, so they are not spelled out. -->
@@ -19,7 +20,6 @@
     <device-transfer>
         <include domain="database" path="liftr_db"/>
         <include domain="database" path="liftr_db-wal"/>
-        <include domain="database" path="liftr_db-shm"/>
         <include domain="file" path="datastore/settings.preferences_pb"/>
     </device-transfer>
 </data-extraction-rules>

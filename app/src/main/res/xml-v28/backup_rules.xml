@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Read by Android 9-11 (API 28-30) only: they ignore dataExtractionRules and apply this
+     file to every destination, cloud Auto Backup included. requireFlags="deviceToDeviceTransfer"
+     limits each include to phone-to-phone transfer, so nothing goes to the cloud (decision
+     2026-11-18). The -shm file is left out: SQLite rebuilds it from the -wal file. -->
+<full-backup-content>
+    <include domain="database" path="liftr_db" requireFlags="deviceToDeviceTransfer"/>
+    <include domain="database" path="liftr_db-wal" requireFlags="deviceToDeviceTransfer"/>
+    <include domain="file" path="datastore/settings.preferences_pb" requireFlags="deviceToDeviceTransfer"/>
+</full-backup-content>
