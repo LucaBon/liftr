@@ -103,6 +103,14 @@ android {
         unitTests {
             isReturnDefaultValues = true
             isIncludeAndroidResources = true
+            all {
+                // Robolectric loads app classes in its own sandbox classloader (no code source);
+                // without this JaCoCo records nothing for code run by Robolectric tests.
+                it.extensions.configure<JacocoTaskExtension> {
+                    isIncludeNoLocationClasses = true
+                    excludes = listOf("jdk.internal.*")
+                }
+            }
         }
     }
 
@@ -125,26 +133,37 @@ android {
     }
 }
 
-// MigrationTestHelper reads the exported Room schemas from assets. Robolectric gets its assets
-// from the unit-test resource APK, which AGP builds from the merged debug assets and gives no hook
-// to extend, so the schemas are appended to that APK after it is built. The debug and release APKs
-// are untouched.
-tasks.matching { it.name == "packageDebugUnitTestForUnitTest" }.configureEach {
+// MigrationTestHelper reads the exported Room schemas from assets. AGP does not merge src/test
+// assets into the local-test resource APK Robolectric loads (apk-for-local-test.ap_), and putting
+// the schemas in the debug assets would ship them in the debug APK. So they are appended to that
+// .ap_ after it is built, for every unit-test variant. If AGP renames the task this fails the
+// build instead of leaving MigrationSqlTest with a FileNotFoundException.
+// Alternative for a future maintainer: build the old database in the test from the schema JSON's
+// "createSql" and let Room validate on open; that needs no build wiring.
+val unitTestPackageTask = Regex("package\\w+UnitTestForUnitTest")
+tasks.matching { it.name.matches(unitTestPackageTask) }.configureEach {
     val schemaDir = layout.projectDirectory.dir("schemas")
     inputs.dir(schemaDir).withPropertyName("roomSchemas")
     val unitTestApk = outputs.files.asFileTree.matching { include("**/*.ap_") }
     doLast {
-        unitTestApk.forEach { apk ->
+        val apks = unitTestApk.files
+        check(apks.isNotEmpty()) { "Room schemas not injected: no unit-test .ap_ found among the outputs of $path" }
+        apks.forEach { apk ->
             FileSystems.newFileSystem(apk.toPath(), null as ClassLoader?).use { zip ->
                 schemaDir.asFile.walkTopDown().filter { it.isFile }.forEach { file ->
                     val target = zip.getPath("assets/${file.relativeTo(schemaDir.asFile).invariantSeparatorsPath}")
                     Files.createDirectories(target.parent)
-                    Files.copy(
-                        file.toPath(), target, StandardCopyOption.REPLACE_EXISTING
-                    )
+                    Files.copy(file.toPath(), target, StandardCopyOption.REPLACE_EXISTING)
                 }
             }
         }
+    }
+}
+gradle.projectsEvaluated {
+    // Checked by name only, so no task is realized. None matching means AGP renamed them.
+    check(tasks.names.any { it.matches(unitTestPackageTask) }) {
+        "Room schemas not injected: no task matching package*UnitTestForUnitTest, so MigrationSqlTest " +
+            "will not find the schema JSONs. AGP probably renamed the task; update the hook in app/build.gradle.kts."
     }
 }
 
@@ -227,8 +246,10 @@ dependencies {
     testImplementation("io.mockk:mockk:1.13.8") // Mocking library
     testImplementation("androidx.room:room-testing:$roomVersion") // Room testing
     testImplementation("app.cash.turbine:turbine:1.0.0") // Flow testing
-    // Real SQLite on the JVM for migration and DAO tests (4.14.1 supports up to SDK 35; the
-    // SDK level is pinned in src/test/resources/robolectric.properties)
+    // Real SQLite on the JVM for migration and DAO tests. 4.14.1 has no SDK 36 (the project
+    // compiles against 36), so the SDK is pinned to 34 in src/test/resources/robolectric.properties.
+    // The first run downloads the android-all SDK 34 jar from Maven Central outside Gradle's
+    // dependency resolution, so a clean offline machine fails on first run.
     testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation("androidx.test:core:1.5.0")
 
@@ -329,22 +350,23 @@ tasks.register<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
 
     // Ratchet, not a target: bundle-level, because Android-bound code sits near zero
     // on the JVM.
-    // Measured 2026-11-18 on develop cf32e54: LINE 495/3222 = 15.36 %, BRANCH 102/1413 = 7.22 %;
-    // minimums are about 2 points below (13 %, 5 %). Raise them as tests are added, never
-    // lower them to make a build pass.
+    // Measured 2026-11-18 on develop cf32e54: LINE 495/3222 = 15.36 %, BRANCH 102/1413 = 7.22 %.
+    // Re-measured when Robolectric tests were counted (block 0.9): LINE 589/3231 = 18.23 %,
+    // BRANCH 137/1415 = 9.68 %. Minimums are about 2 points below (16 %, 7 %). Raise them as
+    // tests are added, never lower them to make a build pass.
     violationRules {
         rule {
             limit {
                 counter = "LINE"
                 value = "COVEREDRATIO"
-                minimum = "0.13".toBigDecimal()
+                minimum = "0.16".toBigDecimal()
             }
         }
         rule {
             limit {
                 counter = "BRANCH"
                 value = "COVEREDRATIO"
-                minimum = "0.05".toBigDecimal()
+                minimum = "0.07".toBigDecimal()
             }
         }
     }

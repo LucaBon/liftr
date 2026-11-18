@@ -51,6 +51,9 @@ class MigrationSqlTest {
             assertEquals(0.9, c.getDouble(c.getColumnIndexOrThrow("peakVelocity")), 1e-6)
             assertEquals(88, c.getInt(c.getColumnIndexOrThrow("qualityScore")))
             assertNull(c.getString(c.getColumnIndexOrThrow("jumpData")))
+            listOf("depthScore", "barPathScore", "tempoScore", "formScore").forEach {
+                assertNull(it, c.getString(c.getColumnIndexOrThrow(it)))
+            }
             assertNull(c.getString(c.getColumnIndexOrThrow("catchType")))
             assertNull(c.getString(c.getColumnIndexOrThrow("meanEccentricVelocity")))
             assertNull(c.getString(c.getColumnIndexOrThrow("bottomPauseMs")))
