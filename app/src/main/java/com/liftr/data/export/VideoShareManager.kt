@@ -10,6 +10,7 @@ import androidx.core.content.FileProvider
 import com.liftr.domain.logging.Logger
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -68,12 +69,19 @@ class VideoShareManager @Inject constructor(
         }
         val uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
             ?: return false
-        resolver.openOutputStream(uri)?.use { out ->
-            file.inputStream().use { it.copyTo(out) }
-        } ?: return false
-        values.clear()
-        values.put(MediaStore.Video.Media.IS_PENDING, 0)
-        resolver.update(uri, values, null, null)
+        // The row exists (pending, invisible) from here on: any failure must delete it.
+        try {
+            val out = resolver.openOutputStream(uri) ?: throw IOException("No output stream for $uri")
+            out.use { file.inputStream().use { input -> input.copyTo(it) } }
+            values.clear()
+            values.put(MediaStore.Video.Media.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+        } catch (t: Throwable) {
+            // A failing delete must not replace the original failure.
+            runCatching { resolver.delete(uri, null, null) }
+                .onFailure { logger.w(TAG, "Could not delete pending gallery row $uri: $it") }
+            throw t
+        }
         logger.i(TAG, "Saved to gallery: $uri")
         true
     }.getOrElse {

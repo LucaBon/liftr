@@ -46,11 +46,7 @@ class VideoStorageRepositoryImpl @Inject constructor(
      * A flat `listFiles()` sum reported only the raw recordings and silently
      * understated usage by the size of every annotated export.
      */
-    override fun getStorageUsedBytes(): Long =
-        resolveRecordingsDir()
-            .walkTopDown()
-            .filter { it.isFile }
-            .sumOf { it.length() }
+    override fun getStorageUsedBytes(): Long = usedBytesUnder(resolveRecordingsDir())
 
     /**
      * Deletes recordings older than [maxAgeMs].
@@ -98,6 +94,12 @@ class VideoStorageRepositoryImpl @Inject constructor(
         private const val ANNOTATED_DIR = "annotated"
     }
 }
+
+/** Total bytes of every file under [root], recursively (the `annotated/` subdirectory included). */
+internal fun usedBytesUnder(root: File): Long =
+    root.walkTopDown()
+        .filter { it.isFile }
+        .sumOf { it.length() }
 
 /**
  * Deletes every file under [root] (recursively) last modified before [cutoffMs].

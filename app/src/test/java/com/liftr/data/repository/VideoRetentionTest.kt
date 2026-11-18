@@ -17,8 +17,9 @@ import java.util.concurrent.TimeUnit
  *    directory silently returns false, so annotated exports were unreclaimable;
  *  - `getStorageUsedBytes` ignored everything nested, understating usage.
  *
- * Cleanup goes through the production [deleteFilesOlderThan]; the repository
- * itself needs an Android Context, so only the walk is exercised here.
+ * Cleanup and usage go through the production [deleteFilesOlderThan] and
+ * [usedBytesUnder]; the repository itself needs an Android Context, so only the
+ * walks are exercised here.
  */
 class VideoRetentionTest {
 
@@ -27,9 +28,6 @@ class VideoRetentionTest {
 
     private fun cleanup(root: File, maxAgeMs: Long): Pair<Int, Long> =
         deleteFilesOlderThan(root, System.currentTimeMillis() - maxAgeMs)
-
-    private fun usedBytes(root: File): Long =
-        root.walkTopDown().filter { it.isFile }.sumOf { it.length() }
 
     private fun writeFile(parent: File, name: String, ageMs: Long, bytes: Int = 16): File {
         parent.mkdirs()
@@ -81,7 +79,7 @@ class VideoRetentionTest {
         writeFile(root, "raw.mp4", ageMs = 0, bytes = 100)
         writeFile(File(root, "annotated"), "annotated.mp4", ageMs = 0, bytes = 250)
 
-        assertEquals(350L, usedBytes(root))
+        assertEquals(350L, usedBytesUnder(root))
     }
 
     @Test
