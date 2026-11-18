@@ -103,6 +103,15 @@ data class WorkoutState(
     /** Finished analyses whose summary has not been opened yet. */
     val unseenAnalysisCount: Int get() = pendingResults.size
 
+    /** Which dialog leaving the screen needs right now. */
+    val leaveDialog: LeaveDialog
+        get() = when {
+            isRecording || isVideoRecording -> LeaveDialog.STOP_RECORDING
+            analysesInFlight > 0 -> LeaveDialog.WAIT_FOR_ANALYSIS
+            completedSetCount > 0 -> LeaveDialog.SAVE
+            else -> LeaveDialog.NONE
+        }
+
     /** A summary sheet is actually on screen. */
     val isSummaryOpen: Boolean get() = isSetSummaryVisible && lastSetSummary != null
 
@@ -115,6 +124,9 @@ data class WorkoutState(
         plateReanalysis = result.plateReanalysis
     )
 }
+
+/** What leaving the workout screen has to ask first. */
+enum class LeaveDialog { NONE, STOP_RECORDING, WAIT_FOR_ANALYSIS, SAVE }
 
 /** A finished analysis whose summary has not been opened yet. */
 data class PendingSetResult(

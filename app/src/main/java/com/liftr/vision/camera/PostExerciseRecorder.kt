@@ -1,5 +1,7 @@
 package com.liftr.vision.camera
 
+import androidx.camera.video.Recorder
+import androidx.camera.video.VideoCapture
 import androidx.camera.video.VideoRecordEvent
 import com.liftr.domain.model.ExerciseType
 import javax.inject.Inject
@@ -14,12 +16,16 @@ class PostExerciseRecorder @Inject constructor(
     private val cameraManager: CameraManager,
     private val videoRecordingManager: VideoRecordingManager
 ) {
-    /** True when the camera is bound in recording mode. */
-    fun isReady(): Boolean = cameraManager.getVideoCapture() != null
+    /** The video capture bound right now, or null when the camera is not in recording mode. */
+    fun acquire(): Capture? = cameraManager.getVideoCapture()?.let { Capture(it, videoRecordingManager) }
 
-    /** Starts recording; false when nothing is bound or the recording manager refuses. */
-    fun start(exerciseType: ExerciseType, onEvent: (VideoRecordEvent) -> Unit): Boolean {
-        val videoCapture = cameraManager.getVideoCapture() ?: return false
-        return videoRecordingManager.startRecording(videoCapture, exerciseType, onEvent)
+    /** A bound video capture: the instance that was acquired is the one that gets started. */
+    class Capture internal constructor(
+        private val videoCapture: VideoCapture<Recorder>,
+        private val videoRecordingManager: VideoRecordingManager
+    ) {
+        /** Starts recording; false when the recording manager refuses. */
+        fun start(exerciseType: ExerciseType, onEvent: (VideoRecordEvent) -> Unit): Boolean =
+            videoRecordingManager.startRecording(videoCapture, exerciseType, onEvent)
     }
 }

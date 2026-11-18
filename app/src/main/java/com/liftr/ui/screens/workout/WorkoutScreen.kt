@@ -141,112 +141,103 @@ fun WorkoutScreen(
     val importVideo = {
         videoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
     }
-    var showSaveDialog by remember { mutableStateOf(false) }
-    var showAnalyzingDialog by remember { mutableStateOf(false) }
-    var showStopDialog by remember { mutableStateOf(false) }
-
     // The camera is in use for the whole time this screen is composed.
     DisposableEffect(Unit) {
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = false }
     }
 
-    val isSetRecording = uiState.isRecording || uiState.isVideoRecording
-    val hasAnalysesInFlight = uiState.analysesInFlight > 0
-    // The toolbar arrow prompts before discarding tracked sets; system back has
-    // to do the same, otherwise gesture/hardware back destroys the ViewModel and
-    // silently throws away the whole session.
+    // Back asks first whenever something would be lost. Which question is asked is
+    // derived from the live state: a recording that ends on its own turns the stop
+    // question into the analyzing one, the last analysis ending turns it into Save.
+    var leaveRequested by remember { mutableStateOf(false) }
+    val leaveDialog = uiState.leaveDialog
+    LaunchedEffect(leaveDialog) {
+        if (leaveDialog == LeaveDialog.NONE) leaveRequested = false
+    }
     val onBackRequested = {
-        when {
-            isSetRecording -> showStopDialog = true
-            hasAnalysesInFlight -> showAnalyzingDialog = true
-            viewModel.hasUnsavedSets() -> showSaveDialog = true
-            else -> onNavigateBack()
+        if (leaveDialog == LeaveDialog.NONE) onNavigateBack() else leaveRequested = true
+    }
+    // Discards what is in flight only; completed sets still get their Save question.
+    val onDiscardInFlight = {
+        viewModel.abandonInFlightWork()
+        if (viewModel.uiState.value.leaveDialog == LeaveDialog.NONE) {
+            leaveRequested = false
+            onNavigateBack()
         }
     }
-    BackHandler(enabled = isSetRecording || hasAnalysesInFlight || viewModel.hasUnsavedSets()) {
-        onBackRequested()
-    }
+    // The toolbar arrow and system back both prompt, otherwise gesture/hardware back
+    // destroys the ViewModel and silently throws away the whole session.
+    BackHandler(enabled = leaveDialog != LeaveDialog.NONE) { onBackRequested() }
 
-    if (showStopDialog) {
-        AlertDialog(
-            onDismissRequest = { showStopDialog = false },
-            title = { Text(stringResource(R.string.recording_leave_title)) },
-            text = { Text(stringResource(R.string.recording_leave_message)) },
-            confirmButton = {
-                TextButton(onClick = { showStopDialog = false }) {
-                    Text(stringResource(R.string.recording_leave_keep))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    showStopDialog = false
-                    onNavigateBack()
-                }) {
-                    Text(stringResource(R.string.recording_leave_discard))
-                }
-            }
-        )
-    }
-
-    if (showAnalyzingDialog) {
-        AlertDialog(
-            onDismissRequest = { showAnalyzingDialog = false },
-            title = { Text(stringResource(R.string.analyzing_leave_title)) },
-            text = {
-                Text(
-                    pluralStringResource(
-                        R.plurals.analyzing_leave_message,
-                        uiState.analysesInFlight,
-                        uiState.analysesInFlight
-                    )
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { showAnalyzingDialog = false }) {
-                    Text(stringResource(R.string.analyzing_leave_wait))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    showAnalyzingDialog = false
-                    onNavigateBack()
-                }) {
-                    Text(stringResource(R.string.analyzing_leave_discard))
-                }
-            }
-        )
-    }
-
-    // Save confirmation dialog
-    if (showSaveDialog) {
-        AlertDialog(
-            onDismissRequest = { showSaveDialog = false },
-            title = { Text(stringResource(R.string.save_workout_title)) },
-            text = { Text(stringResource(R.string.save_workout_message, uiState.completedSetCount)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showSaveDialog = false
-                    if (hasAnalysesInFlight) {
-                        // Saving now would leave the analyzing set behind: ask the same question.
-                        showAnalyzingDialog = true
-                    } else {
-                        viewModel.saveWorkout()
-                        onNavigateBack()
+    if (leaveRequested) {
+        when (leaveDialog) {
+            LeaveDialog.STOP_RECORDING -> AlertDialog(
+                onDismissRequest = { leaveRequested = false },
+                title = { Text(stringResource(R.string.recording_leave_title)) },
+                text = { Text(stringResource(R.string.recording_leave_message)) },
+                confirmButton = {
+                    TextButton(onClick = { leaveRequested = false }) {
+                        Text(stringResource(R.string.recording_leave_keep))
                     }
-                }) {
-                    Text(stringResource(R.string.save_workout_save))
+                },
+                dismissButton = {
+                    TextButton(onClick = onDiscardInFlight) {
+                        Text(stringResource(R.string.recording_leave_discard))
+                    }
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    showSaveDialog = false
-                    onNavigateBack()
-                }) {
-                    Text(stringResource(R.string.save_workout_discard))
+            )
+            LeaveDialog.WAIT_FOR_ANALYSIS -> AlertDialog(
+                onDismissRequest = { leaveRequested = false },
+                title = { Text(stringResource(R.string.analyzing_leave_title)) },
+                text = {
+                    Text(
+                        pluralStringResource(
+                            R.plurals.analyzing_leave_message,
+                            uiState.analysesInFlight,
+                            uiState.analysesInFlight
+                        )
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = { leaveRequested = false }) {
+                        Text(stringResource(R.string.analyzing_leave_wait))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = onDiscardInFlight) {
+                        Text(stringResource(R.string.analyzing_leave_discard))
+                    }
                 }
-            }
-        )
+            )
+            LeaveDialog.SAVE -> AlertDialog(
+                onDismissRequest = { leaveRequested = false },
+                title = { Text(stringResource(R.string.save_workout_title)) },
+                text = { Text(stringResource(R.string.save_workout_message, uiState.completedSetCount)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        viewModel.saveWorkout()
+                        // An analysis that started in the instant before the tap makes
+                        // saveWorkout() a no-op: stay, the dialog turns into the wait question.
+                        if (viewModel.uiState.value.analysesInFlight == 0) {
+                            leaveRequested = false
+                            onNavigateBack()
+                        }
+                    }) {
+                        Text(stringResource(R.string.save_workout_save))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = {
+                        leaveRequested = false
+                        onNavigateBack()
+                    }) {
+                        Text(stringResource(R.string.save_workout_discard))
+                    }
+                }
+            )
+            LeaveDialog.NONE -> Unit
+        }
     }
 
     // Handle errors via Snackbar

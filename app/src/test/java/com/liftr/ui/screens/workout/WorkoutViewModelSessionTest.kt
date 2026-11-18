@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.SavedStateHandle
+import com.liftr.R
 import com.liftr.data.export.VideoShareManager
 import com.liftr.domain.logging.Logger
 import com.liftr.domain.model.BarTrackSource
@@ -15,6 +16,7 @@ import com.liftr.domain.model.Workout
 import com.liftr.domain.repository.CalibrationRepository
 import com.liftr.domain.repository.CustomExerciseRepository
 import com.liftr.domain.repository.SettingsRepository
+import com.liftr.domain.repository.VideoStorageRepository
 import com.liftr.domain.usecase.AnalyzeRepUseCase
 import com.liftr.domain.usecase.CheckPersonalRecordsUseCase
 import com.liftr.domain.usecase.LogManualSetUseCase
@@ -38,6 +40,7 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
+import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -58,6 +61,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.ByteArrayInputStream
 
 /**
  * Characterization of [WorkoutViewModel]'s session paths: saving the workout and
@@ -80,6 +84,8 @@ class WorkoutViewModelSessionTest {
     private lateinit var saveWorkoutUseCase: SaveWorkoutUseCase
     private lateinit var videoRecordingManager: VideoRecordingManager
     private lateinit var postExerciseRecorder: PostExerciseRecorder
+    private lateinit var videoStorageRepository: VideoStorageRepository
+    private lateinit var context: Context
     private lateinit var viewModel: WorkoutViewModel
 
     /** Every workout handed to the (mocked) persistence, in call order. */
@@ -105,8 +111,11 @@ class WorkoutViewModelSessionTest {
         }
         videoRecordingManager = mockk(relaxed = true)
         postExerciseRecorder = mockk()
-        every { postExerciseRecorder.isReady() } returns true
-        every { postExerciseRecorder.start(any(), any()) } returns true
+        videoStorageRepository = mockk(relaxed = true)
+        context = mockk(relaxed = true)
+        val capture = mockk<PostExerciseRecorder.Capture>()
+        every { capture.start(any(), any()) } returns true
+        every { postExerciseRecorder.acquire() } returns capture
 
         val settingsRepository = mockk<SettingsRepository>()
         every { settingsRepository.getBooleanSetting(any(), any()) } answers { flowOf(secondArg<Boolean>()) }
@@ -134,11 +143,11 @@ class WorkoutViewModelSessionTest {
             feedbackEmitter = FakeFeedbackEmitter(),
             videoRecordingManager = videoRecordingManager,
             postExerciseRecorder = postExerciseRecorder,
-            videoStorageRepository = mockk(relaxed = true),
+            videoStorageRepository = videoStorageRepository,
             videoShareManager = mockk<VideoShareManager>(relaxed = true),
             cameraManager = mockk<CameraManager>(relaxed = true),
             poseDetector = poseDetector,
-            context = mockk<Context>(relaxed = true),
+            context = context,
             logger = mockk<Logger>(relaxed = true),
             savedStateHandle = SavedStateHandle()
         )
@@ -268,11 +277,13 @@ class WorkoutViewModelSessionTest {
         // The next save persists both, the original first.
         coEvery { saveWorkoutUseCase(any()) } coAnswers {
             savedWorkouts += firstArg<SaveWorkoutUseCase.Params>().workout
+            yield()
             Result.success(2L)
         }
         viewModel.saveWorkout()
         idle()
         assertEquals(listOf(100f, 140f), savedWorkouts.single().sets.map { it.weight.value })
+        assertTrue(state.workoutSaved)
     }
 
     @Test
@@ -458,5 +469,134 @@ class WorkoutViewModelSessionTest {
 
         assertEquals(listOf(100f, 140f), savedWorkouts.single().sets.map { it.weight.value })
         assertTrue(state.workoutSaved)
+    }
+
+    @Test
+    fun `abandoning a recording keeps the completed sets and lets them be saved`() {
+        finishAnalysis(summary(weight = 100f))
+        viewModel.startRecording()
+        settle()
+        assertTrue(state.isVideoRecording)
+
+        viewModel.abandonInFlightWork()
+        settle()
+
+        assertFalse("the recording is gone", state.isVideoRecording)
+        verify { videoRecordingManager.abandonRecording() }
+        assertEquals("the finished set is untouched", 1, state.completedSetCount)
+        assertEquals(LeaveDialog.SAVE, state.leaveDialog)
+        viewModel.saveWorkout()
+        idle()
+        assertEquals(listOf(100f), savedWorkouts.single().sets.map { it.weight.value })
+    }
+
+    @Test
+    fun `abandoning analyses in flight keeps the completed sets and lets them be saved`() {
+        finishAnalysis(summary(weight = 100f))
+        recordAndStop()
+        assertEquals(1, state.analysesInFlight)
+
+        viewModel.abandonInFlightWork()
+        idle()
+
+        assertEquals(0, state.analysesInFlight)
+        assertEquals("the finished set is untouched", 1, state.completedSetCount)
+        viewModel.saveWorkout()
+        idle()
+        assertEquals("save is not blocked by the abandoned analysis", listOf(100f), savedWorkouts.single().sets.map { it.weight.value })
+    }
+
+    @Test
+    fun `the late result of an abandoned analysis is dropped and the next one still counts`() {
+        finishAnalysis(summary(weight = 100f))
+        viewModel.dismissSummary()
+        recordAndStop()
+        viewModel.abandonInFlightWork()
+        idle()
+
+        finishAnalysis(summary(weight = 140f))
+
+        assertEquals("the late set is not added", 1, state.completedSetCount)
+        assertNull("no summary for a set the athlete discarded", state.lastSetSummary)
+        assertTrue(state.pendingResults.isEmpty())
+        assertEquals("the count never goes below zero", 0, state.analysesInFlight)
+
+        // A late failure is dropped the same way, and a later set is not swallowed by it.
+        recordAndStop()
+        viewModel.abandonInFlightWork()
+        assertTrue(analysisResults.tryEmit(AnalysisState.Error("Analysis failed")))
+        idle()
+        assertNull(state.analysisError)
+        recordAndStop()
+        assertEquals(1, state.analysesInFlight)
+        finishAnalysis(summary(weight = 160f))
+        assertEquals(0, state.analysesInFlight)
+        assertEquals(2, state.completedSetCount)
+    }
+
+    @Test
+    fun `an analysis whose service cannot start brings the in-flight count back to zero`() {
+        every { context.startService(any()) } throws IllegalStateException("background start")
+        every { context.getString(R.string.analysis_start_failed) } returns "start failed"
+
+        recordAndStop()
+
+        assertEquals(0, state.analysesInFlight)
+        assertFalse(viewModel.hasUnsavedSets())
+        assertEquals("start failed", state.analysisError)
+    }
+
+    @Test
+    fun `an import that cannot be read leaves the in-flight count at zero`() {
+        every { videoStorageRepository.getRecordingFile(any(), any()) } returns temp.newFile("import_bad.mp4")
+        every { context.contentResolver.openInputStream(any()) } returns null
+
+        viewModel.importVideo(mockk(relaxed = true))
+        awaitIo { state.analysisError != null }
+
+        assertEquals(0, state.analysesInFlight)
+        assertEquals("Could not import the video.", state.analysisError)
+    }
+
+    @Test
+    fun `an imported video counts until its analysis comes back`() {
+        every { videoStorageRepository.getRecordingFile(any(), any()) } returns temp.newFile("import_ok.mp4")
+        every { context.contentResolver.openInputStream(any()) } returns ByteArrayInputStream(ByteArray(8))
+
+        viewModel.importVideo(mockk(relaxed = true))
+        awaitIo { state.analysisProgress != null }
+
+        assertEquals(1, state.analysesInFlight)
+        finishAnalysis(summary(weight = 100f))
+        assertEquals(0, state.analysesInFlight)
+    }
+
+    @Test
+    fun `a plate re-analysis counts until its analysis comes back`() {
+        val raw = temp.newFile("back_squat_plate.mp4").also { it.writeBytes(ByteArray(8)) }
+        finishAnalysis(
+            summary(weight = 100f, barTrackSource = BarTrackSource.LANDMARKS),
+            sourceVideoPath = raw.absolutePath
+        )
+        assertEquals(0, state.analysesInFlight)
+
+        viewModel.reanalyzeWithPlateTap(0.5f to 0.5f)
+        assertEquals(1, state.analysesInFlight)
+
+        finishAnalysis(
+            summary(weight = 100f, barTrackSource = BarTrackSource.PLATE),
+            sourceVideoPath = raw.absolutePath
+        )
+        assertEquals(0, state.analysesInFlight)
+    }
+
+    /** The import copies on Dispatchers.IO: wait for the real thread, then let the ViewModel resume. */
+    private fun awaitIo(done: () -> Boolean) {
+        repeat(500) {
+            settle()
+            if (done()) return
+            Thread.sleep(10)
+        }
+        settle()
     }
 }

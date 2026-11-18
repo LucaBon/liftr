@@ -14,4 +14,6 @@
     <string name="recording_leave_message">The set being recorded will not be saved.</string>
     <string name="recording_leave_keep">Keep recording</string>
     <string name="recording_leave_discard">Discard</string>
+
+    <string name="analysis_start_failed">Could not start the analysis.</string>
 </resources>

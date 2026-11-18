@@ -333,7 +333,7 @@ class WorkoutViewModel @Inject constructor(
                     is VideoAnalysisService.AnalysisState.Complete -> onAnalysisComplete(result)
                     is VideoAnalysisService.AnalysisState.Error -> {
                         logger.e(TAG, "Analysis error: ${result.message}")
-                        analysisSettled()
+                        if (analysisSettled()) return@collect
                         // An analysis that failed to start never ran, so no
                         // Idle follows to drop its banner: drop it here unless
                         // another analysis is still running.
@@ -368,7 +368,10 @@ class WorkoutViewModel @Inject constructor(
     }
 
     private fun onAnalysisComplete(state: VideoAnalysisService.AnalysisState.Complete) {
-        analysisSettled()
+        if (analysisSettled()) {
+            logger.i(TAG, "Result of an abandoned analysis dropped")
+            return
+        }
         val playbackFile = java.io.File(state.recordedVideoPath)
             .takeIf { it.exists() && it.length() > 0 }
         val tapped = state.sourceVideoPath?.let { pendingReanalyses.remove(it) }
@@ -1110,8 +1113,9 @@ class WorkoutViewModel @Inject constructor(
      */
     private fun startPostExerciseRecording() {
         setGeneration++
-        if (postExerciseRecorder.isReady()) {
-            beginPostExerciseRecording()
+        val capture = postExerciseRecorder.acquire()
+        if (capture != null) {
+            beginPostExerciseRecording(capture)
             return
         }
 
@@ -1132,9 +1136,10 @@ class WorkoutViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            if (awaitVideoCapture(REBIND_TIMEOUT_MS)) {
+            val healed = awaitVideoCapture(REBIND_TIMEOUT_MS)
+            if (healed != null) {
                 logger.i(TAG, "Camera rebind succeeded; starting recording")
-                beginPostExerciseRecording()
+                beginPostExerciseRecording(healed)
             } else {
                 logger.e(TAG, "Camera rebind timed out; still no VideoCapture")
                 _uiState.update {
@@ -1148,17 +1153,17 @@ class WorkoutViewModel @Inject constructor(
      * Poll for a bound video capture for up to [timeoutMs], since rebinding the
      * camera into recording mode is asynchronous (CameraX provider future).
      */
-    private suspend fun awaitVideoCapture(timeoutMs: Long): Boolean {
+    private suspend fun awaitVideoCapture(timeoutMs: Long): PostExerciseRecorder.Capture? {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
-            if (postExerciseRecorder.isReady()) return true
+            postExerciseRecorder.acquire()?.let { return it }
             delay(REBIND_POLL_MS)
         }
-        return postExerciseRecorder.isReady()
+        return postExerciseRecorder.acquire()
     }
 
     /** Start the actual recording once a video capture is confirmed bound. */
-    private fun beginPostExerciseRecording() {
+    private fun beginPostExerciseRecording(capture: PostExerciseRecorder.Capture) {
         if (completedSets.isEmpty() && workoutStartTime == 0L) {
             workoutStartTime = System.currentTimeMillis()
         }
@@ -1168,7 +1173,7 @@ class WorkoutViewModel @Inject constructor(
         previousRepCount = 0
         previousPhase = MovementPhase.IDLE
 
-        val started = postExerciseRecorder.start(
+        val started = capture.start(
             exerciseType = _uiState.value.selectedExercise
         ) { event ->
             // A recording that dies on its own (storage full, camera taken)
@@ -1476,14 +1481,24 @@ class WorkoutViewModel @Inject constructor(
             knownCaptureFps = captureFps,
             plateSeed = plateSeed
         )
-        runCatching { ContextCompat.startForegroundService(context, intent) }.onFailure { e ->
-            // Nothing will ever report back for this one: do not wait for it.
-            logger.e(TAG, "Could not start the analysis service", e)
-            analysisSettled()
-            _uiState.update { it.copy(analysisError = "Could not start the analysis.") }
+        try {
+            ContextCompat.startForegroundService(context, intent)
+        } catch (e: IllegalStateException) {
+            analysisNotStarted(videoFile, e)
+            return
+        } catch (e: SecurityException) {
+            analysisNotStarted(videoFile, e)
             return
         }
         logger.i(TAG, "Post-exercise analysis service started for ${videoFile.name} (${videoFile.length()} bytes)")
+    }
+
+    /** The service refused to start: nothing will report back for this one, so do not wait for it. */
+    private fun analysisNotStarted(videoFile: File, cause: Exception) {
+        // The recording stays on disk: it is the athlete's only copy of the set.
+        logger.e(TAG, "Could not start the analysis service; recording kept at ${videoFile.absolutePath}", cause)
+        analysisSettled()
+        _uiState.update { it.copy(analysisError = context.getString(R.string.analysis_start_failed)) }
     }
 
     /**
@@ -1756,9 +1771,47 @@ class WorkoutViewModel @Inject constructor(
     /** True while sets are saved in the session or still being recorded-out or analyzed. */
     fun hasUnsavedSets(): Boolean = completedSets.isNotEmpty() || _uiState.value.analysesInFlight > 0
 
-    /** One analysis handed over by this screen has ended, with a result or a failure. */
-    private fun analysisSettled() {
+    /**
+     * The athlete chose to discard what is still in flight, never the finished sets.
+     * What the leave dialog was asking about goes: a running recording, else the sets
+     * still being analyzed. [completedSets] stays as it is and can be saved.
+     *
+     * A result that comes back later for an abandoned analysis is dropped (see
+     * [analysisSettled]): the athlete discarded that set, and applying it after they
+     * have since chosen to save or leave would put a set in the session they never saw.
+     */
+    fun abandonInFlightWork() {
+        val state = _uiState.value
+        if (state.isRecording || state.isVideoRecording) {
+            logger.i(TAG, "Recording abandoned by the athlete")
+            setGeneration++
+            stopRecordingTimer()
+            _currentBarPathPoints.value = emptyList()
+            videoRecordingManager.abandonRecording()
+            _uiState.update { it.copy(isRecording = false, isVideoRecording = false) }
+        } else if (state.analysesInFlight > 0) {
+            logger.i(TAG, "Abandoning ${state.analysesInFlight} analysis(es) in flight")
+            abandonedAnalyses += state.analysesInFlight
+            _uiState.update { it.copy(analysesInFlight = 0) }
+        }
+    }
+
+    /** Analyses abandoned by the athlete whose result or failure has not come back yet. */
+    private var abandonedAnalyses = 0
+
+    /**
+     * One analysis handed over by this screen has ended, with a result or a failure.
+     *
+     * @return true when it was an abandoned one: its outcome is to be ignored. They end
+     * before any newer one (the service queue is first in, first out).
+     */
+    private fun analysisSettled(): Boolean {
+        if (abandonedAnalyses > 0) {
+            abandonedAnalyses--
+            return true
+        }
         _uiState.update { it.copy(analysesInFlight = (it.analysesInFlight - 1).coerceAtLeast(0)) }
+        return false
     }
 
     /**
