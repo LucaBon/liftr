@@ -6,18 +6,18 @@ import org.junit.Test
 
 /**
  * Documented edge behaviour of the value-object operators: `minus` on a
- * non-negative quantity saturates at zero, `div` never yields a non-finite value.
+ * non-negative quantity throws when reversed, `div` never yields a non-finite value.
  */
 class ValueObjectArithmeticTest {
 
     @Test
     fun `subtracting a larger weight behaves as documented`() {
-        assertEquals(0f, (Kilograms(20f) - Kilograms(50f)).value, 0f)
-        assertEquals(0f, (Meters(1f) - Meters(2f)).value, 0f)
-        assertEquals(0f, (Watts(10f) - Watts(30f)).value, 0f)
-        assertEquals(0f, (Joules(10f) - Joules(30f)).value, 0f)
-        assertEquals(0, (RepCount(2) - RepCount(5)).value)
-        assertEquals(0f, (Percentage(10f) - Percentage(30f)).value, 0f)
+        assertThrows(IllegalArgumentException::class.java) { Kilograms(20f) - Kilograms(50f) }
+        assertThrows(IllegalArgumentException::class.java) { Meters(1f) - Meters(2f) }
+        assertThrows(IllegalArgumentException::class.java) { Watts(10f) - Watts(30f) }
+        assertThrows(IllegalArgumentException::class.java) { Joules(10f) - Joules(30f) }
+        assertThrows(IllegalArgumentException::class.java) { RepCount(2) - RepCount(5) }
+        assertThrows(IllegalArgumentException::class.java) { Percentage(10f) - Percentage(30f) }
     }
 
     @Test

@@ -19,6 +19,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.IOException
 import java.io.OutputStream
 
@@ -28,6 +29,7 @@ import java.io.OutputStream
  * an invisible, orphaned entry.
  */
 @RunWith(RobolectricTestRunner::class)
+@Config(application = android.app.Application::class)
 class VideoShareManagerTest {
 
     @get:Rule
@@ -40,6 +42,7 @@ class VideoShareManagerTest {
         var writeFails = false
         var nullStream = false
         var updateFails = false
+        var updateRows = 1
         var deleteFails = false
         var inserted = 0
         val deleted = mutableListOf<Uri>()
@@ -59,7 +62,7 @@ class VideoShareManagerTest {
             every { update(any(), any(), any(), any()) } answers {
                 if (updateFails) error("update failed")
                 updates += ContentValues(secondArg<ContentValues>())
-                1
+                updateRows
             }
             every { delete(any(), any(), any()) } answers {
                 deleted += firstArg<Uri>()
@@ -106,6 +109,16 @@ class VideoShareManagerTest {
     fun `failure clearing the pending flag deletes the pending row`() {
         val resolver = FakeResolver(rowUri)
         resolver.updateFails = true
+
+        assertFalse(manager(resolver.resolver).saveToGallery(video()))
+
+        assertEquals(listOf(rowUri), resolver.deleted)
+    }
+
+    @Test
+    fun `a pending flag that is not cleared deletes the row and reports failure`() {
+        val resolver = FakeResolver(rowUri)
+        resolver.updateRows = 0
 
         assertFalse(manager(resolver.resolver).saveToGallery(video()))
 
