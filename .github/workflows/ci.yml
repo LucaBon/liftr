@@ -1,0 +1,51 @@
+# This workflow runs the pull request's own code with a read-only token and no
+# secrets. Do not switch it to pull_request_target, and do not add secrets or
+# signing variables to it.
+name: CI
+
+on:
+  push:
+    branches: ["develop"]
+  pull_request:
+
+permissions:
+  contents: read
+
+# Cancel superseded pull request runs only: every push to develop keeps its own result.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: Merge gate (scripts/check.sh)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          java-version: "17"
+          distribution: "temurin"
+
+      # The Gradle cache is only written from the default branch unless told
+      # otherwise; develop is the integration branch, so it writes the cache and
+      # pull requests only read it.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
+
+      # The same gate as local: hygiene checks, scripts/checks.d/*.sh, domain and
+      # app unit tests, lint, detekt, coverage gate, assembleDebug and
+      # assembleRelease. No secrets: with no keystore.properties and no
+      # LIFTR_KEYSTORE_* variables the release build falls back to unsigned.
+      # Nothing is uploaded: no APK leaves the runner.
+      - name: Run scripts/check.sh
+        run: ./scripts/check.sh
