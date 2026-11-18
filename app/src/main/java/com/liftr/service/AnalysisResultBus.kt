@@ -26,7 +26,8 @@ object AnalysisResultBus {
     @Volatile
     internal var fileDeleter: (File) -> Unit = { it.delete() }
 
-    private val finished = MutableStateFlow<List<Finished>>(emptyList())
+    @Volatile
+    private var finished = MutableStateFlow<List<Finished>>(emptyList())
     private val releasedOwners = ConcurrentHashMap.newKeySet<String>()
 
     /**
@@ -77,7 +78,8 @@ object AnalysisResultBus {
     /** Back to the initial state and the real deleter, for tests. */
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
     internal fun reset() {
-        finished.value = emptyList()
+        // A fresh flow, so collectors another test left subscribed are detached, not resumed.
+        finished = MutableStateFlow(emptyList())
         releasedOwners.clear()
         fileDeleter = { it.delete() }
     }
