@@ -282,14 +282,6 @@ object ExerciseThresholds {
     }
 
     /**
-     * Camera and pose detection thresholds.
-     */
-    object Camera {
-        /** Target frame processing rate in FPS */
-        const val TARGET_FPS = 15
-    }
-
-    /**
      * Squat depth validation thresholds.
      */
     object DepthValidation {
