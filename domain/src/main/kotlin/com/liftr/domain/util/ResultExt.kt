@@ -36,6 +36,9 @@ fun <T> Result<T>.mapError(
  * If the Result is successful, applies the transformation.
  * If the Result is a failure, returns the failure unchanged.
  *
+ * Anything [transform] throws becomes a failure, except [CancellationException],
+ * which is rethrown (same reasoning as [mapError]).
+ *
  * @param transform Function to transform the success value into a new Result
  * @return Result of the transformation or original failure
  */
@@ -43,7 +46,13 @@ inline fun <T, R> Result<T>.flatMap(
     transform: (T) -> Result<R>
 ): Result<R> {
     return when {
-        isSuccess -> transform(getOrThrow())
+        isSuccess -> try {
+            transform(getOrThrow())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Result.failure(e)
+        }
         else -> Result.failure(exceptionOrNull()!!)
     }
 }
