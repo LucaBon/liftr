@@ -1,6 +1,7 @@
 package com.liftr.domain.exercise.strategy
 
 import com.liftr.domain.exercise.ExercisePhaseState
+import com.liftr.domain.exercise.PhaseTransitionResult
 import com.liftr.domain.model.Severity
 import com.liftr.domain.logging.Logger
 import com.liftr.domain.model.AnthropometricData
@@ -22,6 +23,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Ignore
 import org.junit.Test
 
 /**
@@ -165,6 +167,53 @@ class CleanStrategyIntegrationTest {
         result = strategy.detectPhase(createMockPoseResult(1600L), calibrationData, state)
         assertEquals(MovementPhase.TOP, result.newState.currentPhase)
         assertTrue(result.repCompleted)
+    }
+
+    private fun step(timestamp: Long, wristsY: Float, hipsY: Float, state: ExercisePhaseState): PhaseTransitionResult {
+        every { positionCalculator.getBodyPartPositions(any()) } returns BodyPartPositions(
+            headY = 50f, shouldersY = 100f, hipsY = hipsY, kneesY = 250f, wristsY = wristsY, anklesY = 290f
+        )
+        return strategy.detectPhase(createMockPoseResult(timestamp), calibrationData, state)
+    }
+
+    /** Floor, first pull, second pull, then the bar reverses at the catch: CONCENTRIC. Hips start at 2.00 m. */
+    private fun intoCatch(t0: Long): ExercisePhaseState {
+        every { positionCalculator.pixelsToMeters(any(), any(), any()) } answers { firstArg<Float>() / 100f }
+        var state = step(t0, wristsY = 300f, hipsY = 200f, state = ExercisePhaseState.initial()).newState
+        state = step(t0 + 100, wristsY = 290f, hipsY = 200f, state = state).newState
+        assertEquals(MovementPhase.ECCENTRIC, state.currentPhase)
+        state = step(t0 + 200, wristsY = 250f, hipsY = 150f, state = state).newState
+        assertEquals(MovementPhase.BOTTOM, state.currentPhase)
+        state = step(t0 + 300, wristsY = 150f, hipsY = 140f, state = state).newState
+        assertEquals(MovementPhase.BOTTOM, state.currentPhase)
+        state = step(t0 + 400, wristsY = 170f, hipsY = 150f, state = state).newState
+        assertEquals(MovementPhase.CONCENTRIC, state.currentPhase)
+        return state
+    }
+
+    @Test
+    @Ignore("BUG: CleanStrategy has no CONCENTRIC -> IDLE path, a dropped clean stays in the catch and counts a rep once the hips return")
+    fun `dropped clean returns to IDLE and the next rep counts`() {
+        // The catch starts, then the lifter loses the bar: it falls to the floor while the
+        // hips stay up, so there is no recovery to count.
+        var state = intoCatch(1000L)
+        state = step(1600L, wristsY = 250f, hipsY = 150f, state = state).newState
+        val dropped = step(1700L, wristsY = 300f, hipsY = 150f, state = state)
+        assertFalse(dropped.repCompleted)
+
+        // Bar on the floor and the lifter walks back to it: ready for the next lift.
+        val rest = step(2500L, wristsY = 300f, hipsY = 200f, state = dropped.newState)
+        assertEquals(MovementPhase.IDLE, rest.newState.currentPhase)
+
+        // A second, clean attempt counts.
+        var next = step(3000L, wristsY = 300f, hipsY = 200f, state = rest.newState).newState
+        next = step(3100L, wristsY = 290f, hipsY = 200f, state = next).newState
+        next = step(3200L, wristsY = 250f, hipsY = 150f, state = next).newState
+        next = step(3300L, wristsY = 150f, hipsY = 140f, state = next).newState
+        next = step(3400L, wristsY = 170f, hipsY = 150f, state = next).newState
+        assertEquals(MovementPhase.CONCENTRIC, next.currentPhase)
+        val lockout = step(3800L, wristsY = 170f, hipsY = 200f, state = next)
+        assertTrue(lockout.repCompleted)
     }
 
     @Test

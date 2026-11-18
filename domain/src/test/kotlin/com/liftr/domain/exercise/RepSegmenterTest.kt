@@ -251,6 +251,27 @@ class RepSegmenterTest {
     }
 
     @Test
+    fun `rep spanning a tracking gap is rejected as CROSSED_GAP`() {
+        val track = Track(1.5f).hold(1f)
+        squat(track)
+        // Lost for half a second around the bottom: the descent and the return are both measured
+        // and deep, so the rep is a candidate (not a shallow dip) until it is found to cross the gap.
+        val gapped = track.heights.mapIndexed { i, h -> if (seconds(i) in 2.0f..2.5f) null else h }
+        val result = RepSegmenter.segmentDetailed(samples(gapped), minDescent)
+
+        assertEquals(0, result.reps.size)
+        assertEquals(1, result.rejections.size)
+        val rejection = result.rejections[0]
+        assertEquals(RepSegmenter.RejectionReason.CROSSED_GAP, rejection.reason)
+        assertEquals(0.5f, rejection.gapUs / 1e6f, 0.1f)
+        // The travel is the bridged line over the gap, a lower bound of the real 0.6 m.
+        assertEquals(0.5f, rejection.depth, 0.05f)
+        // The span runs from where the bar left the top to where it stopped rising.
+        assertEquals(1f, rejection.startUs / 1e6f, 0.1f)
+        assertTrue(rejection.endUs / 1e6f > 3.2f)
+    }
+
+    @Test
     fun `a descent that never comes back is reported as never returning`() {
         val track = Track(1.5f).hold(1f).moveTo(0.9f, 1.2f).hold(1f)
         val result = RepSegmenter.segmentDetailed(samples(track.heights), minDescent)

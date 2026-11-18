@@ -102,9 +102,12 @@ class AnalyzeVideoJumpQualityTest {
         }
     }
 
-    private fun analyze(flights: List<Flight>, type: ExerciseType = ExerciseType.VERTICAL_JUMP): SetSummary =
+    private fun analyze(
+        flights: List<Flight>,
+        type: ExerciseType = ExerciseType.VERTICAL_JUMP,
+        strategy: ExerciseStrategy = jumpStrategy(flights)
+    ): SetSummary =
         runBlocking {
-            val strategy = jumpStrategy(flights)
             val factory = mockk<ExerciseStrategyFactory> { every { getStrategy(any()) } returns strategy }
             val useCase = AnalyzeVideoUseCase(
                 mockk(relaxed = true), factory, AnalyzeRepUseCase(factory, logger), mockk(relaxed = true), logger
@@ -142,6 +145,25 @@ class AnalyzeVideoJumpQualityTest {
         val longest = summary.repJumpHeights[1].value
         assertEquals(summary.repJumpHeights[0].value, summary.bestJumpHeight!!.value, 1e-4f)
         assertTrue(summary.bestJumpHeight!!.value < longest)
+    }
+
+    @Test
+    fun `jump summary carries peak power into repPeakPowers`() {
+        // The real jump strategy detects the flights, so the use case's own cast to it
+        // finds the Sayers formula (a scripted strategy is not a JumpStrategy).
+        val summary = analyze(
+            flights(9.81, 9.81),
+            strategy = JumpStrategy(ExerciseType.VERTICAL_JUMP, logger)
+        )
+
+        assertEquals(2, summary.repJumpHeights.size)
+        assertEquals(2, summary.repPeakPowers.size)
+        summary.repJumpHeights.zip(summary.repPeakPowers).forEach { (height, power) ->
+            // Sayers: 60.7 W per cm of jump + 45.3 W per kg of body mass (75 kg) - 2055 W.
+            val expected = 60.7f * height.value * 100f + 45.3f * 75f - 2055f
+            assertEquals(expected, power!!.value, 0.5f)
+            assertTrue("a ${height.value} m jump should give a few kW, was ${power.value}", power.value in 2500f..4500f)
+        }
     }
 
     @Test

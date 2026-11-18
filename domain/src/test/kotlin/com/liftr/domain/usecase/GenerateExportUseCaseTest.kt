@@ -82,6 +82,20 @@ class GenerateExportUseCaseTest {
     }
 
     @Test
+    fun `rep csv header is pinned`() = runTest {
+        repository.workouts = emptyList()
+
+        val result = useCase(ExportConfig(format = ExportFormat.CSV_REPS))
+
+        // Exported files are read by spreadsheets and scripts: a renamed or reordered column breaks them.
+        assertEquals(
+            "date,exercise,weight_kg,set_number,rep_number,avg_velocity_ms," +
+                "peak_velocity_ms,eccentric_s,concentric_s,rom_m,quality_score",
+            result.content.trim()
+        )
+    }
+
+    @Test
     fun `json export produces valid parseable structure`() = runTest {
         repository.workouts = listOf(
             workout(

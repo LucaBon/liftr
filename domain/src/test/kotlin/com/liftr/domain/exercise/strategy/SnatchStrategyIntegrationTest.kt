@@ -1,6 +1,7 @@
 package com.liftr.domain.exercise.strategy
 
 import com.liftr.domain.exercise.ExercisePhaseState
+import com.liftr.domain.exercise.PhaseTransitionResult
 import com.liftr.domain.model.Severity
 import com.liftr.domain.logging.Logger
 import com.liftr.domain.model.AnthropometricData
@@ -187,6 +188,78 @@ class SnatchStrategyIntegrationTest {
             headY = 50f, shouldersY = 100f, hipsY = hipsY, kneesY = 250f, wristsY = wristsY, anklesY = 290f
         )
         return strategy.detectPhase(createMockPoseResult(timestamp), calibrationData, state).newState
+    }
+
+    private fun step(timestamp: Long, wristsY: Float, hipsY: Float, state: ExercisePhaseState, headY: Float? = 50f): PhaseTransitionResult {
+        every { positionCalculator.getBodyPartPositions(any()) } returns BodyPartPositions(
+            headY = headY, shouldersY = 100f, hipsY = hipsY, kneesY = 250f, wristsY = wristsY, anklesY = 290f
+        )
+        return strategy.detectPhase(createMockPoseResult(timestamp), calibrationData, state)
+    }
+
+    /** From the floor to a counted lockout starting at [t0]; returns the lockout frame's result. */
+    private fun liftToLockout(t0: Long, from: ExercisePhaseState): PhaseTransitionResult {
+        every { positionCalculator.pixelsToMeters(any(), any(), any()) } answers { firstArg<Float>() / 100f }
+        var state = step(t0, wristsY = 300f, hipsY = 200f, state = from).newState
+        state = step(t0 + 100, wristsY = 290f, hipsY = 200f, state = state).newState
+        state = step(t0 + 200, wristsY = 250f, hipsY = 190f, state = state).newState
+        assertEquals(MovementPhase.BOTTOM, state.currentPhase)
+        state = step(t0 + 300, wristsY = 40f, hipsY = 190f, state = state).newState
+        assertEquals(MovementPhase.CONCENTRIC, state.currentPhase)
+        return step(t0 + 700, wristsY = 40f, hipsY = 200f, state = state)
+    }
+
+    @Test
+    fun `two snatches in one set count two reps`() {
+        var reps = 0
+
+        val first = liftToLockout(1000L, ExercisePhaseState.initial())
+        if (first.repCompleted) reps++
+        assertEquals(MovementPhase.TOP, first.newState.currentPhase)
+
+        // Bar lowered from overhead (wrists below the head): back to IDLE, lift state cleared.
+        val lowered = step(2000L, wristsY = 150f, hipsY = 200f, state = first.newState)
+        assertFalse(lowered.repCompleted)
+        assertEquals(MovementPhase.IDLE, lowered.newState.currentPhase)
+        assertEquals(null, lowered.newState.catchTime)
+        // Bar back on the floor, ready for the next pull.
+        val floor = step(2100L, wristsY = 300f, hipsY = 200f, state = lowered.newState)
+        assertEquals(MovementPhase.IDLE, floor.newState.currentPhase)
+
+        val second = liftToLockout(3000L, floor.newState)
+        if (second.repCompleted) reps++
+        assertEquals(MovementPhase.TOP, second.newState.currentPhase)
+
+        assertEquals(2, reps)
+    }
+
+    @Test
+    fun `occluded wrists at lockout hold TOP without a phantom rep`() {
+        val lockout = liftToLockout(1000L, ExercisePhaseState.initial())
+        assertEquals(MovementPhase.TOP, lockout.newState.currentPhase)
+        assertTrue(lockout.repCompleted)
+
+        // Wrists lost for several frames: still holding the lockout, no second rep, no reset.
+        var state = lockout.newState
+        for (k in 1..5) {
+            every { positionCalculator.getBodyPartPositions(any()) } returns BodyPartPositions(
+                headY = 50f, shouldersY = 100f, hipsY = 200f, kneesY = 250f, wristsY = null, anklesY = 290f
+            )
+            val held = strategy.detectPhase(createMockPoseResult(1700L + k * 100L), calibrationData, state)
+            assertEquals(MovementPhase.TOP, held.newState.currentPhase)
+            assertFalse(held.repCompleted)
+            state = held.newState
+        }
+
+        // Head lost instead: the same.
+        val noHead = step(2400L, wristsY = 40f, hipsY = 200f, state = state, headY = null)
+        assertEquals(MovementPhase.TOP, noHead.newState.currentPhase)
+        assertFalse(noHead.repCompleted)
+
+        // Wrists seen again overhead: still holding, still one rep.
+        val back = step(2500L, wristsY = 40f, hipsY = 200f, state = noHead.newState)
+        assertEquals(MovementPhase.TOP, back.newState.currentPhase)
+        assertFalse(back.repCompleted)
     }
 
     @Test
