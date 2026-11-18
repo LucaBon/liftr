@@ -28,6 +28,7 @@ import com.liftr.domain.value.RepCount
 import com.liftr.domain.vision.IPoseDetector
 import com.liftr.data.export.VideoShareManager
 import com.liftr.ui.screens.workout.WorkoutViewModel
+import com.liftr.service.VideoAnalysisService
 import com.liftr.vision.camera.CameraManager
 import com.liftr.vision.camera.VideoRecordingManager
 import com.liftr.domain.model.MovementPhase
@@ -35,8 +36,11 @@ import android.content.Context
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -88,6 +92,9 @@ class WorkoutViewModelFeedbackTest {
     @Before
     fun setup() {
         Dispatchers.setMain(testDispatcher)
+        // The ViewModel collects the process-global result bus; keep it out of it.
+        mockkObject(VideoAnalysisService.Companion)
+        every { VideoAnalysisService.results(any()) } returns emptyFlow()
 
         feedbackEmitter = FakeFeedbackEmitter()
         processFrameUseCase = mockk(relaxed = true)
@@ -134,6 +141,7 @@ class WorkoutViewModelFeedbackTest {
             settingsRepository = settingsRepository,
             feedbackEmitter = feedbackEmitter,
             videoRecordingManager = videoRecordingManager,
+            postExerciseRecorder = mockk(relaxed = true),
             videoStorageRepository = mockk(relaxed = true),
             videoShareManager = videoShareManager,
             cameraManager = cameraManager,
@@ -149,6 +157,7 @@ class WorkoutViewModelFeedbackTest {
 
     @After
     fun tearDown() {
+        unmockkAll()
         Dispatchers.resetMain()
     }
 
@@ -176,6 +185,7 @@ class WorkoutViewModelFeedbackTest {
             settingsRepository = settingsRepository,
             feedbackEmitter = feedbackEmitter,
             videoRecordingManager = videoRecordingManager,
+            postExerciseRecorder = mockk(relaxed = true),
             videoStorageRepository = mockk(relaxed = true),
             videoShareManager = videoShareManager,
             cameraManager = cameraManager,

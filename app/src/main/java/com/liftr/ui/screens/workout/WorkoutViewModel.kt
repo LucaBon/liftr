@@ -13,8 +13,6 @@ import com.liftr.domain.model.JumpMechanics
 import android.content.Context
 import android.net.Uri
 import androidx.camera.core.ImageProxy
-import androidx.camera.video.Recorder
-import androidx.camera.video.VideoCapture
 import androidx.camera.video.VideoRecordEvent
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.SavedStateHandle
@@ -25,6 +23,7 @@ import com.liftr.data.export.VideoShareManager
 import com.liftr.service.VideoAnalysisService
 import com.liftr.vision.adapter.ImageProxyFrameSource
 import com.liftr.vision.camera.CameraManager
+import com.liftr.vision.camera.PostExerciseRecorder
 import com.liftr.vision.camera.VideoRecordingManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.liftr.domain.exercise.BarPathAnalyzer
@@ -106,6 +105,7 @@ class WorkoutViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val feedbackEmitter: IFeedbackEmitter,
     private val videoRecordingManager: VideoRecordingManager,
+    private val postExerciseRecorder: PostExerciseRecorder,
     private val videoStorageRepository: VideoStorageRepository,
     private val videoShareManager: VideoShareManager,
     private val cameraManager: CameraManager,
@@ -1108,9 +1108,8 @@ class WorkoutViewModel @Inject constructor(
      */
     private fun startPostExerciseRecording() {
         setGeneration++
-        val videoCapture = cameraManager.getVideoCapture()
-        if (videoCapture != null) {
-            beginPostExerciseRecording(videoCapture)
+        if (postExerciseRecorder.isReady()) {
+            beginPostExerciseRecording()
             return
         }
 
@@ -1131,10 +1130,9 @@ class WorkoutViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            val healed = awaitVideoCapture(REBIND_TIMEOUT_MS)
-            if (healed != null) {
+            if (awaitVideoCapture(REBIND_TIMEOUT_MS)) {
                 logger.i(TAG, "Camera rebind succeeded; starting recording")
-                beginPostExerciseRecording(healed)
+                beginPostExerciseRecording()
             } else {
                 logger.e(TAG, "Camera rebind timed out; still no VideoCapture")
                 _uiState.update {
@@ -1145,20 +1143,20 @@ class WorkoutViewModel @Inject constructor(
     }
 
     /**
-     * Poll for a bound [VideoCapture] for up to [timeoutMs], since rebinding the
+     * Poll for a bound video capture for up to [timeoutMs], since rebinding the
      * camera into recording mode is asynchronous (CameraX provider future).
      */
-    private suspend fun awaitVideoCapture(timeoutMs: Long): VideoCapture<Recorder>? {
+    private suspend fun awaitVideoCapture(timeoutMs: Long): Boolean {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
-            cameraManager.getVideoCapture()?.let { return it }
+            if (postExerciseRecorder.isReady()) return true
             delay(REBIND_POLL_MS)
         }
-        return cameraManager.getVideoCapture()
+        return postExerciseRecorder.isReady()
     }
 
-    /** Start the actual recording once a [VideoCapture] is confirmed bound. */
-    private fun beginPostExerciseRecording(videoCapture: VideoCapture<Recorder>) {
+    /** Start the actual recording once a video capture is confirmed bound. */
+    private fun beginPostExerciseRecording() {
         if (completedSets.isEmpty() && workoutStartTime == 0L) {
             workoutStartTime = System.currentTimeMillis()
         }
@@ -1168,8 +1166,7 @@ class WorkoutViewModel @Inject constructor(
         previousRepCount = 0
         previousPhase = MovementPhase.IDLE
 
-        val started = videoRecordingManager.startRecording(
-            videoCapture = videoCapture,
+        val started = postExerciseRecorder.start(
             exerciseType = _uiState.value.selectedExercise
         ) { event ->
             // A recording that dies on its own (storage full, camera taken)

@@ -28,6 +28,7 @@ import com.liftr.feedback.FakeFeedbackEmitter
 import com.liftr.service.VideoAnalysisService
 import com.liftr.service.VideoAnalysisService.AnalysisState
 import com.liftr.vision.camera.CameraManager
+import com.liftr.vision.camera.PostExerciseRecorder
 import com.liftr.vision.camera.VideoRecordingManager
 import io.mockk.Runs
 import io.mockk.coEvery
@@ -78,6 +79,7 @@ class WorkoutViewModelSessionTest {
 
     private lateinit var saveWorkoutUseCase: SaveWorkoutUseCase
     private lateinit var videoRecordingManager: VideoRecordingManager
+    private lateinit var postExerciseRecorder: PostExerciseRecorder
     private lateinit var viewModel: WorkoutViewModel
 
     /** Every workout handed to the (mocked) persistence, in call order. */
@@ -100,6 +102,9 @@ class WorkoutViewModelSessionTest {
             Result.success(1L)
         }
         videoRecordingManager = mockk(relaxed = true)
+        postExerciseRecorder = mockk()
+        every { postExerciseRecorder.isReady() } returns true
+        every { postExerciseRecorder.start(any(), any()) } returns true
 
         val settingsRepository = mockk<SettingsRepository>()
         every { settingsRepository.getBooleanSetting(any(), any()) } answers { flowOf(secondArg<Boolean>()) }
@@ -126,6 +131,7 @@ class WorkoutViewModelSessionTest {
             settingsRepository = settingsRepository,
             feedbackEmitter = FakeFeedbackEmitter(),
             videoRecordingManager = videoRecordingManager,
+            postExerciseRecorder = postExerciseRecorder,
             videoStorageRepository = mockk(relaxed = true),
             videoShareManager = mockk<VideoShareManager>(relaxed = true),
             cameraManager = mockk<CameraManager>(relaxed = true),
@@ -146,6 +152,9 @@ class WorkoutViewModelSessionTest {
     private val state get() = viewModel.uiState.value
 
     private fun idle() = testDispatcher.scheduler.advanceUntilIdle()
+
+    /** Runs what is due now; unlike [idle] it ends while the recording timer is ticking. */
+    private fun settle() = testDispatcher.scheduler.runCurrent()
 
     private fun score() = RepQualityScore(
         totalScore = 80, depthScore = 24, barPathScore = 16, tempoScore = 16, formScore = 24,
@@ -184,7 +193,7 @@ class WorkoutViewModelSessionTest {
             "the ViewModel is not collecting analysis results",
             analysisResults.tryEmit(AnalysisState.Complete(summary, recordedVideoPath, null, sourceVideoPath))
         )
-        idle()
+        settle()
     }
 
     private fun openSummaryWeight() = state.lastSetSummary?.weight?.value
@@ -276,16 +285,28 @@ class WorkoutViewModelSessionTest {
     }
 
     @Test
-    fun `analysis finishing during the next recording is queued, not shown`() {
-        // Only isRecording is covered here: the default record-then-analyze mode sets
-        // isVideoRecording, which needs a CameraX VideoCapture, and that class's static
-        // initializer fails on the JVM (even mockk(relaxed = true) of it throws
-        // ExceptionInInitializerError). Without a production seam the isVideoRecording
-        // half of the gate is UNCOVERED; the live (real-time) path sets the other half.
+    fun `analysis finishing during the next video recording is queued, not shown`() {
+        viewModel.startRecording()
+        settle()
+        assertTrue("the next set is being recorded", state.isVideoRecording)
+        assertFalse(state.isRecording)
+
+        finishAnalysis(summary(weight = 100f))
+
+        assertNull("no summary over a recording", state.lastSetSummary)
+        assertEquals(listOf(100f), state.pendingResults.map { it.summary.weight.value })
+        assertTrue("the recording is left alone", state.isVideoRecording)
+        assertNull("no notice while the recording runs", state.analysisCompleteMessage)
+        assertNull("no rest scrim over a set in progress", state.restTimerState)
+        assertEquals("the set still counts", 1, state.completedSetCount)
+    }
+
+    @Test
+    fun `analysis finishing during the next live recording is queued, not shown`() {
         analysisMode.value = "real_time"
         idle()
         viewModel.startRecording()
-        idle()
+        settle()
         assertTrue("the next set is being recorded", state.isRecording)
 
         finishAnalysis(summary(weight = 100f))
