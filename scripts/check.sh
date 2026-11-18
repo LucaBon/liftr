@@ -5,6 +5,14 @@
 # Extra checks: drop an executable *.sh into scripts/checks.d/; each runs first.
 # A *.sh there that is not executable fails the run (so a missing exec bit
 # cannot silently disable a check).
+# Post-release checks: every executable scripts/checks.d/post-release/*.sh runs
+# right after :app:assembleRelease (from the repo root, no arguments), so a check
+# can inspect the release APK. Same rule for a non-executable *.sh. Skipped, with
+# a notice, under --fast.
+# The two unit-test steps run with --rerun --no-build-cache: Gradle's build cache
+# must not restore results without running a test. The cache still serves
+# compilation, lint, detekt and packaging. The test counts printed at the end
+# come from the XML reports of that same run.
 set -u
 
 # Resolve through symlinks so the script works when linked from elsewhere.
@@ -85,25 +93,61 @@ step "hygiene: no .omc under src" hygiene_no_omc_in_sources
 step "hygiene: domain has no android imports" hygiene_domain_is_pure
 step "hygiene: current Room schema is tracked" hygiene_room_schema_tracked
 
-for check in scripts/checks.d/*.sh; do
-    [ -e "$check" ] || continue
-    if [ ! -x "$check" ]; then
-        echo
-        echo "FAILED: $check is not executable (chmod +x it)" >&2
-        exit 1
-    fi
-    step "$check" "$check"
-done
+run_checks_in() {
+    local check
+    for check in "$1"/*.sh; do
+        [ -e "$check" ] || continue
+        if [ ! -x "$check" ]; then
+            echo
+            echo "FAILED: $check is not executable (chmod +x it)" >&2
+            exit 1
+        fi
+        step "$check" "$check"
+    done
+}
 
-step "domain tests" ./gradlew :domain:test
-step "app unit tests" ./gradlew :app:testDebugUnitTest
+# Sums tests, skipped and failures+errors from the XML reports of the run above.
+print_test_counts() {
+    python3 - <<'PY'
+import glob, sys
+import xml.etree.ElementTree as ET
+bad = False
+for name, pattern in (
+    ("domain", "domain/build/test-results/test/*.xml"),
+    ("app", "app/build/test-results/testDebugUnitTest/*.xml"),
+):
+    tests = skipped = failed = 0
+    for path in glob.glob(pattern):
+        root = ET.parse(path).getroot()
+        tests += int(root.get("tests"))
+        skipped += int(root.get("skipped"))
+        failed += int(root.get("failures")) + int(root.get("errors"))
+    print(f"{name}: {tests} tests, {skipped} skipped, {failed} failed")
+    if tests == 0 or failed:
+        bad = True
+sys.exit(1 if bad else 0)
+PY
+}
+
+run_checks_in scripts/checks.d
+
+step "domain tests" ./gradlew :domain:test --rerun --no-build-cache
+step "app unit tests" ./gradlew :app:testDebugUnitTest --rerun --no-build-cache
 step "lint" ./gradlew :app:lintDebug
 step "detekt" ./gradlew detekt
 step "coverage gate" ./gradlew jacocoTestCoverageVerification
 step "assembleDebug" ./gradlew :app:assembleDebug
 if [ "$fast" -eq 0 ]; then
     step "assembleRelease" ./gradlew :app:assembleRelease
+    run_checks_in scripts/checks.d/post-release
+else
+    echo
+    echo "==> post-release checks skipped (--fast)"
 fi
+
+echo
+echo "==> test counts (from the XML reports of this run)"
+print_test_counts || { echo "FAILED: test counts" >&2; exit 1; }
 
 echo
 echo "All checks passed."
