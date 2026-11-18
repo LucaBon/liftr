@@ -1,0 +1,763 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues></ManuallySuppressedIssues>
+  <CurrentIssues>
+    <ID>ComplexCondition:VideoAnalysisService.kt$VideoAnalysisService$owner == null || videoPath == null || exerciseTypeName == null || inputs == null</ID>
+    <ID>ComplexCondition:WorkoutScreen.kt$uiState.selectedExercise.canJudgeCameraView() &amp;&amp; postExerciseMode &amp;&amp; !uiState.repCounterEnabled &amp;&amp; !uiState.isVideoRecording</ID>
+    <ID>CyclomaticComplexMethod:AnalyticsRepositoryImpl.kt$AnalyticsRepositoryImpl$override suspend fun getPersonalRecords(exerciseType: ExerciseType?): List&lt;PersonalRecord&gt;</ID>
+    <ID>CyclomaticComplexMethod:AnalyticsScreen.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class) @Composable fun AnalyticsScreen( onNavigateBack: () -&gt; Unit, viewModel: AnalyticsViewModel = hiltViewModel() )</ID>
+    <ID>CyclomaticComplexMethod:AnthropometricDetailsViewModel.kt$AnthropometricDetailsViewModel$fun onSave(onComplete: () -&gt; Unit)</ID>
+    <ID>CyclomaticComplexMethod:CameraManager.kt$CameraManager$@OptIn(androidx.camera.core.ExperimentalSessionConfig::class, androidx.camera.video.ExperimentalHighSpeedVideo::class) fun startCameraForRecording( lifecycleOwner: LifecycleOwner, previewView: PreviewView, videoRecordingManager: VideoRecordingManager, withRepCounter: Boolean = false, onFrameAnalyzed: ((ImageProxy) -&gt; Unit)? = null, useFrontCamera: Boolean = false, preferHighSpeed: Boolean = false )</ID>
+    <ID>CyclomaticComplexMethod:CameraManager.kt$CameraManager$fun startCamera( lifecycleOwner: LifecycleOwner, previewView: PreviewView, onFrameAnalyzed: (ImageProxy) -&gt; Unit, useFrontCamera: Boolean = false, useHighResolution: Boolean = false, // For calibration, use higher resolution preferWideAngle: Boolean = false // Try to use ultra-wide camera if available )</ID>
+    <ID>CyclomaticComplexMethod:FeedbackManager.kt$FeedbackManager$override fun emit(event: FeedbackEvent)</ID>
+    <ID>CyclomaticComplexMethod:FeedbackManagerTest.kt$FeedbackEventTest$@Test fun `all FeedbackEvent subtypes are covered in when expression`()</ID>
+    <ID>CyclomaticComplexMethod:JumpAnalyticsSection.kt$@Composable fun JumpAnalyticsSection( jumps: List&lt;JumpRepRecord&gt;, modifier: Modifier = Modifier, forceVelocityProfile: ForceVelocityProfileResult? = null )</ID>
+    <ID>CyclomaticComplexMethod:TempoProgressBar.kt$@Composable fun TempoProgressBar( tempoState: TempoState, tempoCue: TempoCue?, modifier: Modifier = Modifier )</ID>
+    <ID>CyclomaticComplexMethod:UiError.kt$fun Throwable.toUiError( onRetry: (() -&gt; Unit)? = null, onNavigateToSettings: (() -&gt; Unit)? = null ): UiError</ID>
+    <ID>CyclomaticComplexMethod:VelocityCalculator.kt$VelocityCalculator$private fun calculateFrontSquatVelocity( poseResult: PoseResult, calibrationData: CalibrationData, timestamp: Long ): VelocityData?</ID>
+    <ID>CyclomaticComplexMethod:VideoAnalysisService.kt$VideoAnalysisService$private suspend fun runAnalysis( owner: String, videoFile: File, exerciseType: ExerciseType, weight: Kilograms, targetReps: Int, calibrationData: CalibrationData, tempoPrescription: TempoPrescription?, knownCaptureFps: Int?, plateSeed: Pair&lt;Float, Float&gt;? )</ID>
+    <ID>CyclomaticComplexMethod:WorkoutScreen.kt$@Composable private fun PlateRepMetricsTable(summary: SetSummary)</ID>
+    <ID>CyclomaticComplexMethod:WorkoutScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun SetSummarySheet( summary: SetSummary, onDismiss: () -&gt; Unit, annotatedVideo: AnnotatedVideoInfo? = null, playbackIsAnnotated: Boolean = false, plateReanalysis: PlateReanalysis? = null, loadPlateFrame: suspend (String) -&gt; android.graphics.Bitmap? = { null }, onPlateTapped: (Pair&lt;Float, Float&gt;) -&gt; Unit = {}, onShareVideo: () -&gt; Unit = {}, onSaveVideo: () -&gt; Unit = {}, onDeleteVideo: () -&gt; Unit = {} )</ID>
+    <ID>CyclomaticComplexMethod:WorkoutScreen.kt$@OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class) @Composable fun WorkoutScreen( onNavigateBack: () -&gt; Unit, viewModel: WorkoutViewModel = hiltViewModel() )</ID>
+    <ID>CyclomaticComplexMethod:WorkoutViewModel.kt$WorkoutViewModel$private fun saveAnalyzedSet(summary: SetSummary, reanalysis: PlateReanalysis? = null): Long?</ID>
+    <ID>CyclomaticComplexMethod:WorkoutViewModel.kt$WorkoutViewModel$private suspend fun collectRepQualityData( result: FrameProcessingResult.Success, newPhase: MovementPhase, repJustCounted: Boolean )</ID>
+    <ID>CyclomaticComplexMethod:WorkoutViewModel.kt$WorkoutViewModel$private suspend fun handleFrameProcessingResult(result: FrameProcessingResult)</ID>
+    <ID>CyclomaticComplexMethod:WorkoutViewModel.kt$WorkoutViewModel$private suspend fun scoreCurrentRep(result: FrameProcessingResult.Success, now: Long)</ID>
+    <ID>EmptyFunctionBlock:LensDistortionCorrectorTest.kt$FakeLogger${}</ID>
+    <ID>FunctionNaming:AccuracyInfoDialog.kt$@Composable fun AccuracyInfoDialog( onDismiss: () -&gt; Unit, lensCorrection: LensDistortionCorrector.CorrectionMode = LensDistortionCorrector.CorrectionMode.AUTO, hasIntrinsics: Boolean = false )</ID>
+    <ID>FunctionNaming:AccuracyInfoDialog.kt$@Composable private fun AccuracySection( title: String, description: String, color: androidx.compose.ui.graphics.Color )</ID>
+    <ID>FunctionNaming:AnalysisProgressBanner.kt$@Composable fun AnalysisProgressBanner( progress: AnalysisProgress, onDismiss: () -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:AnalysisProgressBanner.kt$@Composable fun AnalysisResultsReadyChip( count: Int, onClick: () -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:AnalyticsScreen.kt$@Composable private fun EmptyAnalytics(paddingValues: PaddingValues)</ID>
+    <ID>FunctionNaming:AnalyticsScreen.kt$@Composable private fun HintCard(text: String)</ID>
+    <ID>FunctionNaming:AnalyticsScreen.kt$@Composable private fun RecentWorkoutCard(workout: Workout, modifier: Modifier = Modifier)</ID>
+    <ID>FunctionNaming:AnalyticsScreen.kt$@Composable private fun SectionHeader( title: String, icon: @Composable (() -&gt; Unit)? = null )</ID>
+    <ID>FunctionNaming:AnalyticsScreen.kt$@Composable private fun SummaryStatsRow( totalWorkouts: Int, totalSets: Int, totalReps: Int )</ID>
+    <ID>FunctionNaming:AnalyticsScreen.kt$@Composable private fun TimeRangeSelector( selectedTimeRange: TimeRange, onTimeRangeSelected: (TimeRange) -&gt; Unit )</ID>
+    <ID>FunctionNaming:AnalyticsScreen.kt$@OptIn(ExperimentalLayoutApi::class) @Composable private fun ExerciseFilterRow( selectedExercise: ExerciseType?, onExerciseSelected: (ExerciseType?) -&gt; Unit )</ID>
+    <ID>FunctionNaming:AnalyticsScreen.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class) @Composable fun AnalyticsScreen( onNavigateBack: () -&gt; Unit, viewModel: AnalyticsViewModel = hiltViewModel() )</ID>
+    <ID>FunctionNaming:AnthropometricCalibrationScreen.kt$@Composable fun BodyOutlineGuide( orientation: OrientationMode, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:AnthropometricCalibrationScreen.kt$@Composable fun CalibrationInstructionOverlay( calibrationQuality: CalibrationQuality, isCapturing: Boolean, countdown: Int?, errorMessage: String?, isFrontCamera: Boolean, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:AnthropometricCalibrationScreen.kt$@Composable fun CameraPreviewWithGuide( cameraManager: CameraManager, uiState: AnthropometricCalibrationState, onFrameAnalyzed: (androidx.camera.core.ImageProxy) -&gt; Unit )</ID>
+    <ID>FunctionNaming:AnthropometricCalibrationScreen.kt$@Composable fun CaptureSuccessDialog( anthropometricData: com.liftr.domain.model.AnthropometricData?, onContinue: () -&gt; Unit, onRetry: () -&gt; Unit )</ID>
+    <ID>FunctionNaming:AnthropometricCalibrationScreen.kt$@Composable fun MeasurementRow(label: String, value: String)</ID>
+    <ID>FunctionNaming:AnthropometricCalibrationScreen.kt$@OptIn(ExperimentalPermissionsApi::class) @Composable fun AnthropometricCalibrationScreen( onComplete: () -&gt; Unit, onSkip: () -&gt; Unit, viewModel: AnthropometricCalibrationViewModel = hiltViewModel(), cameraManager: CameraManager = hiltViewModel&lt;AnthropometricCameraViewModel&gt;().cameraManager )</ID>
+    <ID>FunctionNaming:AnthropometricDetailsScreen.kt$@Composable private fun MeasurementField( label: String, value: String, onValueChange: (String) -&gt; Unit )</ID>
+    <ID>FunctionNaming:AnthropometricDetailsScreen.kt$@Composable private fun QualityCard(quality: com.liftr.domain.model.CalibrationQuality)</ID>
+    <ID>FunctionNaming:AnthropometricDetailsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun AnthropometricDetailsScreen( onNavigateBack: () -&gt; Unit, viewModel: AnthropometricDetailsViewModel = hiltViewModel() )</ID>
+    <ID>FunctionNaming:BarPathOverlay.kt$@Composable fun BarPathOverlay( barPathPoints: List&lt;BarPathPoint&gt;, imageWidth: Int, imageHeight: Int, modifier: Modifier = Modifier, rotationDegrees: Int = 90, isFrontCamera: Boolean = false )</ID>
+    <ID>FunctionNaming:BarPathReplayCard.kt$@Composable fun BarPathReplayCard( repBarPaths: List&lt;BarPathData&gt;, modifier: Modifier = Modifier, title: String = stringResource(R.string.bar_path_title), /** * Drift seen from the front (jumps): sideways, named from the athlete's * point of view. Recordings aren't mirrored, so image right is their left. */ frontView: Boolean = false )</ID>
+    <ID>FunctionNaming:BarPathReplayCard.kt$@Composable private fun BarPathCanvas( barPathData: BarPathData, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:BarPathReplayCard.kt$@Composable private fun MetricItem(label: String, value: String)</ID>
+    <ID>FunctionNaming:CalibrationScreen.kt$@Composable fun CalibrationScreen( onCalibrationComplete: () -&gt; Unit, viewModel: CalibrationViewModel = hiltViewModel() )</ID>
+    <ID>FunctionNaming:CalibrationWarningOverlay.kt$@Composable fun CalibrationWarningOverlay( calibrationQuality: CalibrationQuality, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:CalibrationWarningOverlay.kt$@Composable private fun CalibrationDetailDialog( calibrationQuality: CalibrationQuality, onDismiss: () -&gt; Unit )</ID>
+    <ID>FunctionNaming:CenterAlignmentGuide.kt$@Composable fun CenterAlignmentGuide( modifier: Modifier = Modifier, bodyCenterX: Float? = null, // Current body center position (0-1 range) showInstructions: Boolean = true )</ID>
+    <ID>FunctionNaming:Estimated1RMChart.kt$@Composable fun Estimated1RMChart( dataPoints: List&lt;TrendDataPoint&gt;, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:ExportDialog.kt$@Composable private fun FormatChoice( option: ExportFormat, label: String, selected: ExportFormat, onSelect: (ExportFormat) -&gt; Unit )</ID>
+    <ID>FunctionNaming:ExportDialog.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun ExportDialog( onDismiss: () -&gt; Unit, onExport: (ExportConfig) -&gt; Unit )</ID>
+    <ID>FunctionNaming:ExportDialog.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable private fun ExerciseFilterDropdown( current: ExerciseType?, onChange: (ExerciseType?) -&gt; Unit )</ID>
+    <ID>FunctionNaming:ExportDialog.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable private fun ExportRangeDropdown( current: ExportRange, onChange: (ExportRange) -&gt; Unit )</ID>
+    <ID>FunctionNaming:HistoryScreen.kt$@Composable private fun WorkoutCard( workout: Workout, onDelete: () -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:HistoryScreen.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class) @Composable fun HistoryScreen( onNavigateBack: () -&gt; Unit, viewModel: HistoryViewModel = hiltViewModel() )</ID>
+    <ID>FunctionNaming:HomeScreen.kt$@Composable private fun EmptyStateCard()</ID>
+    <ID>FunctionNaming:HomeScreen.kt$@Composable private fun LastWorkoutCard(workout: Workout)</ID>
+    <ID>FunctionNaming:HomeScreen.kt$@Composable private fun NavTile( icon: ImageVector, label: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:HomeScreen.kt$@Composable private fun ReadyHeadline()</ID>
+    <ID>FunctionNaming:HomeScreen.kt$@Composable private fun StartWorkoutButton(onClick: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:HomeScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun HomeScreen( onStartWorkout: () -&gt; Unit, onViewHistory: () -&gt; Unit, onViewAnalytics: () -&gt; Unit, onSettings: () -&gt; Unit, viewModel: HomeViewModel = hiltViewModel() )</ID>
+    <ID>FunctionNaming:HomeScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable private fun HomeHeader(onSettings: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:JumpAnalyticsSection.kt$@Composable fun JumpAnalyticsSection( jumps: List&lt;JumpRepRecord&gt;, modifier: Modifier = Modifier, forceVelocityProfile: ForceVelocityProfileResult? = null )</ID>
+    <ID>FunctionNaming:JumpAnalyticsSection.kt$@Composable private fun AnalyticsSectionTitle(text: String)</ID>
+    <ID>FunctionNaming:JumpAnalyticsSection.kt$@Composable private fun ForceVelocityChart(profile: ForceVelocityProfile, modifier: Modifier = Modifier)</ID>
+    <ID>FunctionNaming:JumpAnalyticsSection.kt$@Composable private fun ForceVelocityProfileCard(profile: ForceVelocityProfile)</ID>
+    <ID>FunctionNaming:JumpAnalyticsSection.kt$@Composable private fun InfoCard(text: String)</ID>
+    <ID>FunctionNaming:JumpAnalyticsSection.kt$@Composable private fun JumpAveragesCard(jumps: List&lt;JumpRepRecord&gt;)</ID>
+    <ID>FunctionNaming:ManualEntryForm.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun ManualEntryForm( exerciseNames: List&lt;String&gt;, onLogSet: (exerciseName: String, weight: Float, reps: Int, notes: String) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:MultiLineTrendChart.kt$@Composable fun MultiLineTrendChart( series: List&lt;ChartSeries&gt;, xLabels: List&lt;String&gt;, unit: String, modifier: Modifier = Modifier, decimals: Int = 0 )</ID>
+    <ID>FunctionNaming:NavGraph.kt$@Composable fun NavGraph( navController: NavHostController = rememberNavController(), calibrationRepository: CalibrationRepository, settingsRepository: SettingsRepository )</ID>
+    <ID>FunctionNaming:OnboardingScreen.kt$@Composable private fun OnboardingPage( icon: ImageVector, title: String, body: String )</ID>
+    <ID>FunctionNaming:OnboardingScreen.kt$@Composable private fun PageIndicator( pageCount: Int, currentPage: Int, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:OnboardingScreen.kt$@OptIn(ExperimentalFoundationApi::class) @Composable fun OnboardingScreen( onFinish: () -&gt; Unit, viewModel: OnboardingViewModel = hiltViewModel() )</ID>
+    <ID>FunctionNaming:PersonalRecordsCard.kt$@Composable fun PersonalRecordsCard( records: List&lt;PersonalRecord&gt;, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:PoseOverlay.kt$@Composable fun PoseOverlay( poseResult: PoseResult?, imageWidth: Int, imageHeight: Int, modifier: Modifier = Modifier, rotationDegrees: Int = 90, // Default rotation for portrait mode isFrontCamera: Boolean = false // Front camera requires horizontal mirroring )</ID>
+    <ID>FunctionNaming:PrCelebrationOverlay.kt$@Composable fun PrCelebrationOverlay( records: List&lt;PersonalRecord&gt;, onDismiss: () -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:QualityScoreChart.kt$@Composable fun QualityScoreChart( dataPoints: List&lt;TrendDataPoint&gt;, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:RealTimeFeedbackOverlay.kt$@Composable fun CompactJumpCard( heightMeters: Float?, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:RealTimeFeedbackOverlay.kt$@Composable fun CompactVelocityCard( velocity: Float, zoneColor: Color, zoneLabel: String, targetVelocityRange: ClosedFloatingPointRange&lt;Float&gt;?, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:RealTimeFeedbackOverlay.kt$@Composable fun RealTimeFeedbackOverlay( velocityData: VelocityData?, repCount: RepCount, targetReps: RepCount, targetVelocityRange: ClosedFloatingPointRange&lt;Float&gt;?, modifier: Modifier = Modifier, vbtZone: VbtZone? = null, vbtZonesEnabled: Boolean = true, lastRepDepthOk: Boolean? = null, isJump: Boolean = false, lastJumpHeight: Meters? = null )</ID>
+    <ID>FunctionNaming:RealTimeFeedbackOverlay.kt$@Composable fun RepCountBadge( repCount: Int, targetReps: Int, modifier: Modifier = Modifier, depthOk: Boolean? = null )</ID>
+    <ID>FunctionNaming:RealTimeFeedbackOverlay.kt$@Composable fun VelocityLossBar( lossPercent: Float, threshold: Float, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:RealTimeFeedbackOverlay.kt$@Composable fun VelocityLossStrip( velocityLossState: VelocityLossState, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:RecordingIndicator.kt$@Composable fun RecordingIndicator( elapsedSeconds: Int, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:RestTimerOverlay.kt$@Composable fun RestTimerOverlay( timerState: RestTimerState, onSkip: () -&gt; Unit, onExtend: () -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:ScoreBreakdownRow.kt$@Composable fun ScoreBreakdownRow( breakdown: ScoreBreakdown, exerciseType: ExerciseType, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:SettingsScreen.kt$@Composable private fun SectionHeader(title: String)</ID>
+    <ID>FunctionNaming:SettingsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun RestDurationSelector( currentDuration: Int, onDurationSelected: (Int) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:SettingsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun SettingsScreen( onNavigateBack: () -&gt; Unit, onRecalibrate: () -&gt; Unit = {}, onAnthropometricCalibration: () -&gt; Unit = {}, onAnthropometricDetails: () -&gt; Unit = {}, onReplayTutorial: () -&gt; Unit = {}, viewModel: SettingsViewModel = hiltViewModel() )</ID>
+    <ID>FunctionNaming:SettingsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun SquatDepthSelector( title: String, currentDepth: SquatDepthType, onDepthSelected: (SquatDepthType) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:SettingsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun VelocityLossThresholdSelector( currentThreshold: Float, onThresholdSelected: (Float) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:SettingsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable private fun FeedbackLanguageSelector( current: FeedbackLanguage, onSelected: (FeedbackLanguage) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:SettingsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable private fun FeedbackVerbositySelector( current: FeedbackVerbosity, onSelected: (FeedbackVerbosity) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:SettingsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable private fun PlateDiameterSelector( currentDiameterM: Float, onDiameterSelected: (Float) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:SettingsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable private fun TtsEngineSelector( current: String?, engines: List&lt;TtsEngineInfo&gt;, onSelected: (String?) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:StatItem.kt$@Composable fun StatItem( label: String, value: String, valueStyle: TextStyle = MaterialTheme.typography.titleLarge, valueColor: Color = MaterialTheme.colorScheme.onSurface, labelColor: Color = MaterialTheme.colorScheme.onSurfaceVariant )</ID>
+    <ID>FunctionNaming:TempoInputWidget.kt$@Composable fun TempoInputWidget( prescription: TempoPrescription?, onPrescriptionChanged: (TempoPrescription) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:TempoInputWidget.kt$@Composable private fun TempoField( value: String, label: String, onValueChange: (String) -&gt; Unit, modifier: Modifier = Modifier, allowX: Boolean = false )</ID>
+    <ID>FunctionNaming:TempoInputWidget.kt$@Composable private fun TempoPresetChip( label: String, selected: Boolean, onClick: () -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:TempoProgressBar.kt$@Composable fun TempoProgressBar( tempoState: TempoState, tempoCue: TempoCue?, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:TempoProgressBar.kt$@Composable private fun ExplosiveIndicator(modifier: Modifier = Modifier)</ID>
+    <ID>FunctionNaming:TempoProgressBar.kt$@Composable private fun PauseTimer( phaseLabel: String, remaining: Float, prescribed: Float, barColor: Color, cueText: String?, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:TempoProgressBar.kt$@Composable private fun PhaseProgressBar( phaseLabel: String, remaining: Float, progress: Float, barColor: Color, cueText: String?, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:Theme.kt$@Composable fun LiftrTheme( // The "Volt Performance" identity is dark-first and forced dark by // default — matching how athletes expect a training app to look. darkTheme: Boolean = true, content: @Composable () -&gt; Unit )</ID>
+    <ID>FunctionNaming:VelocityTrendChart.kt$@Composable fun VelocityTrendChart( dataPoints: List&lt;TrendDataPoint&gt;, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:VideoPreviewCard.kt$@Composable fun VideoPreviewCard( videoPath: String, sizeBytes: Long, onShare: () -&gt; Unit, onSaveToGallery: () -&gt; Unit, onDelete: () -&gt; Unit, modifier: Modifier = Modifier, isAnnotated: Boolean = false )</ID>
+    <ID>FunctionNaming:VideoPreviewCard.kt$@Composable private fun VideoPlayer( videoPath: String, modifier: Modifier = Modifier, onPlaybackEnded: () -&gt; Unit )</ID>
+    <ID>FunctionNaming:VolumeTonnageChart.kt$@Composable fun VolumeTonnageChart( weeklyVolumes: List&lt;WeeklyVolume&gt;, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:WorkoutScreen.kt$@Composable fun AnalysisModeHint( mode: AnalysisMode, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:WorkoutScreen.kt$@Composable fun CameraPreview( cameraManager: CameraManager, onFrameAnalyzed: (androidx.camera.core.ImageProxy) -&gt; Unit, modifier: Modifier = Modifier, // Feature 17: choose CameraX binding based on the analysis pipeline. recordingMode: Boolean = false, repCounterEnabled: Boolean = false, isVideoRecording: Boolean = false, videoRecordingManager: com.liftr.vision.camera.VideoRecordingManager? = null, preferHighSpeed: Boolean = false, previewPoseSampler: PreviewPoseSampler? = null, onPreviewPose: ((PoseResult) -&gt; Unit)? = null )</ID>
+    <ID>FunctionNaming:WorkoutScreen.kt$@Composable fun CameraViewHint( frontViewDetected: Boolean, exercise: ExerciseType, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:WorkoutScreen.kt$@Composable fun HighSpeedHint( visible: Boolean, onImport: () -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:WorkoutScreen.kt$@Composable fun RepScoreTable( scores: List&lt;RepQualityScore&gt;, exerciseType: ExerciseType, velocities: List&lt;com.liftr.domain.value.MetersPerSecond&gt;, bestIndex: Int, worstIndex: Int, catchTypes: List&lt;CatchType?&gt; = emptyList() )</ID>
+    <ID>FunctionNaming:WorkoutScreen.kt$@Composable fun RowScope.TableCell( text: String, weight: Float, bold: Boolean = false, color: Color = Color.Unspecified )</ID>
+    <ID>FunctionNaming:WorkoutScreen.kt$@Composable fun ScoreBar(score: Int, grade: ScoreGrade)</ID>
+    <ID>FunctionNaming:WorkoutScreen.kt$@Composable fun VelocityLossStopAlert( thresholdPercent: Int, onDismiss: () -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:WorkoutScreen.kt$@Composable fun WorkoutInfoChip( exerciseName: String, weight: Float?, targetReps: Int, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:WorkoutScreen.kt$@Composable fun WorkoutSetupPanel( selectedExercise: com.liftr.domain.model.ExerciseType, weight: Float, targetReps: Int, onExerciseSelected: (com.liftr.domain.model.ExerciseType) -&gt; Unit, onWeightChanged: (Float) -&gt; Unit, onTargetRepsChanged: (Int) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:WorkoutScreen.kt$@Composable private fun JumpHeightList( heights: List&lt;Meters&gt;, apexHeights: List&lt;Meters?&gt;, velocities: List&lt;MetersPerSecond&gt;, powers: List&lt;Watts?&gt;, suspect: (Int) -&gt; Boolean, excludedCount: Int, mechanics: List&lt;JumpMechanics?&gt;, contactTimesMs: List&lt;Float?&gt;, rsis: List&lt;Float?&gt; )</ID>
+    <ID>FunctionNaming:WorkoutScreen.kt$@Composable private fun PlateNotFoundNotice( plateReanalysis: PlateReanalysis?, loadPlateFrame: suspend (String) -&gt; android.graphics.Bitmap?, onPlateTapped: (Pair&lt;Float, Float&gt;) -&gt; Unit )</ID>
+    <ID>FunctionNaming:WorkoutScreen.kt$@Composable private fun PlateRepMetricsTable(summary: SetSummary)</ID>
+    <ID>FunctionNaming:WorkoutScreen.kt$@Composable private fun TapPlateDialog( videoPath: String, loadFrame: suspend (String) -&gt; android.graphics.Bitmap?, onTap: (Pair&lt;Float, Float&gt;) -&gt; Unit, onDismiss: () -&gt; Unit )</ID>
+    <ID>FunctionNaming:WorkoutScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun ExerciseSelector( selectedExercise: com.liftr.domain.model.ExerciseType, onExerciseSelected: (com.liftr.domain.model.ExerciseType) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>FunctionNaming:WorkoutScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun SetSummarySheet( summary: SetSummary, onDismiss: () -&gt; Unit, annotatedVideo: AnnotatedVideoInfo? = null, playbackIsAnnotated: Boolean = false, plateReanalysis: PlateReanalysis? = null, loadPlateFrame: suspend (String) -&gt; android.graphics.Bitmap? = { null }, onPlateTapped: (Pair&lt;Float, Float&gt;) -&gt; Unit = {}, onShareVideo: () -&gt; Unit = {}, onSaveVideo: () -&gt; Unit = {}, onDeleteVideo: () -&gt; Unit = {} )</ID>
+    <ID>FunctionNaming:WorkoutScreen.kt$@OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class) @Composable fun WorkoutScreen( onNavigateBack: () -&gt; Unit, viewModel: WorkoutViewModel = hiltViewModel() )</ID>
+    <ID>FunctionOnlyReturningConstant:OrientationUtils.kt$fun OrientationMode.getRotationDegrees(): Int</ID>
+    <ID>ImplicitDefaultLocale:AnthropometricCalibrationViewModel.kt$AnthropometricCalibrationViewModel$String.format("%.2f", it.second)</ID>
+    <ID>ImplicitDefaultLocale:AnthropometricCalibrationViewModel.kt$AnthropometricCalibrationViewModel$String.format("%.2f", score)</ID>
+    <ID>LargeClass:WorkoutViewModel.kt$WorkoutViewModel : ViewModel</ID>
+    <ID>LongMethod:AccuracyInfoDialog.kt$@Composable fun AccuracyInfoDialog( onDismiss: () -&gt; Unit, lensCorrection: LensDistortionCorrector.CorrectionMode = LensDistortionCorrector.CorrectionMode.AUTO, hasIntrinsics: Boolean = false )</ID>
+    <ID>LongMethod:AnalysisProgressBanner.kt$@Composable fun AnalysisProgressBanner( progress: AnalysisProgress, onDismiss: () -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:AnalyticsRepositoryImpl.kt$AnalyticsRepositoryImpl$override suspend fun getPersonalRecords(exerciseType: ExerciseType?): List&lt;PersonalRecord&gt;</ID>
+    <ID>LongMethod:AnalyticsScreen.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class) @Composable fun AnalyticsScreen( onNavigateBack: () -&gt; Unit, viewModel: AnalyticsViewModel = hiltViewModel() )</ID>
+    <ID>LongMethod:AnnotatedVideoGenerator.kt$AnnotatedVideoGenerator$suspend fun generate( params: Params, abortIf: () -&gt; Boolean = { false } ): File?</ID>
+    <ID>LongMethod:AnthropometricCalibrationScreen.kt$@Composable fun BodyOutlineGuide( orientation: OrientationMode, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:AnthropometricCalibrationScreen.kt$@Composable fun CaptureSuccessDialog( anthropometricData: com.liftr.domain.model.AnthropometricData?, onContinue: () -&gt; Unit, onRetry: () -&gt; Unit )</ID>
+    <ID>LongMethod:AnthropometricCalibrationScreen.kt$@OptIn(ExperimentalPermissionsApi::class) @Composable fun AnthropometricCalibrationScreen( onComplete: () -&gt; Unit, onSkip: () -&gt; Unit, viewModel: AnthropometricCalibrationViewModel = hiltViewModel(), cameraManager: CameraManager = hiltViewModel&lt;AnthropometricCameraViewModel&gt;().cameraManager )</ID>
+    <ID>LongMethod:AnthropometricDetailsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun AnthropometricDetailsScreen( onNavigateBack: () -&gt; Unit, viewModel: AnthropometricDetailsViewModel = hiltViewModel() )</ID>
+    <ID>LongMethod:BarPathReplayCard.kt$@Composable fun BarPathReplayCard( repBarPaths: List&lt;BarPathData&gt;, modifier: Modifier = Modifier, title: String = stringResource(R.string.bar_path_title), /** * Drift seen from the front (jumps): sideways, named from the athlete's * point of view. Recordings aren't mirrored, so image right is their left. */ frontView: Boolean = false )</ID>
+    <ID>LongMethod:BarPathReplayCard.kt$@Composable private fun BarPathCanvas( barPathData: BarPathData, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:CalibrationScreen.kt$@Composable fun CalibrationScreen( onCalibrationComplete: () -&gt; Unit, viewModel: CalibrationViewModel = hiltViewModel() )</ID>
+    <ID>LongMethod:CameraManager.kt$CameraManager$@OptIn(androidx.camera.core.ExperimentalSessionConfig::class, androidx.camera.video.ExperimentalHighSpeedVideo::class) fun startCameraForRecording( lifecycleOwner: LifecycleOwner, previewView: PreviewView, videoRecordingManager: VideoRecordingManager, withRepCounter: Boolean = false, onFrameAnalyzed: ((ImageProxy) -&gt; Unit)? = null, useFrontCamera: Boolean = false, preferHighSpeed: Boolean = false )</ID>
+    <ID>LongMethod:CameraManager.kt$CameraManager$fun startCamera( lifecycleOwner: LifecycleOwner, previewView: PreviewView, onFrameAnalyzed: (ImageProxy) -&gt; Unit, useFrontCamera: Boolean = false, useHighResolution: Boolean = false, // For calibration, use higher resolution preferWideAngle: Boolean = false // Try to use ultra-wide camera if available )</ID>
+    <ID>LongMethod:CenterAlignmentGuide.kt$@Composable fun CenterAlignmentGuide( modifier: Modifier = Modifier, bodyCenterX: Float? = null, // Current body center position (0-1 range) showInstructions: Boolean = true )</ID>
+    <ID>LongMethod:ExportDialog.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun ExportDialog( onDismiss: () -&gt; Unit, onExport: (ExportConfig) -&gt; Unit )</ID>
+    <ID>LongMethod:FeedbackManager.kt$FeedbackManager$override fun emit(event: FeedbackEvent)</ID>
+    <ID>LongMethod:HistoryScreen.kt$@Composable private fun WorkoutCard( workout: Workout, onDelete: () -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:HistoryScreen.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class) @Composable fun HistoryScreen( onNavigateBack: () -&gt; Unit, viewModel: HistoryViewModel = hiltViewModel() )</ID>
+    <ID>LongMethod:JumpAnalyticsSection.kt$@Composable fun JumpAnalyticsSection( jumps: List&lt;JumpRepRecord&gt;, modifier: Modifier = Modifier, forceVelocityProfile: ForceVelocityProfileResult? = null )</ID>
+    <ID>LongMethod:JumpAnalyticsSection.kt$@Composable private fun ForceVelocityChart(profile: ForceVelocityProfile, modifier: Modifier = Modifier)</ID>
+    <ID>LongMethod:JumpAnalyticsSection.kt$@Composable private fun ForceVelocityProfileCard(profile: ForceVelocityProfile)</ID>
+    <ID>LongMethod:JumpAnalyticsSection.kt$@Composable private fun JumpAveragesCard(jumps: List&lt;JumpRepRecord&gt;)</ID>
+    <ID>LongMethod:ManualEntryForm.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun ManualEntryForm( exerciseNames: List&lt;String&gt;, onLogSet: (exerciseName: String, weight: Float, reps: Int, notes: String) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:MultiLineTrendChart.kt$@Composable fun MultiLineTrendChart( series: List&lt;ChartSeries&gt;, xLabels: List&lt;String&gt;, unit: String, modifier: Modifier = Modifier, decimals: Int = 0 )</ID>
+    <ID>LongMethod:NavGraph.kt$@Composable fun NavGraph( navController: NavHostController = rememberNavController(), calibrationRepository: CalibrationRepository, settingsRepository: SettingsRepository )</ID>
+    <ID>LongMethod:OnboardingScreen.kt$@OptIn(ExperimentalFoundationApi::class) @Composable fun OnboardingScreen( onFinish: () -&gt; Unit, viewModel: OnboardingViewModel = hiltViewModel() )</ID>
+    <ID>LongMethod:PoseDetector.kt$PoseDetector$private fun setupPoseLandmarker(modelPath: String = currentModelPath)</ID>
+    <ID>LongMethod:PrCelebrationOverlay.kt$@Composable fun PrCelebrationOverlay( records: List&lt;PersonalRecord&gt;, onDismiss: () -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:RestTimerOverlay.kt$@Composable fun RestTimerOverlay( timerState: RestTimerState, onSkip: () -&gt; Unit, onExtend: () -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:SettingsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun RestDurationSelector( currentDuration: Int, onDurationSelected: (Int) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:SettingsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun SettingsScreen( onNavigateBack: () -&gt; Unit, onRecalibrate: () -&gt; Unit = {}, onAnthropometricCalibration: () -&gt; Unit = {}, onAnthropometricDetails: () -&gt; Unit = {}, onReplayTutorial: () -&gt; Unit = {}, viewModel: SettingsViewModel = hiltViewModel() )</ID>
+    <ID>LongMethod:SettingsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun SquatDepthSelector( title: String, currentDepth: SquatDepthType, onDepthSelected: (SquatDepthType) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:SettingsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun VelocityLossThresholdSelector( currentThreshold: Float, onThresholdSelected: (Float) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:SettingsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable private fun FeedbackVerbositySelector( current: FeedbackVerbosity, onSelected: (FeedbackVerbosity) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:SettingsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable private fun PlateDiameterSelector( currentDiameterM: Float, onDiameterSelected: (Float) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:TempoInputWidget.kt$@Composable fun TempoInputWidget( prescription: TempoPrescription?, onPrescriptionChanged: (TempoPrescription) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:UiError.kt$fun Throwable.toUiError( onRetry: (() -&gt; Unit)? = null, onNavigateToSettings: (() -&gt; Unit)? = null ): UiError</ID>
+    <ID>LongMethod:VelocityCalculator.kt$VelocityCalculator$private fun calculateFrontSquatVelocity( poseResult: PoseResult, calibrationData: CalibrationData, timestamp: Long ): VelocityData?</ID>
+    <ID>LongMethod:VideoAnalysisService.kt$VideoAnalysisService$private suspend fun runAnalysis( owner: String, videoFile: File, exerciseType: ExerciseType, weight: Kilograms, targetReps: Int, calibrationData: CalibrationData, tempoPrescription: TempoPrescription?, knownCaptureFps: Int?, plateSeed: Pair&lt;Float, Float&gt;? )</ID>
+    <ID>LongMethod:VideoPreviewCard.kt$@Composable fun VideoPreviewCard( videoPath: String, sizeBytes: Long, onShare: () -&gt; Unit, onSaveToGallery: () -&gt; Unit, onDelete: () -&gt; Unit, modifier: Modifier = Modifier, isAnnotated: Boolean = false )</ID>
+    <ID>LongMethod:WorkoutScreen.kt$@Composable fun RepScoreTable( scores: List&lt;RepQualityScore&gt;, exerciseType: ExerciseType, velocities: List&lt;com.liftr.domain.value.MetersPerSecond&gt;, bestIndex: Int, worstIndex: Int, catchTypes: List&lt;CatchType?&gt; = emptyList() )</ID>
+    <ID>LongMethod:WorkoutScreen.kt$@Composable fun WorkoutSetupPanel( selectedExercise: com.liftr.domain.model.ExerciseType, weight: Float, targetReps: Int, onExerciseSelected: (com.liftr.domain.model.ExerciseType) -&gt; Unit, onWeightChanged: (Float) -&gt; Unit, onTargetRepsChanged: (Int) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:WorkoutScreen.kt$@Composable private fun JumpHeightList( heights: List&lt;Meters&gt;, apexHeights: List&lt;Meters?&gt;, velocities: List&lt;MetersPerSecond&gt;, powers: List&lt;Watts?&gt;, suspect: (Int) -&gt; Boolean, excludedCount: Int, mechanics: List&lt;JumpMechanics?&gt;, contactTimesMs: List&lt;Float?&gt;, rsis: List&lt;Float?&gt; )</ID>
+    <ID>LongMethod:WorkoutScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun SetSummarySheet( summary: SetSummary, onDismiss: () -&gt; Unit, annotatedVideo: AnnotatedVideoInfo? = null, playbackIsAnnotated: Boolean = false, plateReanalysis: PlateReanalysis? = null, loadPlateFrame: suspend (String) -&gt; android.graphics.Bitmap? = { null }, onPlateTapped: (Pair&lt;Float, Float&gt;) -&gt; Unit = {}, onShareVideo: () -&gt; Unit = {}, onSaveVideo: () -&gt; Unit = {}, onDeleteVideo: () -&gt; Unit = {} )</ID>
+    <ID>LongMethod:WorkoutScreen.kt$@OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class) @Composable fun WorkoutScreen( onNavigateBack: () -&gt; Unit, viewModel: WorkoutViewModel = hiltViewModel() )</ID>
+    <ID>LongMethod:WorkoutViewModel.kt$WorkoutViewModel$private fun saveAnalyzedSet(summary: SetSummary, reanalysis: PlateReanalysis? = null): Long?</ID>
+    <ID>LongMethod:WorkoutViewModel.kt$WorkoutViewModel$private suspend fun collectRepQualityData( result: FrameProcessingResult.Success, newPhase: MovementPhase, repJustCounted: Boolean )</ID>
+    <ID>LongMethod:WorkoutViewModel.kt$WorkoutViewModel$private suspend fun handleFrameProcessingResult(result: FrameProcessingResult)</ID>
+    <ID>LongMethod:WorkoutViewModel.kt$WorkoutViewModel$private suspend fun scoreCurrentRep(result: FrameProcessingResult.Success, now: Long)</ID>
+    <ID>LongParameterList:AnthropometricCalibrationScreen.kt$( calibrationQuality: CalibrationQuality, isCapturing: Boolean, countdown: Int?, errorMessage: String?, isFrontCamera: Boolean, modifier: Modifier = Modifier )</ID>
+    <ID>LongParameterList:AnthropometricCalibrationViewModel.kt$AnthropometricCalibrationViewModel$( private val poseDetector: PoseDetector, private val positionCalculator: PositionCalculator, private val calibrationRepository: CalibrationRepository, private val cameraManager: com.liftr.vision.camera.CameraManager, private val anthropometricDataBuilder: com.liftr.domain.builder.AnthropometricDataBuilder, private val coordinateCalculator: com.liftr.domain.calculator.CoordinateCalculator, private val cameraAlignmentChecker: com.liftr.domain.calculator.CameraAlignmentChecker )</ID>
+    <ID>LongParameterList:AppModule.kt$AppModule$( poseValidator: PoseValidator, coordinateCalculator: CoordinateCalculator, segmentExtractor: BodySegmentExtractor, measurementValidator: MeasurementValidator, alignmentChecker: CameraAlignmentChecker, logger: Logger )</ID>
+    <ID>LongParameterList:BarPathOverlay.kt$( barPathPoints: List&lt;BarPathPoint&gt;, imageWidth: Int, imageHeight: Int, modifier: Modifier = Modifier, rotationDegrees: Int = 90, isFrontCamera: Boolean = false )</ID>
+    <ID>LongParameterList:BenchPressScaleTest.kt$BenchPressScaleTest.Body$( val head: Pt, val shoulder: Pt, val elbow: Pt, val wrist: Pt, val hip: Pt, val knee: Pt, val ankle: Pt )</ID>
+    <ID>LongParameterList:CameraManager.kt$CameraManager$( lifecycleOwner: LifecycleOwner, previewView: PreviewView, onFrameAnalyzed: (ImageProxy) -&gt; Unit, useFrontCamera: Boolean = false, useHighResolution: Boolean = false, // For calibration, use higher resolution preferWideAngle: Boolean = false // Try to use ultra-wide camera if available )</ID>
+    <ID>LongParameterList:CameraManager.kt$CameraManager$( lifecycleOwner: LifecycleOwner, previewView: PreviewView, videoRecordingManager: VideoRecordingManager, withRepCounter: Boolean = false, onFrameAnalyzed: ((ImageProxy) -&gt; Unit)? = null, useFrontCamera: Boolean = false, preferHighSpeed: Boolean = false )</ID>
+    <ID>LongParameterList:ExerciseModule.kt$ExerciseModule$( backSquatStrategy: BackSquatStrategy, frontSquatStrategy: FrontSquatStrategy, benchPressStrategy: BenchPressStrategy, deadliftStrategy: DeadliftStrategy, cleanStrategy: CleanStrategy, snatchStrategy: SnatchStrategy, logger: Logger )</ID>
+    <ID>LongParameterList:PoseOverlay.kt$( poseResult: PoseResult?, imageWidth: Int, imageHeight: Int, modifier: Modifier = Modifier, rotationDegrees: Int = 90, // Default rotation for portrait mode isFrontCamera: Boolean = false // Front camera requires horizontal mirroring )</ID>
+    <ID>LongParameterList:RealTimeFeedbackOverlay.kt$( velocityData: VelocityData?, repCount: RepCount, targetReps: RepCount, targetVelocityRange: ClosedFloatingPointRange&lt;Float&gt;?, modifier: Modifier = Modifier, vbtZone: VbtZone? = null, vbtZonesEnabled: Boolean = true, lastRepDepthOk: Boolean? = null, isJump: Boolean = false, lastJumpHeight: Meters? = null )</ID>
+    <ID>LongParameterList:RepMapperTest.kt$RepMapperTest$( id: Long = 1L, setId: Long = 1L, repNumber: Int = 1, peakVelocity: Float = 1.0f, avgVelocity: Float = 0.7f, timeUnderTension: Float = 2.0f, rangeOfMotion: Float = 0.5f, startPosition: Float = 0.2f, endPosition: Float = 0.7f, eccentricDuration: Float = 1.2f, concentricDuration: Float = 0.8f, velocityProfile: List&lt;VelocityProfile&gt; = emptyList(), positionProfile: List&lt;PositionProfile&gt; = emptyList(), timestamp: Long = System.currentTimeMillis() )</ID>
+    <ID>LongParameterList:SetMapperTest.kt$SetMapperTest$( id: Long = 1L, workoutId: Long = 1L, exerciseType: ExerciseType = ExerciseType.BACK_SQUAT, weight: Float = 100f, targetReps: Int = 5, completedReps: Int = 5, avgVelocity: Float = 0.6f, peakVelocity: Float = 1.0f, avgPower: Float? = null, jumpHeight: Float? = null, timestamp: Long = System.currentTimeMillis(), notes: String = "" )</ID>
+    <ID>LongParameterList:SettingsScreen.kt$( onNavigateBack: () -&gt; Unit, onRecalibrate: () -&gt; Unit = {}, onAnthropometricCalibration: () -&gt; Unit = {}, onAnthropometricDetails: () -&gt; Unit = {}, onReplayTutorial: () -&gt; Unit = {}, viewModel: SettingsViewModel = hiltViewModel() )</ID>
+    <ID>LongParameterList:TempoProgressBar.kt$( phaseLabel: String, remaining: Float, prescribed: Float, barColor: Color, cueText: String?, modifier: Modifier = Modifier )</ID>
+    <ID>LongParameterList:TempoProgressBar.kt$( phaseLabel: String, remaining: Float, progress: Float, barColor: Color, cueText: String?, modifier: Modifier = Modifier )</ID>
+    <ID>LongParameterList:UseCaseModule.kt$UseCaseModule$( poseDetector: IPoseDetector, velocityCalculator: IVelocityCalculator, positionCalculator: IPositionCalculator, strategyFactory: ExerciseStrategyFactory, settingsRepository: SettingsRepository, logger: Logger )</ID>
+    <ID>LongParameterList:VideoAnalysisService.kt$VideoAnalysisService$( owner: String, videoFile: File, exerciseType: ExerciseType, weight: Kilograms, targetReps: Int, calibrationData: CalibrationData, tempoPrescription: TempoPrescription?, knownCaptureFps: Int?, plateSeed: Pair&lt;Float, Float&gt;? )</ID>
+    <ID>LongParameterList:VideoAnalysisService.kt$VideoAnalysisService.Companion$( context: Context, owner: String, videoFile: File, exerciseType: ExerciseType, weight: Kilograms, targetReps: Int, calibrationData: CalibrationData, tempoPrescription: TempoPrescription? = null, knownCaptureFps: Int? = null, plateSeed: Pair&lt;Float, Float&gt;? = null )</ID>
+    <ID>LongParameterList:VideoFilePoseSource.kt$VideoFilePoseSource$( videoFile: File, private val createPoseDetector: () -&gt; VideoFramePoseDetector, private val logger: Logger, knownCaptureFps: Int? = null, private val beforeFrame: suspend () -&gt; Unit = {}, private val createPlateTracker: (() -&gt; PlateTracker)? = null, private val exerciseType: ExerciseType? = null, private val calibrationData: CalibrationData? = null, private val plateDiameterM: Float = SettingsKeys.DEFAULT_PLATE_DIAMETER_M, /** Normalized (x, y) the user tapped on the plate; seeds the tracker without a pose. */ private val plateSeed: Pair&lt;Float, Float&gt;? = null )</ID>
+    <ID>LongParameterList:VideoPreviewCard.kt$( videoPath: String, sizeBytes: Long, onShare: () -&gt; Unit, onSaveToGallery: () -&gt; Unit, onDelete: () -&gt; Unit, modifier: Modifier = Modifier, isAnnotated: Boolean = false )</ID>
+    <ID>LongParameterList:WorkoutRepositoryImpl.kt$WorkoutRepositoryImpl$( private val database: LiftDatabase, private val workoutDao: WorkoutDao, private val setDao: SetDao, private val repDao: RepDao, private val mapper: WorkoutMapper, private val setMapper: SetMapper, private val repMapper: RepMapper, private val logger: Logger )</ID>
+    <ID>LongParameterList:WorkoutScreen.kt$( cameraManager: CameraManager, onFrameAnalyzed: (androidx.camera.core.ImageProxy) -&gt; Unit, modifier: Modifier = Modifier, // Feature 17: choose CameraX binding based on the analysis pipeline. recordingMode: Boolean = false, repCounterEnabled: Boolean = false, isVideoRecording: Boolean = false, videoRecordingManager: com.liftr.vision.camera.VideoRecordingManager? = null, preferHighSpeed: Boolean = false, previewPoseSampler: PreviewPoseSampler? = null, onPreviewPose: ((PoseResult) -&gt; Unit)? = null )</ID>
+    <ID>LongParameterList:WorkoutScreen.kt$( heights: List&lt;Meters&gt;, apexHeights: List&lt;Meters?&gt;, velocities: List&lt;MetersPerSecond&gt;, powers: List&lt;Watts?&gt;, suspect: (Int) -&gt; Boolean, excludedCount: Int, mechanics: List&lt;JumpMechanics?&gt;, contactTimesMs: List&lt;Float?&gt;, rsis: List&lt;Float?&gt; )</ID>
+    <ID>LongParameterList:WorkoutScreen.kt$( scores: List&lt;RepQualityScore&gt;, exerciseType: ExerciseType, velocities: List&lt;com.liftr.domain.value.MetersPerSecond&gt;, bestIndex: Int, worstIndex: Int, catchTypes: List&lt;CatchType?&gt; = emptyList() )</ID>
+    <ID>LongParameterList:WorkoutScreen.kt$( selectedExercise: com.liftr.domain.model.ExerciseType, weight: Float, targetReps: Int, onExerciseSelected: (com.liftr.domain.model.ExerciseType) -&gt; Unit, onWeightChanged: (Float) -&gt; Unit, onTargetRepsChanged: (Int) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>LongParameterList:WorkoutScreen.kt$( summary: SetSummary, onDismiss: () -&gt; Unit, annotatedVideo: AnnotatedVideoInfo? = null, playbackIsAnnotated: Boolean = false, plateReanalysis: PlateReanalysis? = null, loadPlateFrame: suspend (String) -&gt; android.graphics.Bitmap? = { null }, onPlateTapped: (Pair&lt;Float, Float&gt;) -&gt; Unit = {}, onShareVideo: () -&gt; Unit = {}, onSaveVideo: () -&gt; Unit = {}, onDeleteVideo: () -&gt; Unit = {} )</ID>
+    <ID>LongParameterList:WorkoutViewModel.kt$WorkoutViewModel$( private val processFrameUseCase: ProcessWorkoutFrameUseCase, private val analyzeRepUseCase: AnalyzeRepUseCase, private val saveWorkoutUseCase: SaveWorkoutUseCase, private val checkPersonalRecordsUseCase: CheckPersonalRecordsUseCase, private val logManualSetUseCase: LogManualSetUseCase, private val customExerciseRepository: CustomExerciseRepository, private val calibrationRepository: CalibrationRepository, private val settingsRepository: SettingsRepository, private val feedbackEmitter: IFeedbackEmitter, private val videoRecordingManager: VideoRecordingManager, private val videoStorageRepository: VideoStorageRepository, private val videoShareManager: VideoShareManager, private val cameraManager: CameraManager, private val poseDetector: IPoseDetector, @ApplicationContext private val context: Context, private val logger: Logger, private val savedStateHandle: SavedStateHandle )</ID>
+    <ID>MagicNumber:AnalyticsRepositoryImpl.kt$AnalyticsRepositoryImpl$100</ID>
+    <ID>MagicNumber:AnalyticsRepositoryImpl.kt$AnalyticsRepositoryImpl$100f</ID>
+    <ID>MagicNumber:AnnotatedVideoEncoder.kt$AnnotatedVideoEncoder$0xFF</ID>
+    <ID>MagicNumber:AnnotatedVideoEncoder.kt$AnnotatedVideoEncoder$112</ID>
+    <ID>MagicNumber:AnnotatedVideoEncoder.kt$AnnotatedVideoEncoder$128</ID>
+    <ID>MagicNumber:AnnotatedVideoEncoder.kt$AnnotatedVideoEncoder$129</ID>
+    <ID>MagicNumber:AnnotatedVideoEncoder.kt$AnnotatedVideoEncoder$16</ID>
+    <ID>MagicNumber:AnnotatedVideoEncoder.kt$AnnotatedVideoEncoder$18</ID>
+    <ID>MagicNumber:AnnotatedVideoEncoder.kt$AnnotatedVideoEncoder$1_000_000L</ID>
+    <ID>MagicNumber:AnnotatedVideoEncoder.kt$AnnotatedVideoEncoder$25</ID>
+    <ID>MagicNumber:AnnotatedVideoEncoder.kt$AnnotatedVideoEncoder$255</ID>
+    <ID>MagicNumber:AnnotatedVideoEncoder.kt$AnnotatedVideoEncoder$3</ID>
+    <ID>MagicNumber:AnnotatedVideoEncoder.kt$AnnotatedVideoEncoder$38</ID>
+    <ID>MagicNumber:AnnotatedVideoEncoder.kt$AnnotatedVideoEncoder$4</ID>
+    <ID>MagicNumber:AnnotatedVideoEncoder.kt$AnnotatedVideoEncoder$66</ID>
+    <ID>MagicNumber:AnnotatedVideoEncoder.kt$AnnotatedVideoEncoder$74</ID>
+    <ID>MagicNumber:AnnotatedVideoEncoder.kt$AnnotatedVideoEncoder$8</ID>
+    <ID>MagicNumber:AnnotatedVideoEncoder.kt$AnnotatedVideoEncoder$94</ID>
+    <ID>MagicNumber:AnnotatedVideoGenerator.kt$AnnotatedVideoGenerator$2_000_000</ID>
+    <ID>MagicNumber:AnnotatedVideoGenerator.kt$AnnotatedVideoGenerator$4</ID>
+    <ID>MagicNumber:AnnotatedVideoGenerator.kt$AnnotatedVideoGenerator$8_000_000</ID>
+    <ID>MagicNumber:AnthropometricCalibrationScreen.kt$0.05f</ID>
+    <ID>MagicNumber:AnthropometricCalibrationScreen.kt$0.06f</ID>
+    <ID>MagicNumber:AnthropometricCalibrationScreen.kt$0.08f</ID>
+    <ID>MagicNumber:AnthropometricCalibrationScreen.kt$0.20f</ID>
+    <ID>MagicNumber:AnthropometricCalibrationScreen.kt$0.25f</ID>
+    <ID>MagicNumber:AnthropometricCalibrationScreen.kt$0.30f</ID>
+    <ID>MagicNumber:AnthropometricCalibrationScreen.kt$0.40f</ID>
+    <ID>MagicNumber:AnthropometricCalibrationScreen.kt$0.80f</ID>
+    <ID>MagicNumber:AnthropometricCalibrationScreen.kt$0xFF4CAF50</ID>
+    <ID>MagicNumber:AnthropometricCalibrationScreen.kt$0xFFD32F2F</ID>
+    <ID>MagicNumber:AnthropometricCalibrationScreen.kt$0xFFFF9800</ID>
+    <ID>MagicNumber:AnthropometricCalibrationScreen.kt$100</ID>
+    <ID>MagicNumber:AnthropometricCalibrationScreen.kt$2.5f</ID>
+    <ID>MagicNumber:AnthropometricCalibrationViewModel.kt$AnthropometricCalibrationViewModel$0.1f</ID>
+    <ID>MagicNumber:AnthropometricCalibrationViewModel.kt$AnthropometricCalibrationViewModel$0.2f</ID>
+    <ID>MagicNumber:AnthropometricCalibrationViewModel.kt$AnthropometricCalibrationViewModel$0.5f</ID>
+    <ID>MagicNumber:AnthropometricCalibrationViewModel.kt$AnthropometricCalibrationViewModel$0.7f</ID>
+    <ID>MagicNumber:AnthropometricCalibrationViewModel.kt$AnthropometricCalibrationViewModel$1.75f</ID>
+    <ID>MagicNumber:AnthropometricCalibrationViewModel.kt$AnthropometricCalibrationViewModel$10</ID>
+    <ID>MagicNumber:AnthropometricCalibrationViewModel.kt$AnthropometricCalibrationViewModel$100</ID>
+    <ID>MagicNumber:AnthropometricCalibrationViewModel.kt$AnthropometricCalibrationViewModel$1000</ID>
+    <ID>MagicNumber:AnthropometricCalibrationViewModel.kt$AnthropometricCalibrationViewModel$11</ID>
+    <ID>MagicNumber:AnthropometricCalibrationViewModel.kt$AnthropometricCalibrationViewModel$12</ID>
+    <ID>MagicNumber:AnthropometricCalibrationViewModel.kt$AnthropometricCalibrationViewModel$23</ID>
+    <ID>MagicNumber:AnthropometricCalibrationViewModel.kt$AnthropometricCalibrationViewModel$24</ID>
+    <ID>MagicNumber:AnthropometricCalibrationViewModel.kt$AnthropometricCalibrationViewModel$25</ID>
+    <ID>MagicNumber:AnthropometricCalibrationViewModel.kt$AnthropometricCalibrationViewModel$26</ID>
+    <ID>MagicNumber:AnthropometricCalibrationViewModel.kt$AnthropometricCalibrationViewModel$27</ID>
+    <ID>MagicNumber:AnthropometricCalibrationViewModel.kt$AnthropometricCalibrationViewModel$28</ID>
+    <ID>MagicNumber:AnthropometricCalibrationViewModel.kt$AnthropometricCalibrationViewModel$7</ID>
+    <ID>MagicNumber:AnthropometricCalibrationViewModel.kt$AnthropometricCalibrationViewModel$8</ID>
+    <ID>MagicNumber:AnthropometricDetailsViewModel.kt$AnthropometricDetailsViewModel$100</ID>
+    <ID>MagicNumber:BarPathOverlay.kt$10f</ID>
+    <ID>MagicNumber:BarPathReplayCard.kt$0.1f</ID>
+    <ID>MagicNumber:BarPathReplayCard.kt$0.75f</ID>
+    <ID>MagicNumber:BarPathReplayCard.kt$12f</ID>
+    <ID>MagicNumber:BarPathReplayCard.kt$24f</ID>
+    <ID>MagicNumber:BarPathReplayCard.kt$4f</ID>
+    <ID>MagicNumber:BarPathReplayCard.kt$6f</ID>
+    <ID>MagicNumber:BarPathReplayCard.kt$8f</ID>
+    <ID>MagicNumber:CalibrationViewModel.kt$CalibrationViewModel$100</ID>
+    <ID>MagicNumber:CalibrationViewModel.kt$CalibrationViewModel$20</ID>
+    <ID>MagicNumber:CalibrationViewModel.kt$CalibrationViewModel$250</ID>
+    <ID>MagicNumber:CalibrationViewModel.kt$CalibrationViewModel$80</ID>
+    <ID>MagicNumber:CalibrationWarningOverlay.kt$0xFFD32F2F</ID>
+    <ID>MagicNumber:CalibrationWarningOverlay.kt$0xFFFF9800</ID>
+    <ID>MagicNumber:CameraManager.kt$CameraManager$1000f</ID>
+    <ID>MagicNumber:CameraManager.kt$CameraManager$200L</ID>
+    <ID>MagicNumber:CameraManager.kt$CameraManager$240</ID>
+    <ID>MagicNumber:CameraManager.kt$CameraManager$30</ID>
+    <ID>MagicNumber:CameraManager.kt$CameraManager$320</ID>
+    <ID>MagicNumber:CenterAlignmentGuide.kt$0.35f</ID>
+    <ID>MagicNumber:CenterAlignmentGuide.kt$0.65f</ID>
+    <ID>MagicNumber:Color.kt$0x80FFFFFF</ID>
+    <ID>MagicNumber:Color.kt$0xCC4CAF50</ID>
+    <ID>MagicNumber:Color.kt$0xCCF44336</ID>
+    <ID>MagicNumber:Color.kt$0xCCFF9800</ID>
+    <ID>MagicNumber:Color.kt$0xCCFFEB3B</ID>
+    <ID>MagicNumber:Color.kt$0xFF000C5F</ID>
+    <ID>MagicNumber:Color.kt$0xFF00201B</ID>
+    <ID>MagicNumber:Color.kt$0xFF00382F</ID>
+    <ID>MagicNumber:Color.kt$0xFF006B5E</ID>
+    <ID>MagicNumber:Color.kt$0xFF050608</ID>
+    <ID>MagicNumber:Color.kt$0xFF0A0B0D</ID>
+    <ID>MagicNumber:Color.kt$0xFF0B0E04</ID>
+    <ID>MagicNumber:Color.kt$0xFF0F6E61</ID>
+    <ID>MagicNumber:Color.kt$0xFF11215C</ID>
+    <ID>MagicNumber:Color.kt$0xFF121418</ID>
+    <ID>MagicNumber:Color.kt$0xFF124A41</ID>
+    <ID>MagicNumber:Color.kt$0xFF141F00</ID>
+    <ID>MagicNumber:Color.kt$0xFF16191D</ID>
+    <ID>MagicNumber:Color.kt$0xFF1A1C16</ID>
+    <ID>MagicNumber:Color.kt$0xFF1C2026</ID>
+    <ID>MagicNumber:Color.kt$0xFF20242A</ID>
+    <ID>MagicNumber:Color.kt$0xFF2196F3</ID>
+    <ID>MagicNumber:Color.kt$0xFF23272E</ID>
+    <ID>MagicNumber:Color.kt$0xFF24282E</ID>
+    <ID>MagicNumber:Color.kt$0xFF2A2E34</ID>
+    <ID>MagicNumber:Color.kt$0xFF2A3A8F</ID>
+    <ID>MagicNumber:Color.kt$0xFF2C3A00</ID>
+    <ID>MagicNumber:Color.kt$0xFF2EE6C5</ID>
+    <ID>MagicNumber:Color.kt$0xFF3A3F46</ID>
+    <ID>MagicNumber:Color.kt$0xFF3A4ED6</ID>
+    <ID>MagicNumber:Color.kt$0xFF410002</ID>
+    <ID>MagicNumber:Color.kt$0xFF474A41</ID>
+    <ID>MagicNumber:Color.kt$0xFF4A6300</ID>
+    <ID>MagicNumber:Color.kt$0xFF4CAF50</ID>
+    <ID>MagicNumber:Color.kt$0xFF5F0008</ID>
+    <ID>MagicNumber:Color.kt$0xFF777A6F</ID>
+    <ID>MagicNumber:Color.kt$0xFF8BC34A</ID>
+    <ID>MagicNumber:Color.kt$0xFF8E1015</ID>
+    <ID>MagicNumber:Color.kt$0xFF8FF6E1</ID>
+    <ID>MagicNumber:Color.kt$0xFF9AA7FF</ID>
+    <ID>MagicNumber:Color.kt$0xFF9C27B0</ID>
+    <ID>MagicNumber:Color.kt$0xFF9DF2E2</ID>
+    <ID>MagicNumber:Color.kt$0xFF9FCC00</ID>
+    <ID>MagicNumber:Color.kt$0xFFA3AAB2</ID>
+    <ID>MagicNumber:Color.kt$0xFFBA1A1A</ID>
+    <ID>MagicNumber:Color.kt$0xFFC7CABA</ID>
+    <ID>MagicNumber:Color.kt$0xFFC8F542</ID>
+    <ID>MagicNumber:Color.kt$0xFFCBFF1F</ID>
+    <ID>MagicNumber:Color.kt$0xFFD32F2F</ID>
+    <ID>MagicNumber:Color.kt$0xFFD9FF4D</ID>
+    <ID>MagicNumber:Color.kt$0xFFD9FF66</ID>
+    <ID>MagicNumber:Color.kt$0xFFDEE0FF</ID>
+    <ID>MagicNumber:Color.kt$0xFFE53935</ID>
+    <ID>MagicNumber:Color.kt$0xFFE5E7DC</ID>
+    <ID>MagicNumber:Color.kt$0xFFE91E63</ID>
+    <ID>MagicNumber:Color.kt$0xFFF1F3F4</ID>
+    <ID>MagicNumber:Color.kt$0xFFF44336</ID>
+    <ID>MagicNumber:Color.kt$0xFFFBFCF7</ID>
+    <ID>MagicNumber:Color.kt$0xFFFF6B6B</ID>
+    <ID>MagicNumber:Color.kt$0xFFFF9800</ID>
+    <ID>MagicNumber:Color.kt$0xFFFFD700</ID>
+    <ID>MagicNumber:Color.kt$0xFFFFDAD6</ID>
+    <ID>MagicNumber:Color.kt$0xFFFFEB3B</ID>
+    <ID>MagicNumber:Color.kt$0xFFFFFFFF</ID>
+    <ID>MagicNumber:Estimated1RMChart.kt$30</ID>
+    <ID>MagicNumber:Estimated1RMChart.kt$3f</ID>
+    <ID>MagicNumber:Estimated1RMChart.kt$8f</ID>
+    <ID>MagicNumber:ExerciseLabels.kt$100</ID>
+    <ID>MagicNumber:ExportDialog.kt$ExportRange.LAST_3_MONTHS$1000</ID>
+    <ID>MagicNumber:ExportDialog.kt$ExportRange.LAST_3_MONTHS$24</ID>
+    <ID>MagicNumber:ExportDialog.kt$ExportRange.LAST_3_MONTHS$60</ID>
+    <ID>MagicNumber:ExportDialog.kt$ExportRange.LAST_3_MONTHS$90L</ID>
+    <ID>MagicNumber:ExportDialog.kt$ExportRange.LAST_MONTH$1000</ID>
+    <ID>MagicNumber:ExportDialog.kt$ExportRange.LAST_MONTH$24</ID>
+    <ID>MagicNumber:ExportDialog.kt$ExportRange.LAST_MONTH$30L</ID>
+    <ID>MagicNumber:ExportDialog.kt$ExportRange.LAST_MONTH$60</ID>
+    <ID>MagicNumber:ExportDialog.kt$ExportRange.LAST_YEAR$1000</ID>
+    <ID>MagicNumber:ExportDialog.kt$ExportRange.LAST_YEAR$24</ID>
+    <ID>MagicNumber:ExportDialog.kt$ExportRange.LAST_YEAR$365L</ID>
+    <ID>MagicNumber:ExportDialog.kt$ExportRange.LAST_YEAR$60</ID>
+    <ID>MagicNumber:FeedbackManager.kt$FeedbackManager$100</ID>
+    <ID>MagicNumber:FeedbackManager.kt$FeedbackManager$150</ID>
+    <ID>MagicNumber:FeedbackManager.kt$FeedbackManager$300</ID>
+    <ID>MagicNumber:FeedbackManager.kt$FeedbackManager$50</ID>
+    <ID>MagicNumber:FeedbackManager.kt$FeedbackManager$60</ID>
+    <ID>MagicNumber:FeedbackManager.kt$FeedbackManager$80</ID>
+    <ID>MagicNumber:FrameCompositor.kt$FrameCompositor$0.55f</ID>
+    <ID>MagicNumber:FrameCompositor.kt$FrameCompositor$0.5f</ID>
+    <ID>MagicNumber:FrameCompositor.kt$FrameCompositor$0xFFFFFFFF</ID>
+    <ID>MagicNumber:FrameCompositor.kt$FrameCompositor$1.2f</ID>
+    <ID>MagicNumber:FrameCompositor.kt$FrameCompositor$1.3f</ID>
+    <ID>MagicNumber:FrameCompositor.kt$FrameCompositor$1.6f</ID>
+    <ID>MagicNumber:FrameCompositor.kt$FrameCompositor$1.8f</ID>
+    <ID>MagicNumber:FrameCompositor.kt$FrameCompositor$150</ID>
+    <ID>MagicNumber:FrameCompositor.kt$FrameCompositor$175</ID>
+    <ID>MagicNumber:FrameCompositor.kt$FrameCompositor$2.2f</ID>
+    <ID>MagicNumber:FrameCompositor.kt$FrameCompositor$2.6f</ID>
+    <ID>MagicNumber:FrameCompositor.kt$FrameCompositor$200</ID>
+    <ID>MagicNumber:FrameCompositor.kt$FrameCompositor$220</ID>
+    <ID>MagicNumber:FrameCompositor.kt$FrameCompositor$255</ID>
+    <ID>MagicNumber:FrameCompositor.kt$FrameCompositor$3.0f</ID>
+    <ID>MagicNumber:FrameCompositor.kt$FrameCompositor$48f</ID>
+    <ID>MagicNumber:FrameCompositor.kt$FrameCompositor$76</ID>
+    <ID>MagicNumber:FrameCompositor.kt$FrameCompositor$8.5f</ID>
+    <ID>MagicNumber:FrameCompositor.kt$FrameCompositor$80</ID>
+    <ID>MagicNumber:FrameCompositor.kt$FrameCompositor$8f</ID>
+    <ID>MagicNumber:GlFrameDecoder.kt$GlFrameDecoder$16</ID>
+    <ID>MagicNumber:GlFrameDecoder.kt$GlFrameDecoder$4</ID>
+    <ID>MagicNumber:GlFrameDecoder.kt$GlFrameDecoder$8</ID>
+    <ID>MagicNumber:GlFrameDecoder.kt$GlFrameDecoder.Companion$4</ID>
+    <ID>MagicNumber:HistoryScreen.kt$1000f</ID>
+    <ID>MagicNumber:HistoryViewModel.kt$HistoryViewModel$5000</ID>
+    <ID>MagicNumber:HomeScreen.kt$0.35f</ID>
+    <ID>MagicNumber:HomeScreen.kt$0.5f</ID>
+    <ID>MagicNumber:HomeViewModel.kt$HomeViewModel$5000</ID>
+    <ID>MagicNumber:JumpAnalyticsSection.kt$0xFF009688</ID>
+    <ID>MagicNumber:JumpAnalyticsSection.kt$0xFF2196F3</ID>
+    <ID>MagicNumber:JumpAnalyticsSection.kt$0xFF3F51B5</ID>
+    <ID>MagicNumber:JumpAnalyticsSection.kt$0xFF4CAF50</ID>
+    <ID>MagicNumber:JumpAnalyticsSection.kt$0xFF607D8B</ID>
+    <ID>MagicNumber:JumpAnalyticsSection.kt$0xFF795548</ID>
+    <ID>MagicNumber:JumpAnalyticsSection.kt$0xFF9C27B0</ID>
+    <ID>MagicNumber:JumpAnalyticsSection.kt$0xFFE91E63</ID>
+    <ID>MagicNumber:JumpAnalyticsSection.kt$0xFFFF9800</ID>
+    <ID>MagicNumber:JumpAnalyticsSection.kt$100f</ID>
+    <ID>MagicNumber:JumpAnalyticsSection.kt$12f</ID>
+    <ID>MagicNumber:JumpAnalyticsSection.kt$3</ID>
+    <ID>MagicNumber:JumpAnalyticsSection.kt$4f</ID>
+    <ID>MagicNumber:JumpAnalyticsSection.kt$8f</ID>
+    <ID>MagicNumber:LandmarkOneEuroFilter.kt$LandmarkOneEuroFilter$1000f</ID>
+    <ID>MagicNumber:LensDistortionCorrector.kt$LensDistortionCorrector$0.5f</ID>
+    <ID>MagicNumber:LensDistortionCorrector.kt$LensDistortionCorrector$4</ID>
+    <ID>MagicNumber:LensDistortionCorrector.kt$LensDistortionCorrector$5</ID>
+    <ID>MagicNumber:LiftDatabase.kt$LiftDatabase.Companion.&lt;no name provided&gt;$3</ID>
+    <ID>MagicNumber:LiftDatabase.kt$LiftDatabase.Companion.&lt;no name provided&gt;$4</ID>
+    <ID>MagicNumber:LiftDatabase.kt$LiftDatabase.Companion.&lt;no name provided&gt;$5</ID>
+    <ID>MagicNumber:LiftDatabase.kt$LiftDatabase.Companion.&lt;no name provided&gt;$6</ID>
+    <ID>MagicNumber:LiftDatabase.kt$LiftDatabase.Companion.&lt;no name provided&gt;$7</ID>
+    <ID>MagicNumber:ManualEntryForm.kt$5</ID>
+    <ID>MagicNumber:MultiLineTrendChart.kt$3f</ID>
+    <ID>MagicNumber:MultiLineTrendChart.kt$6</ID>
+    <ID>MagicNumber:MultiLineTrendChart.kt$8f</ID>
+    <ID>MagicNumber:OnboardingScreen.kt$3</ID>
+    <ID>MagicNumber:OutputFramePacer.kt$OutputFramePacer$100</ID>
+    <ID>MagicNumber:OutputFramePacer.kt$OutputFramePacer$1_000_000L</ID>
+    <ID>MagicNumber:OutputFramePacer.kt$OutputFramePacer$95</ID>
+    <ID>MagicNumber:OverlayCoordinateTransform.kt$OverlayCoordinateTransform$180</ID>
+    <ID>MagicNumber:OverlayCoordinateTransform.kt$OverlayCoordinateTransform$270</ID>
+    <ID>MagicNumber:OverlayCoordinateTransform.kt$OverlayCoordinateTransform$90</ID>
+    <ID>MagicNumber:PlateDiameter.kt$PlateDiameter$100f</ID>
+    <ID>MagicNumber:PlateDiameter.kt$PlateDiameter$30</ID>
+    <ID>MagicNumber:PlateDiameter.kt$PlateDiameter$35</ID>
+    <ID>MagicNumber:PlateDiameter.kt$PlateDiameter$40</ID>
+    <ID>MagicNumber:PlateDiameter.kt$PlateDiameter$45</ID>
+    <ID>MagicNumber:PoseDetector.kt$PoseDetector$0xFF</ID>
+    <ID>MagicNumber:PoseDetector.kt$PoseDetector$16</ID>
+    <ID>MagicNumber:PoseDetector.kt$PoseDetector$24</ID>
+    <ID>MagicNumber:PoseDetector.kt$PoseDetector$30</ID>
+    <ID>MagicNumber:PoseDetector.kt$PoseDetector$4</ID>
+    <ID>MagicNumber:PoseDetector.kt$PoseDetector$66L</ID>
+    <ID>MagicNumber:PoseDetector.kt$PoseDetector$8</ID>
+    <ID>MagicNumber:PoseDetector.kt$PoseDetector$90</ID>
+    <ID>MagicNumber:PoseOverlay.kt$0.5f</ID>
+    <ID>MagicNumber:PoseOverlay.kt$11</ID>
+    <ID>MagicNumber:PoseOverlay.kt$12</ID>
+    <ID>MagicNumber:PoseOverlay.kt$13</ID>
+    <ID>MagicNumber:PoseOverlay.kt$14</ID>
+    <ID>MagicNumber:PoseOverlay.kt$15</ID>
+    <ID>MagicNumber:PoseOverlay.kt$16</ID>
+    <ID>MagicNumber:PoseOverlay.kt$23</ID>
+    <ID>MagicNumber:PoseOverlay.kt$24</ID>
+    <ID>MagicNumber:PoseOverlay.kt$25</ID>
+    <ID>MagicNumber:PoseOverlay.kt$26</ID>
+    <ID>MagicNumber:PoseOverlay.kt$27</ID>
+    <ID>MagicNumber:PoseOverlay.kt$28</ID>
+    <ID>MagicNumber:PrCelebrationOverlay.kt$0.35f</ID>
+    <ID>MagicNumber:PrCelebrationOverlay.kt$0.65f</ID>
+    <ID>MagicNumber:PrCelebrationOverlay.kt$5000</ID>
+    <ID>MagicNumber:PrCelebrationOverlay.kt$600</ID>
+    <ID>MagicNumber:PreviewPoseSampler.kt$PreviewPoseSampler$1_000</ID>
+    <ID>MagicNumber:QualityScoreChart.kt$100f</ID>
+    <ID>MagicNumber:QualityScoreChart.kt$30</ID>
+    <ID>MagicNumber:QualityScoreChart.kt$3f</ID>
+    <ID>MagicNumber:QualityScoreChart.kt$8f</ID>
+    <ID>MagicNumber:RealTimeFeedbackOverlay.kt$0.40f</ID>
+    <ID>MagicNumber:RealTimeFeedbackOverlay.kt$100</ID>
+    <ID>MagicNumber:RecordingIndicator.kt$60</ID>
+    <ID>MagicNumber:RecordingIndicator.kt$800</ID>
+    <ID>MagicNumber:RestTimerOverlay.kt$0xFF4CAF50</ID>
+    <ID>MagicNumber:RestTimerOverlay.kt$0xFFF44336</ID>
+    <ID>MagicNumber:RestTimerOverlay.kt$0xFFFFC107</ID>
+    <ID>MagicNumber:SettingsScreen.kt$0.10f</ID>
+    <ID>MagicNumber:SettingsScreen.kt$0.15f</ID>
+    <ID>MagicNumber:SettingsScreen.kt$0.20f</ID>
+    <ID>MagicNumber:SettingsScreen.kt$0.25f</ID>
+    <ID>MagicNumber:SettingsScreen.kt$0.30f</ID>
+    <ID>MagicNumber:SettingsScreen.kt$100</ID>
+    <ID>MagicNumber:SettingsScreen.kt$120</ID>
+    <ID>MagicNumber:SettingsScreen.kt$150</ID>
+    <ID>MagicNumber:SettingsScreen.kt$180</ID>
+    <ID>MagicNumber:SettingsScreen.kt$240</ID>
+    <ID>MagicNumber:SettingsScreen.kt$3</ID>
+    <ID>MagicNumber:SettingsScreen.kt$30</ID>
+    <ID>MagicNumber:SettingsScreen.kt$300</ID>
+    <ID>MagicNumber:SettingsScreen.kt$45</ID>
+    <ID>MagicNumber:SettingsScreen.kt$60</ID>
+    <ID>MagicNumber:SettingsScreen.kt$90</ID>
+    <ID>MagicNumber:SettingsViewModel.kt$SettingsViewModel$90</ID>
+    <ID>MagicNumber:SettingsViewModel.kt$SettingsViewModel$90f</ID>
+    <ID>MagicNumber:TempoProgressBar.kt$0xFF4CAF50</ID>
+    <ID>MagicNumber:TempoProgressBar.kt$0xFFE53935</ID>
+    <ID>MagicNumber:TempoProgressBar.kt$0xFFFFEB3B</ID>
+    <ID>MagicNumber:TempoProgressBar.kt$1.3f</ID>
+    <ID>MagicNumber:TempoProgressBar.kt$1.5f</ID>
+    <ID>MagicNumber:TempoProgressBar.kt$100</ID>
+    <ID>MagicNumber:VelocityCalculator.kt$VelocityCalculator$0.1f</ID>
+    <ID>MagicNumber:VelocityCalculator.kt$VelocityCalculator$1000f</ID>
+    <ID>MagicNumber:VelocityCalculator.kt$VelocityCalculator$3</ID>
+    <ID>MagicNumber:VelocityCalculator.kt$VelocityCalculator$30</ID>
+    <ID>MagicNumber:VelocityCalculator.kt$VelocityCalculator$4</ID>
+    <ID>MagicNumber:VelocityCalculator.kt$VelocityCalculator$5</ID>
+    <ID>MagicNumber:VelocityTrendChart.kt$30</ID>
+    <ID>MagicNumber:VelocityTrendChart.kt$3f</ID>
+    <ID>MagicNumber:VelocityTrendChart.kt$8f</ID>
+    <ID>MagicNumber:VideoAnalysisService.kt$VideoAnalysisService$100</ID>
+    <ID>MagicNumber:VideoFilePoseSource.kt$VideoFilePoseSource.GrayFrame$0xFF</ID>
+    <ID>MagicNumber:VideoFilePoseSource.kt$VideoFilePoseSource.GrayFrame$150</ID>
+    <ID>MagicNumber:VideoFilePoseSource.kt$VideoFilePoseSource.GrayFrame$16</ID>
+    <ID>MagicNumber:VideoFilePoseSource.kt$VideoFilePoseSource.GrayFrame$29</ID>
+    <ID>MagicNumber:VideoFilePoseSource.kt$VideoFilePoseSource.GrayFrame$77</ID>
+    <ID>MagicNumber:VideoFilePoseSource.kt$VideoFilePoseSource.GrayFrame$8</ID>
+    <ID>MagicNumber:VideoFrameExtractor.kt$VideoFrameExtractor$1_000f</ID>
+    <ID>MagicNumber:VideoFrameExtractor.kt$VideoFrameExtractor.VideoFrame$1_000</ID>
+    <ID>MagicNumber:VideoFramePoseDetector.kt$VideoFramePoseDetector$100</ID>
+    <ID>MagicNumber:VideoFramePoseDetector.kt$VideoFramePoseDetector$1_000</ID>
+    <ID>MagicNumber:VideoPreviewCard.kt$1024.0</ID>
+    <ID>MagicNumber:VideoPreviewCard.kt$16f</ID>
+    <ID>MagicNumber:VideoPreviewCard.kt$9f</ID>
+    <ID>MagicNumber:VideoStorageRepositoryImpl.kt$VideoStorageRepositoryImpl$1_048_576</ID>
+    <ID>MagicNumber:VolumeTonnageChart.kt$0.7f</ID>
+    <ID>MagicNumber:VolumeTonnageChart.kt$8f</ID>
+    <ID>MagicNumber:WorkoutScreen.kt$100</ID>
+    <ID>MagicNumber:WorkoutScreen.kt$1000f</ID>
+    <ID>MagicNumber:WorkoutScreen.kt$100f</ID>
+    <ID>MagicNumber:WorkoutScreen.kt$10f</ID>
+    <ID>MagicNumber:WorkoutScreen.kt$15f</ID>
+    <ID>MagicNumber:WorkoutState.kt$WorkoutState$5</ID>
+    <ID>MagicNumber:WorkoutViewModel.kt$WorkoutViewModel$100</ID>
+    <ID>MagicNumber:WorkoutViewModel.kt$WorkoutViewModel$1000</ID>
+    <ID>MagicNumber:WorkoutViewModel.kt$WorkoutViewModel$1000f</ID>
+    <ID>MagicNumber:WorkoutViewModel.kt$WorkoutViewModel$100f</ID>
+    <ID>MagicNumber:WorkoutViewModel.kt$WorkoutViewModel$120</ID>
+    <ID>MagicNumber:WorkoutViewModel.kt$WorkoutViewModel$180</ID>
+    <ID>MagicNumber:WorkoutViewModel.kt$WorkoutViewModel$2000</ID>
+    <ID>MagicNumber:WorkoutViewModel.kt$WorkoutViewModel$5</ID>
+    <ID>MagicNumber:WorkoutViewModel.kt$WorkoutViewModel$50</ID>
+    <ID>MagicNumber:WorkoutViewModel.kt$WorkoutViewModel$5000</ID>
+    <ID>MagicNumber:WorkoutViewModel.kt$WorkoutViewModel$60</ID>
+    <ID>MagicNumber:WorkoutViewModel.kt$WorkoutViewModel$90</ID>
+    <ID>MatchingDeclarationName:FeedbackManagerTest.kt$FeedbackEventTest</ID>
+    <ID>MatchingDeclarationName:MultiLineTrendChart.kt$ChartSeries</ID>
+    <ID>MatchingDeclarationName:OrientationUtils.kt$OrientationMode</ID>
+    <ID>MatchingDeclarationName:SmoothingFilter.kt$KalmanFilter1D</ID>
+    <ID>MaxLineLength:AnalyticsRepositoryImpl.kt$AnalyticsRepositoryImpl$listOfNotNull(set.jumpHeight?.let { JumpRepRecord(set.timestamp, set.id, 1, RepJumpData(it * 100f), set.weight) })</ID>
+    <ID>MaxLineLength:AnalyticsScreen.kt$icon = { Icon(Icons.Default.BarChart, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary) }</ID>
+    <ID>MaxLineLength:AnalyticsScreen.kt$icon = { Icon(Icons.Default.EmojiEvents, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary) }</ID>
+    <ID>MaxLineLength:AnalyticsScreen.kt$icon = { Icon(Icons.Default.Speed, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary) }</ID>
+    <ID>MaxLineLength:AnalyticsScreen.kt$icon = { Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary) }</ID>
+    <ID>MaxLineLength:AnalyticsScreen.kt$icon = { Icon(Icons.Default.Timeline, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary) }</ID>
+    <ID>MaxLineLength:AnthropometricCalibrationScreen.kt$MeasurementRow("Leg Length", "${((data.getUpperLegHeight() + data.getLowerLegHeight()) * 100).toInt()} cm")</ID>
+    <ID>MaxLineLength:AnthropometricCalibrationViewModel.kt$AnthropometricCalibrationViewModel$Log.d(TAG_CALIBRATION, "Leg length: ${((bestResult.getUpperLegHeight() + bestResult.getLowerLegHeight()) * 100).toInt()}cm")</ID>
+    <ID>MaxLineLength:AnthropometricDetailsScreen.kt$MeasurementField("Shoulder Width (joint to joint)", uiState.shoulderWidth) { viewModel.onShoulderWidthChanged(it) }</ID>
+    <ID>MaxLineLength:AnthropometricDetailsScreen.kt$text = "These measurements are used for advanced biomechanics calculations. You can manually adjust any value for more precise tracking."</ID>
+    <ID>MaxLineLength:CameraManager.kt$CameraManager$@OptIn(androidx.camera.core.ExperimentalSessionConfig::class, androidx.camera.video.ExperimentalHighSpeedVideo::class)</ID>
+    <ID>MaxLineLength:CameraManager.kt$CameraManager$Log.d(TAG_CAMERA, " Zoom ratio: ${zoomState?.zoomRatio}, min: ${zoomState?.minZoomRatio}, max: ${zoomState?.maxZoomRatio}")</ID>
+    <ID>MaxLineLength:CameraManager.kt$CameraManager$Log.d(TAG_CAMERA, "Camera FPS: %.1f (frame #%d), actual resolution: ${imageProxy.width}x${imageProxy.height}".format(fps, frameCount))</ID>
+    <ID>MaxLineLength:CameraManager.kt$CameraManager$Log.d(TAG_CAMERA, "Using ${if (currentCameraSelector == CameraSelector.DEFAULT_FRONT_CAMERA) "front" else "back"} camera")</ID>
+    <ID>MaxLineLength:CameraManager.kt$CameraManager$Log.d(TAG_CAMERA, "startCamera() called - camera=$camera, isInitializing=$isInitializing, highRes=$useHighResolution")</ID>
+    <ID>MaxLineLength:CameraManager.kt$CameraManager$camera = cameraProvider?.bindToLifecycle(lifecycleOwner, currentCameraSelector, session.config)</ID>
+    <ID>MaxLineLength:CameraManager.kt$CameraManager$val analysisHeight = if (useHighResolution) Constants.CAMERA_CALIBRATION_HEIGHT else Constants.CAMERA_TARGET_HEIGHT</ID>
+    <ID>MaxLineLength:CameraManager.kt$CameraManager$val analysisWidth = if (useHighResolution) Constants.CAMERA_CALIBRATION_WIDTH else Constants.CAMERA_TARGET_WIDTH</ID>
+    <ID>MaxLineLength:DatabaseModule.kt$DatabaseModule$.</ID>
+    <ID>MaxLineLength:ExerciseLabels.kt$val catches = reps.mapNotNull { it.catchType }.groupingBy { it }.eachCount().toSortedMap(compareBy { it.ordinal })</ID>
+    <ID>MaxLineLength:ExportDialog.kt$FormatChoice(ExportFormat.CSV_REPS, stringResource(R.string.export_format_csv_reps), format) { format = it }</ID>
+    <ID>MaxLineLength:ExportDialog.kt$FormatChoice(ExportFormat.CSV_SETS, stringResource(R.string.export_format_csv_sets), format) { format = it }</ID>
+    <ID>MaxLineLength:JumpAnalyticsSection.kt$ChartSeries(stringResource(R.string.analytics_jump_com_displacement), ComColor, counted.map { it.jump.comFlightRiseCm })</ID>
+    <ID>MaxLineLength:JumpAnalyticsSection.kt$ChartSeries(stringResource(R.string.analytics_jump_flight_time), ChartPrimary, counted.map { it.jump.flightHeightCm })</ID>
+    <ID>MaxLineLength:JumpAnalyticsSection.kt$ChartSeries(stringResource(R.string.analytics_jump_takeoff_to_apex), ApexColor, counted.map { it.jump.apexHeightCm })</ID>
+    <ID>MaxLineLength:JumpAnalyticsSection.kt$ChartSeries(stringResource(R.string.analytics_jump_takeoff_velocity), VelocityColor, counted.map { it.jump.velocityHeightCm })</ID>
+    <ID>MaxLineLength:JumpAnalyticsSection.kt$ChartSeries(stringResource(R.string.jump_contact_time), ContactColor, counted.map { it.jump.contactTimeMs })</ID>
+    <ID>MaxLineLength:JumpAnalyticsSection.kt$ChartSeries(stringResource(R.string.jump_countermovement), DipColor, counted.map { it.jump.countermovementCm })</ID>
+    <ID>MaxLineLength:JumpAnalyticsSection.kt$ChartSeries(stringResource(R.string.jump_mean_power), MeanPowerColor, counted.map { it.jump.meanPowerW })</ID>
+    <ID>MaxLineLength:JumpAnalyticsSection.kt$ChartSeries(stringResource(R.string.jump_peak_power), PeakColor, counted.map { it.jump.peakPowerW })</ID>
+    <ID>MaxLineLength:JumpAnalyticsSection.kt$ChartSeries(stringResource(R.string.jump_rsi), RsiColor, counted.map { it.jump.reactiveStrengthIndex })</ID>
+    <ID>MaxLineLength:JumpAnalyticsSection.kt$ChartSeries(stringResource(R.string.jump_takeoff_velocity), VelocityColor, counted.map { it.jump.takeoffVelocity })</ID>
+    <ID>MaxLineLength:JumpAnalyticsSection.kt$StatItem(label = stringResource(R.string.analytics_best_peak_power), value = "%.0f W".format(powers.max()))</ID>
+    <ID>MaxLineLength:JumpAnalyticsSection.kt$StatItem(label = stringResource(R.string.analytics_best_takeoff_velocity), value = "%.2f m/s".format(speeds.max()))</ID>
+    <ID>MaxLineLength:JumpAnalyticsSection.kt$StatItem(label = stringResource(R.string.analytics_fv_optimal_slope), value = "%.1f".format(profile.optimalSfv))</ID>
+    <ID>MaxLineLength:JumpAnalyticsSection.kt$StatItem(label = stringResource(R.string.analytics_jump_com_displacement), value = avg(jumps.map { it.jump.comFlightRiseCm }))</ID>
+    <ID>MaxLineLength:JumpAnalyticsSection.kt$StatItem(label = stringResource(R.string.analytics_jump_flight_time), value = avg(jumps.map { it.jump.flightHeightCm }))</ID>
+    <ID>MaxLineLength:JumpAnalyticsSection.kt$StatItem(label = stringResource(R.string.analytics_jump_takeoff_to_apex), value = avg(jumps.map { it.jump.apexHeightCm }))</ID>
+    <ID>MaxLineLength:JumpAnalyticsSection.kt$StatItem(label = stringResource(R.string.analytics_jump_takeoff_velocity), value = avg(jumps.map { it.jump.velocityHeightCm }))</ID>
+    <ID>MaxLineLength:JumpAnalyticsSection.kt$StatItem(label = stringResource(R.string.jump_contact_time), value = "%.0f ms".format(contacts.average()))</ID>
+    <ID>MaxLineLength:JumpAnalyticsSection.kt$StatItem(label = stringResource(R.string.jump_countermovement), value = avg(jumps.map { it.jump.countermovementCm }))</ID>
+    <ID>MaxLineLength:JumpAnalyticsSection.kt$StatItem(label = stringResource(R.string.jump_mean_force), value = avgOf("%.0f N") { it.meanForceN })</ID>
+    <ID>MaxLineLength:JumpAnalyticsSection.kt$StatItem(label = stringResource(R.string.jump_mean_power), value = avgOf("%.0f W") { it.meanPowerW })</ID>
+    <ID>MaxLineLength:JumpAnalyticsSection.kt$StatItem(label = stringResource(R.string.jump_mean_velocity), value = avgOf("%.2f m/s") { it.meanVelocity })</ID>
+    <ID>MaxLineLength:JumpAnalyticsSection.kt$StatItem(label = stringResource(R.string.jump_peak_power), value = "%.0f W".format(powers.average()))</ID>
+    <ID>MaxLineLength:JumpAnalyticsSection.kt$StatItem(label = stringResource(R.string.jump_relative_force), value = avgOf("%.1f N/kg") { it.relativeForce })</ID>
+    <ID>MaxLineLength:JumpAnalyticsSection.kt$StatItem(label = stringResource(R.string.jump_relative_power), value = avgOf("%.1f W/kg") { it.relativePower })</ID>
+    <ID>MaxLineLength:JumpAnalyticsSection.kt$StatItem(label = stringResource(R.string.jump_takeoff_velocity), value = "%.2f m/s".format(speeds.average()))</ID>
+    <ID>MaxLineLength:NavGraph.kt$val settingsInBackStack = navController.previousBackStackEntry?.destination?.route == Screen.Settings.route</ID>
+    <ID>MaxLineLength:PreviewPoseSampler.kt$PreviewPoseSampler$VideoFramePoseDetector(context, logger, lensDistortionCorrector, Constants.POSE_MODEL_WORKOUT, useGpu = false)</ID>
+    <ID>MaxLineLength:RepJumpDataConverterTest.kt$RepJumpDataConverterTest$val jump = RepJumpData.from(flightHeightCm = 40f, apexHeightCm = null, barPath = null, peakPowerW = 3305f, mechanics = mechanics)</ID>
+    <ID>MaxLineLength:SettingsScreen.kt$Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_back))</ID>
+    <ID>MaxLineLength:VelocityCalculator.kt$VelocityCalculator$logger.d(TAG, "Front Squat - ${bodyPartVelocities.joinToString(", ")} | Instant: %.2f m/s (smoothed) | Bar Speed: %.2f m/s".format(smoothedInstantVelocity, avgVelocity))</ID>
+    <ID>MaxLineLength:VideoFilePoseSource.kt$VideoFilePoseSource$exerciseType?.let { PlateTracker.barHint(p, it) } ?: PlateTracker.shoulderHint(p)</ID>
+    <ID>MaxLineLength:VideoFrameExtractor.kt$VideoFrameExtractor$logger.i(TAG, "Time base: capture ${timeBase.captureFps}fps, scale ${timeBase.timeScale}, variable=${timeBase.isVariableSpeed}, slowMo=${timeBase.isSlowMotion}")</ID>
+    <ID>MaxLineLength:VideoFrameExtractor.kt$VideoFrameExtractor$send(VideoFrame(frame.bitmap, timeBase.frameRealTimeUs(frameIndex, frame.presentationTimeUs - startUs), frameIndex))</ID>
+    <ID>MaxLineLength:VideoRecordingManager.kt$VideoRecordingManager$"path=${outputFile.absolutePath} exists=${outputFile.exists()} size=${outputFile.length()}"</ID>
+    <ID>MaxLineLength:VideoRecordingManager.kt$VideoRecordingManager$logger.e(TAG, "Recording finalized but file is missing or empty: ${outputFile.absolutePath}")</ID>
+    <ID>MaxLineLength:WorkoutScreen.kt$.</ID>
+    <ID>MaxLineLength:WorkoutScreen.kt$LaunchedEffect</ID>
+    <ID>MaxLineLength:WorkoutScreen.kt$ScoreBreakdown.of(summary.repScores.map { it.parts })?.let { ScoreBreakdownRow(it, summary.exerciseType) }</ID>
+    <ID>MaxLineLength:WorkoutScreen.kt$TableCell(text = summary.repEccentricVelocities.getOrNull(index)?.let { "%.2f".format(it.value) } ?: "-", weight = 1f)</ID>
+    <ID>MaxLineLength:WorkoutScreen.kt$TableCell(text = summary.repPauseMs.getOrNull(index)?.let { "%.1f s".format(it / 1000f) } ?: "-", weight = 1f)</ID>
+    <ID>MaxLineLength:WorkoutScreen.kt$TableCell(text = summary.repPeakVelocities.getOrNull(index)?.let { "%.2f".format(it.value) } ?: "-", weight = 1f)</ID>
+    <ID>MaxLineLength:WorkoutScreen.kt$TableCell(text = summary.repRangeOfMotion.getOrNull(index)?.let { "%.2f m".format(it.value) } ?: "-", weight = 1f)</ID>
+    <ID>MaxLineLength:WorkoutScreen.kt$TableCell(text = summary.repVelocities.getOrNull(index)?.let { "%.2f".format(it.value) } ?: "-", weight = 1f)</ID>
+    <ID>MaxLineLength:WorkoutScreen.kt$if</ID>
+    <ID>MaxLineLength:WorkoutScreen.kt$stringResource(R.string.set_summary_reps_format, summary.completedReps.value, summary.targetReps.value)</ID>
+    <ID>MaxLineLength:WorkoutViewModel.kt$WorkoutViewModel$"${if (prescription.isExplosiveConcentric) "X" else prescription.concentricSeconds.toInt().toString()}-"</ID>
+    <ID>MaxLineLength:WorkoutViewModel.kt$WorkoutViewModel$logger.i(TAG, "Calibration data loaded: pixelsPerMeter=${calibration?.pixelsPerMeter}, isCalibrated=${calibration != null}")</ID>
+    <ID>MaxLineLength:WorkoutViewModel.kt$WorkoutViewModel$logger.i(TAG, "Jump: dip %.1f cm, peak %.1f cm above standing".format(it.countermovementCm, it.peakRiseCm))</ID>
+    <ID>MaxLineLength:WorkoutViewModel.kt$WorkoutViewModel$logger.i(TAG, "Manual set logged: $exerciseName ${weight}kg x $reps (${completedSets.size} sets in session)")</ID>
+    <ID>MaxLineLength:WorkoutViewModel.kt$WorkoutViewModel$logger.i(TAG, "START RECORDING - Exercise: ${_uiState.value.selectedExercise}, Weight: ${_uiState.value.weight.value}kg")</ID>
+    <ID>MaxLineLength:WorkoutViewModel.kt$WorkoutViewModel$val excursion = window.excursion.takeUnless { _uiState.value.selectedExercise == ExerciseType.APPROACH_JUMP }</ID>
+    <ID>NestedBlockDepth:AnalyticsRepositoryImpl.kt$AnalyticsRepositoryImpl$override suspend fun getPersonalRecords(exerciseType: ExerciseType?): List&lt;PersonalRecord&gt;</ID>
+    <ID>NestedBlockDepth:AnnotatedVideoEncoder.kt$AnnotatedVideoEncoder$private fun bitmapToYuv(bitmap: Bitmap, format: Int, out: ByteArray)</ID>
+    <ID>NestedBlockDepth:OverlayCoordinateTransformTest.kt$OverlayCoordinateTransformTest$@Test fun `transform stays within unit range`()</ID>
+    <ID>NestedBlockDepth:PoseDetector.kt$PoseDetector$private fun imageProxyToBitmap(imageProxy: ImageProxy): Bitmap</ID>
+    <ID>ReturnCount:AnalyticsRepositoryImpl.kt$AnalyticsRepositoryImpl$override suspend fun getEstimated1RMTrend( exerciseType: ExerciseType, timeRange: TimeRange ): List&lt;TrendDataPoint&gt;</ID>
+    <ID>ReturnCount:AnnotatedVideoEncoder.kt$AnnotatedVideoEncoder$private fun drain(endOfStream: Boolean)</ID>
+    <ID>ReturnCount:AnthropometricCalibrationViewModel.kt$AnthropometricCalibrationViewModel$private fun calculateFrameQualityScore(frame: com.liftr.domain.model.PoseResult): Float</ID>
+    <ID>ReturnCount:CameraManager.kt$CameraManager$fun ensureRecordingBinding( videoRecordingManager: VideoRecordingManager, withRepCounter: Boolean ): Boolean</ID>
+    <ID>ReturnCount:CameraManager.kt$CameraManager$fun switchCamera()</ID>
+    <ID>ReturnCount:CameraManager.kt$CameraManager$private fun retrieveCameraIntrinsics(imageWidth: Int, imageHeight: Int)</ID>
+    <ID>ReturnCount:FeedbackManager.kt$FeedbackManager$override fun emit(event: FeedbackEvent)</ID>
+    <ID>ReturnCount:LensDistortionCorrector.kt$LensDistortionCorrector$fun correctLandmark( keypoint: PoseKeypoint, imageWidth: Int, imageHeight: Int ): PoseKeypoint</ID>
+    <ID>ReturnCount:LensDistortionCorrector.kt$LensDistortionCorrector$fun retrieveIntrinsics( cameraManager: CameraManager, cameraId: String, imageWidth: Int, imageHeight: Int ): CameraIntrinsics?</ID>
+    <ID>ReturnCount:LensDistortionCorrector.kt$LensDistortionCorrector$private fun correctWithEmpiricalModel( keypoint: PoseKeypoint, @Suppress("UNUSED_PARAMETER") imageWidth: Int, @Suppress("UNUSED_PARAMETER") imageHeight: Int ): PoseKeypoint</ID>
+    <ID>ReturnCount:OutputFramePacer.kt$OutputFramePacer$fun ptsFor(sourceTimestampUs: Long): Long?</ID>
+    <ID>ReturnCount:PlateReanalysis.kt$fun applyAnalyzedSet(sets: List&lt;Set&gt;, newSet: Set, reanalysis: PlateReanalysis?): AnalyzedSetUpdate</ID>
+    <ID>ReturnCount:PoseDetector.kt$PoseDetector$private fun processImageProxy(imageProxy: ImageProxy, timestamp: Long): PoseResult?</ID>
+    <ID>ReturnCount:RepMapper.kt$RepMapper$fun scoreParts(entity: RepEntity): RepScoreParts?</ID>
+    <ID>ReturnCount:TempoInputWidget.kt$fun buildPrescription()</ID>
+    <ID>ReturnCount:TempoProgressBar.kt$@Composable fun TempoProgressBar( tempoState: TempoState, tempoCue: TempoCue?, modifier: Modifier = Modifier )</ID>
+    <ID>ReturnCount:VelocityCalculator.kt$VelocityCalculator$override fun calculate( poseResult: PoseResult, exerciseType: ExerciseType, calibrationData: CalibrationData, timestamp: Long ): VelocityData?</ID>
+    <ID>ReturnCount:VelocityCalculator.kt$VelocityCalculator$private fun calculateFrontSquatVelocity( poseResult: PoseResult, calibrationData: CalibrationData, timestamp: Long ): VelocityData?</ID>
+    <ID>ReturnCount:VideoAnalysisService.kt$VideoAnalysisService$override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int</ID>
+    <ID>ReturnCount:VideoFrameExtractor.kt$VideoFrameExtractor$private fun captureFps(retriever: MediaMetadataRetriever, trackFormat: MediaFormat?): Float?</ID>
+    <ID>ReturnCount:VideoFrameExtractor.kt$VideoFrameExtractor$private fun readVideoTrack(): Pair&lt;MediaFormat?, List&lt;Long&gt;&gt;</ID>
+    <ID>ReturnCount:VideoFramePoseDetector.kt$VideoFramePoseDetector$fun detectPose(bitmap: Bitmap, timestampUs: Long): PoseResult?</ID>
+    <ID>ReturnCount:VideoRecordingManager.kt$VideoRecordingManager$@OptIn(ExperimentalSessionConfig::class, ExperimentalHighSpeedVideo::class) fun createHighSpeedSession(cameraInfo: CameraInfo, preview: Preview): HighSpeedSession?</ID>
+    <ID>ReturnCount:VideoRecordingManager.kt$VideoRecordingManager$suspend fun stopRecording(): File?</ID>
+    <ID>ReturnCount:WorkoutViewModel.kt$WorkoutViewModel$fun importVideo(uri: Uri)</ID>
+    <ID>ReturnCount:WorkoutViewModel.kt$WorkoutViewModel$fun reanalyzeWithPlateTap(seed: Pair&lt;Float, Float&gt;)</ID>
+    <ID>ReturnCount:WorkoutViewModel.kt$WorkoutViewModel$private fun saveAnalyzedSet(summary: SetSummary, reanalysis: PlateReanalysis? = null): Long?</ID>
+    <ID>SpreadOperator:CameraManager.kt$CameraManager$( lifecycleOwner, currentCameraSelector, *useCases.toTypedArray() )</ID>
+    <ID>SwallowedException:AnnotatedVideoGenerator.kt$AnnotatedVideoGenerator$e: Aborted</ID>
+    <ID>SwallowedException:CameraManager.kt$CameraManager$e: Exception</ID>
+    <ID>SwallowedException:SettingsDataStore.kt$SettingsDataStore$e: Exception</ID>
+    <ID>SwallowedException:VideoPreviewCard.kt$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AnalyticsViewModel.kt$AnalyticsViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AnnotatedVideoGenerator.kt$AnnotatedVideoGenerator$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AnthropometricCalibrationViewModel.kt$AnthropometricCalibrationViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AnthropometricDetailsViewModel.kt$AnthropometricDetailsViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:CameraManager.kt$CameraManager$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:LensDistortionCorrector.kt$LensDistortionCorrector$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:PoseDetector.kt$PoseDetector$cpuError: Throwable</ID>
+    <ID>TooGenericExceptionCaught:PoseDetector.kt$PoseDetector$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:PoseDetector.kt$PoseDetector$e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:PoseDetector.kt$PoseDetector$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:SettingsDataStore.kt$SettingsDataStore$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:VideoAnalysisService.kt$VideoAnalysisService$e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:VideoFrameExtractor.kt$VideoFrameExtractor$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:VideoFramePoseDetector.kt$VideoFramePoseDetector$t: Throwable</ID>
+    <ID>TooGenericExceptionCaught:VideoMetadataProbe.kt$VideoMetadataProbe$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:VideoPreviewCard.kt$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:WorkoutViewModel.kt$WorkoutViewModel$e: Exception</ID>
+    <ID>TooManyFunctions:AnalyticsRepositoryImpl.kt$AnalyticsRepositoryImpl : AnalyticsRepository</ID>
+    <ID>TooManyFunctions:AnthropometricDetailsViewModel.kt$AnthropometricDetailsViewModel : ViewModel</ID>
+    <ID>TooManyFunctions:FeedbackManager.kt$FeedbackManager : IFeedbackEmitter</ID>
+    <ID>TooManyFunctions:SetDao.kt$SetDao</ID>
+    <ID>TooManyFunctions:SettingsViewModel.kt$SettingsViewModel : ViewModel</ID>
+    <ID>TooManyFunctions:VideoAnalysisService.kt$VideoAnalysisService : LifecycleService</ID>
+    <ID>TooManyFunctions:WorkoutScreen.kt$com.liftr.ui.screens.workout.WorkoutScreen.kt</ID>
+    <ID>TooManyFunctions:WorkoutViewModel.kt$WorkoutViewModel : ViewModel</ID>
+    <ID>UnusedParameter:AnthropometricCalibrationScreen.kt$isFrontCamera: Boolean</ID>
+    <ID>UnusedParameter:AnthropometricCalibrationScreen.kt$uiState: AnthropometricCalibrationState</ID>
+    <ID>UnusedParameter:TempoProgressBar.kt$prescribed: Float</ID>
+    <ID>UnusedParameter:VideoShareManager.kt$VideoShareManager$file: File</ID>
+    <ID>UnusedParameter:WorkoutViewModel.kt$WorkoutViewModel$now: Long</ID>
+    <ID>UnusedParameter:WorkoutViewModel.kt$WorkoutViewModel$state: TempoState</ID>
+    <ID>UnusedPrivateProperty:AnthropometricCalibrationViewModel.kt$AnthropometricCalibrationViewModel$val timestamp = System.currentTimeMillis()</ID>
+    <ID>UnusedPrivateProperty:CameraManager.kt$CameraManager$val previewHeight = Constants.CAMERA_TARGET_HEIGHT</ID>
+    <ID>UnusedPrivateProperty:CameraManager.kt$CameraManager$val previewWidth = Constants.CAMERA_TARGET_WIDTH</ID>
+    <ID>UnusedPrivateProperty:PoseDetector.kt$PoseDetector$col</ID>
+    <ID>UnusedPrivateProperty:PoseDetector.kt$PoseDetector$row</ID>
+    <ID>UnusedPrivateProperty:WorkoutViewModelFeedbackTest.kt$WorkoutViewModelFeedbackTest$private val mockPoseResult = mockk&lt;PoseResult&gt;(relaxed = true)</ID>
+    <ID>UnusedPrivateProperty:WorkoutViewModelFeedbackTest.kt$WorkoutViewModelFeedbackTest$private val mockVelocityData = VelocityData( instantaneous = MetersPerSecond(0.80f), average = MetersPerSecond(0.75f), position = Meters(0.30f), timestamp = System.currentTimeMillis() )</ID>
+    <ID>UseCheckOrError:GlFrameDecoder.kt$GlFrameDecoder$throw IllegalStateException("No video track in ${videoFile.name}")</ID>
+    <ID>UseCheckOrError:GlFrameDecoder.kt$GlFrameDecoder$throw IllegalStateException("Timed out waiting for decoded frame")</ID>
+    <ID>UseCheckOrError:VideoFrameExtractor.kt$VideoFrameExtractor$throw IllegalStateException("No frames decoded from ${videoFile.name}")</ID>
+    <ID>UseCheckOrError:VideoFrameExtractor.kt$VideoFrameExtractor$throw IllegalStateException("Video has zero duration: ${videoFile.name}")</ID>
+    <ID>WildcardImport:AccuracyInfoDialog.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:AccuracyInfoDialog.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:AnalyticsScreen.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:AnalyticsScreen.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:AnalyticsScreen.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:AnthropometricCalibrationScreen.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:AnthropometricCalibrationScreen.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:AnthropometricCalibrationScreen.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:AnthropometricCalibrationViewModel.kt$import kotlinx.coroutines.flow.*</ID>
+    <ID>WildcardImport:AnthropometricDetailsScreen.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:AnthropometricDetailsScreen.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:BarPathReplayCard.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:BarPathReplayCard.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:BarPathReplayCard.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:CalibrationScreen.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:CalibrationScreen.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:CalibrationWarningOverlay.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:CalibrationWarningOverlay.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:CameraManager.kt$import androidx.camera.core.*</ID>
+    <ID>WildcardImport:CenterAlignmentGuide.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:FeedbackManagerTest.kt$import org.junit.Assert.*</ID>
+    <ID>WildcardImport:HistoryScreen.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:HistoryScreen.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:HistoryScreen.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:HomeScreen.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:HomeScreen.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:HomeViewModel.kt$import kotlinx.coroutines.flow.*</ID>
+    <ID>WildcardImport:LensDistortionCorrectorTest.kt$import org.junit.Assert.*</ID>
+    <ID>WildcardImport:ManualEntryForm.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:ManualEntryForm.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:ManualEntryForm.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:PersonalRecordsCard.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:PersonalRecordsCard.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:PrCelebrationOverlay.kt$import androidx.compose.animation.*</ID>
+    <ID>WildcardImport:PrCelebrationOverlay.kt$import androidx.compose.animation.core.*</ID>
+    <ID>WildcardImport:PrCelebrationOverlay.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:PrCelebrationOverlay.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:PrCelebrationOverlay.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:RealTimeFeedbackOverlay.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:RealTimeFeedbackOverlay.kt$import com.liftr.ui.theme.*</ID>
+    <ID>WildcardImport:RepDao.kt$import androidx.room.*</ID>
+    <ID>WildcardImport:RestTimerOverlay.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:RestTimerOverlay.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:SetDao.kt$import androidx.room.*</ID>
+    <ID>WildcardImport:SettingsScreen.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:SettingsScreen.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:SettingsScreen.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:TempoInputWidget.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:TempoInputWidget.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:TempoInputWidget.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:TempoProgressBar.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:VolumeTonnageChart.kt$import com.liftr.ui.theme.*</ID>
+    <ID>WildcardImport:WorkoutDao.kt$import androidx.room.*</ID>
+    <ID>WildcardImport:WorkoutScreen.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:WorkoutScreen.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:WorkoutScreen.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:WorkoutViewModel.kt$import kotlinx.coroutines.flow.*</ID>
+    <ID>WildcardImport:WorkoutViewModelFeedbackTest.kt$import org.junit.Assert.*</ID>
+  </CurrentIssues>
+</SmellBaseline>

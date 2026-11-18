@@ -5,6 +5,7 @@ plugins {
     kotlin("plugin.serialization")
     id("com.google.devtools.ksp")
     id("jacoco")
+    id("io.gitlab.arturbosch.detekt")
 }
 
 java {
@@ -40,10 +41,48 @@ tasks.test {
     finalizedBy(tasks.jacocoTestReport)
 }
 
+// Dagger factories are generated code.
+val coverageClassTree = sourceSets.main.get().output.classesDirs.asFileTree.matching {
+    exclude("**/*_Factory*")
+}
+
 tasks.jacocoTestReport {
+    classDirectories.setFrom(coverageClassTree)
     reports {
         xml.required.set(true)
         html.required.set(true)
     }
 }
 
+tasks.jacocoTestCoverageVerification {
+    dependsOn(tasks.test)
+    classDirectories.setFrom(coverageClassTree)
+    violationRules {
+        rule {
+            limit {
+                counter = "LINE"
+                value = "COVEREDRATIO"
+                minimum = "0.80".toBigDecimal()
+            }
+        }
+        rule {
+            limit {
+                counter = "BRANCH"
+                value = "COVEREDRATIO"
+                minimum = "0.70".toBigDecimal()
+            }
+        }
+    }
+}
+
+tasks.check {
+    dependsOn(tasks.jacocoTestCoverageVerification)
+}
+
+// Default detekt rules; findings that predate the gate sit in detekt-baseline.xml.
+// Regenerate with: ./gradlew detektBaseline
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+    baseline = file("detekt-baseline.xml")
+}

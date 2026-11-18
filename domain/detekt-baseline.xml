@@ -1,0 +1,672 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues></ManuallySuppressedIssues>
+  <CurrentIssues>
+    <ID>ComplexCondition:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$params.exerciseType.startsWithConcentric() &amp;&amp; (previousPhase == MovementPhase.IDLE || (barTrack != null &amp;&amp; previousPhase == MovementPhase.ECCENTRIC)) &amp;&amp; newPhase == MovementPhase.CONCENTRIC</ID>
+    <ID>ComplexCondition:BodyPositionCalculator.kt$BodyPositionCalculator$hipsY == null &amp;&amp; shouldersY == null &amp;&amp; headY == null &amp;&amp; kneesY == null</ID>
+    <ID>ComplexCondition:CameraAlignmentChecker.kt$CameraAlignmentChecker$leftShoulder == null || rightShoulder == null || leftHip == null || rightHip == null || leftShoulder.visibility &lt; 0.5f || rightShoulder.visibility &lt; 0.5f || leftHip.visibility &lt; 0.5f || rightHip.visibility &lt; 0.5f</ID>
+    <ID>ComplexCondition:DeadliftStrategy.kt$DeadliftStrategy$leftShoulder == null || rightShoulder == null || leftHip == null || rightHip == null</ID>
+    <ID>ComplexCondition:DeadliftStrategy.kt$DeadliftStrategy$leftShoulder.visibility &lt; minVis || rightShoulder.visibility &lt; minVis || leftHip.visibility &lt; minVis || rightHip.visibility &lt; minVis</ID>
+    <ID>ComplexCondition:FrontSquatStrategy.kt$FrontSquatStrategy$leftElbow == null || rightElbow == null || leftShoulder == null || rightShoulder == null</ID>
+    <ID>ComplexCondition:FrontSquatStrategy.kt$FrontSquatStrategy$leftElbow.visibility &lt; 0.5f || rightElbow.visibility &lt; 0.5f || leftShoulder.visibility &lt; 0.5f || rightShoulder.visibility &lt; 0.5f</ID>
+    <ID>ComplexCondition:PlateTracker.kt$PlateTracker$m &lt; EDGE_THRESHOLD || x == gx0 || x == gx1 - 1 || y == gy0 || y == gy1 - 1</ID>
+    <ID>ComplexCondition:PlateTracker.kt$PlateTracker$px &lt; ex0 || px &gt;= ex1 || py &lt; ey0 || py &gt;= ey1</ID>
+    <ID>ComplexCondition:RepSegmenter.kt$RepSegmenter$top == null || i &lt; from || !samples[i].measured || samples[i].height &gt;= top - minDescent</ID>
+    <ID>CyclomaticComplexMethod:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$private fun logDepthWindow( rep: RepSegmenter.Rep, poses: List&lt;PoseResult&gt;, context: SquatContext, fromUs: Long, toUs: Long )</ID>
+    <ID>CyclomaticComplexMethod:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$private suspend fun buildSummary( params: Params, poseResults: List&lt;PoseResult&gt;, velocities: List&lt;VelocityData&gt;, onProgress: (Progress) -&gt; Unit, onFrameAnnotation: ((FrameAnnotation) -&gt; Unit)? = null, timeScale: Float = 1f, barTrack: BarTrack? = null, squatContext: SquatContext? = null ): SetSummary</ID>
+    <ID>CyclomaticComplexMethod:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$suspend fun invoke( params: Params, poseSource: VideoPoseSource, onProgress: (Progress) -&gt; Unit, onFrameAnnotation: ((FrameAnnotation) -&gt; Unit)? = null ): Result&lt;SetSummary&gt;</ID>
+    <ID>CyclomaticComplexMethod:AnthropometricDataBuilder.kt$AnthropometricDataBuilder$fun build( poseResult: PoseResult, userHeight: Float, userWeight: Float? = null, manualShoulderWidth: Float? = null, isFrontCamera: Boolean = false ): Result&lt;AnthropometricData&gt;</ID>
+    <ID>CyclomaticComplexMethod:CameraAlignmentChecker.kt$CameraAlignmentChecker$fun checkAlignment(poseResult: PoseResult, aspectRatio: Float, isPortrait: Boolean): AlignmentCheckResult</ID>
+    <ID>CyclomaticComplexMethod:CenterOfMassCalculator.kt$CenterOfMassCalculator$fun centerOfMass(pose: PoseResult, extraMassFraction: Float = 0f): Pair&lt;Float, Float&gt;?</ID>
+    <ID>CyclomaticComplexMethod:CleanStrategy.kt$CleanStrategy$override fun detectPhase( poseResult: PoseResult, calibrationData: CalibrationData, currentState: ExercisePhaseState ): PhaseTransitionResult</ID>
+    <ID>CyclomaticComplexMethod:CleanStrategy.kt$CleanStrategy$private fun detectCatchToLockout( state: ExercisePhaseState, poseResult: PoseResult ): PhaseTransitionResult</ID>
+    <ID>CyclomaticComplexMethod:DeadliftStrategy.kt$DeadliftStrategy$override fun detectPhase( poseResult: PoseResult, calibrationData: CalibrationData, currentState: ExercisePhaseState ): PhaseTransitionResult</ID>
+    <ID>CyclomaticComplexMethod:DeadliftStrategy.kt$DeadliftStrategy$private fun detectIdleToConcentric( state: ExercisePhaseState, hipsY: Float?, shouldersX: Float?, hipsX: Float? ): PhaseTransitionResult</ID>
+    <ID>CyclomaticComplexMethod:DeadliftStrategy.kt$DeadliftStrategy$private fun hitchIn(pull: List&lt;PoseResult&gt;, calibrationData: CalibrationData): FormIssue?</ID>
+    <ID>CyclomaticComplexMethod:JumpFlightValidator.kt$JumpFlightValidator$private fun evaluate(taus: List&lt;Double&gt;, heights: List&lt;Double&gt;): Evaluation?</ID>
+    <ID>CyclomaticComplexMethod:JumpStrategy.kt$JumpStrategy$private fun detectGroundPhase( state: ExercisePhaseState, tracking: JumpTrackingState, frame: Frame, timestamp: Double ): PhaseTransitionResult</ID>
+    <ID>CyclomaticComplexMethod:JumpStrategy.kt$JumpStrategy$private fun detectLanding( state: ExercisePhaseState, tracking: JumpTrackingState, frame: Frame, timestamp: Double, calibrationData: CalibrationData ): PhaseTransitionResult</ID>
+    <ID>CyclomaticComplexMethod:JumpStrategy.kt$JumpStrategy$private fun followToes(tracking: JumpTrackingState, frame: Frame, timestamp: Double): Pair&lt;JumpTrackingState, Frame&gt;</ID>
+    <ID>CyclomaticComplexMethod:PlateTracker.kt$PlateTracker$private fun computeEdges(gray: ByteArray, x0: Int, y0: Int, x1: Int, y1: Int)</ID>
+    <ID>CyclomaticComplexMethod:PlateTracker.kt$PlateTracker$private fun search(gray: ByteArray, cx: Float, cy: Float, reach: Float, rMin: Float, rMax: Float): Circle?</ID>
+    <ID>CyclomaticComplexMethod:PlateTrackerRealVideoTest.kt$PlateTrackerRealVideoTest$@Test fun trackRealVideo()</ID>
+    <ID>CyclomaticComplexMethod:PlateTrackerTest.kt$PlateTrackerTest$private fun render(frame: Int, plateCenter: Pair&lt;Float, Float&gt;?, seed: Int = frame): ByteArray</ID>
+    <ID>CyclomaticComplexMethod:PoseValidator.kt$PoseValidator$private fun getLandmarkName(index: Int): String</ID>
+    <ID>CyclomaticComplexMethod:RepSegmenter.kt$RepSegmenter$private fun measure( samples: List&lt;Sample&gt;, top: Float, floor: Int, descent: Int, back: Int, onCrossedGap: (Int, Int) -&gt; Unit ): Rep?</ID>
+    <ID>CyclomaticComplexMethod:RepSegmenter.kt$RepSegmenter$private fun segmentDownFirst(samples: List&lt;Sample&gt;, minDescent: Float, rejections: MutableList&lt;Rejection&gt;): List&lt;Rep&gt;</ID>
+    <ID>CyclomaticComplexMethod:SnatchStrategy.kt$SnatchStrategy$override fun detectPhase( poseResult: PoseResult, calibrationData: CalibrationData, currentState: ExercisePhaseState ): PhaseTransitionResult</ID>
+    <ID>CyclomaticComplexMethod:SnatchStrategy.kt$SnatchStrategy$private fun detectCatchToLockout( state: ExercisePhaseState, hipsY: Float?, wristsY: Float?, headY: Float?, poseResult: PoseResult ): PhaseTransitionResult</ID>
+    <ID>CyclomaticComplexMethod:SquatStrategyBase.kt$SquatStrategyBase$override fun detectPhase( poseResult: PoseResult, calibrationData: CalibrationData, currentState: ExercisePhaseState ): PhaseTransitionResult</ID>
+    <ID>EmptyFunctionBlock:AnthropometricDataBuilderAspectRatioTest.kt$AnthropometricDataBuilderAspectRatioTest.&lt;no name provided&gt;${}</ID>
+    <ID>ForEachOnRange:StandingScale.kt$StandingScale$from..to</ID>
+    <ID>ForbiddenComment:SquatStrategyBase.kt$SquatStrategyBase$// TODO: This method needs refactoring to accept ExercisePhaseState</ID>
+    <ID>LargeClass:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase</ID>
+    <ID>LargeClass:JumpStrategy.kt$JumpStrategy : ExerciseStrategy</ID>
+    <ID>LongMethod:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$private suspend fun buildSummary( params: Params, poseResults: List&lt;PoseResult&gt;, velocities: List&lt;VelocityData&gt;, onProgress: (Progress) -&gt; Unit, onFrameAnnotation: ((FrameAnnotation) -&gt; Unit)? = null, timeScale: Float = 1f, barTrack: BarTrack? = null, squatContext: SquatContext? = null ): SetSummary</ID>
+    <ID>LongMethod:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$suspend fun invoke( params: Params, poseSource: VideoPoseSource, onProgress: (Progress) -&gt; Unit, onFrameAnnotation: ((FrameAnnotation) -&gt; Unit)? = null ): Result&lt;SetSummary&gt;</ID>
+    <ID>LongMethod:AnthropometricDataBuilder.kt$AnthropometricDataBuilder$fun build( poseResult: PoseResult, userHeight: Float, userWeight: Float? = null, manualShoulderWidth: Float? = null, isFrontCamera: Boolean = false ): Result&lt;AnthropometricData&gt;</ID>
+    <ID>LongMethod:CleanStrategy.kt$CleanStrategy$override fun detectPhase( poseResult: PoseResult, calibrationData: CalibrationData, currentState: ExercisePhaseState ): PhaseTransitionResult</ID>
+    <ID>LongMethod:CleanStrategyIntegrationTest.kt$CleanStrategyIntegrationTest$@Test fun `complete clean rep should progress through all phases correctly`()</ID>
+    <ID>LongMethod:DeadliftStrategy.kt$DeadliftStrategy$private fun detectIdleToConcentric( state: ExercisePhaseState, hipsY: Float?, shouldersX: Float?, hipsX: Float? ): PhaseTransitionResult</ID>
+    <ID>LongMethod:JumpStrategy.kt$JumpStrategy$private fun detectGroundPhase( state: ExercisePhaseState, tracking: JumpTrackingState, frame: Frame, timestamp: Double ): PhaseTransitionResult</ID>
+    <ID>LongMethod:JumpStrategy.kt$JumpStrategy$private fun detectLanding( state: ExercisePhaseState, tracking: JumpTrackingState, frame: Frame, timestamp: Double, calibrationData: CalibrationData ): PhaseTransitionResult</ID>
+    <ID>LongMethod:JumpStrategy.kt$JumpStrategy$private fun followToes(tracking: JumpTrackingState, frame: Frame, timestamp: Double): Pair&lt;JumpTrackingState, Frame&gt;</ID>
+    <ID>LongMethod:PlateTracker.kt$PlateTracker$private fun search(gray: ByteArray, cx: Float, cy: Float, reach: Float, rMin: Float, rMax: Float): Circle?</ID>
+    <ID>LongMethod:PlateTrackerRealVideoTest.kt$PlateTrackerRealVideoTest$@Test fun trackRealVideo()</ID>
+    <ID>LongMethod:ProcessWorkoutFrameUseCase.kt$ProcessWorkoutFrameUseCase$private suspend fun process(params: Params): FrameProcessingResult</ID>
+    <ID>LongMethod:SnatchStrategy.kt$SnatchStrategy$override fun detectPhase( poseResult: PoseResult, calibrationData: CalibrationData, currentState: ExercisePhaseState ): PhaseTransitionResult</ID>
+    <ID>LongParameterList:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$( params: Params, poseResults: List&lt;PoseResult&gt;, velocities: List&lt;VelocityData&gt;, onProgress: (Progress) -&gt; Unit, onFrameAnnotation: ((FrameAnnotation) -&gt; Unit)? = null, timeScale: Float = 1f, barTrack: BarTrack? = null, squatContext: SquatContext? = null )</ID>
+    <ID>LongParameterList:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$( params: Params, repScores: List&lt;RepQualityScore&gt;, repVelocities: List&lt;MetersPerSecond&gt;, repPeakVelocities: List&lt;MetersPerSecond&gt;, repBarPaths: List&lt;BarPathData&gt;, repJumpHeights: List&lt;Meters&gt; )</ID>
+    <ID>LongParameterList:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$( source: BarTrackSource, timesUs: List&lt;Long&gt;, heights: List&lt;Float?&gt;, measurementNoise: Float, minDescent: Float, direction: RepSegmenter.Direction )</ID>
+    <ID>LongParameterList:BodySegmentExtractor.kt$BodySegmentExtractor$( landmarks: List&lt;PoseKeypoint&gt;, aspectRatio: Float, isPortrait: Boolean, totalHeight: Float, leftElbowVisible: Boolean, leftWristVisible: Boolean )</ID>
+    <ID>LongParameterList:CatchTypeTest.kt$CatchTypeTest.Key$( val t: Float, val nose: Float, val shoulder: Float, val wrist: Float, val hip: Float, val knee: Float, val hipX: Float, val kneeX: Float )</ID>
+    <ID>LongParameterList:CoordinateCalculator.kt$CoordinateCalculator$( ax: Float, ay: Float, bx: Float, by: Float, cx: Float, cy: Float )</ID>
+    <ID>LongParameterList:CoordinateCalculator.kt$CoordinateCalculator$( x1: Float, y1: Float, x2: Float, y2: Float, aspectRatio: Float, isPortrait: Boolean )</ID>
+    <ID>LongParameterList:DeadliftScoringChecksTest.kt$DeadliftScoringChecksTest$( left: Boolean, visibility: Float, shoulderX: Float = 0.50f, hipX: Float = 0.50f, kneeX: Float = 0.50f, ankleX: Float = 0.50f, wristX: Float = 0.50f, toesX: Float = 0.56f )</ID>
+    <ID>LongParameterList:DeadliftStrategyIntegrationTest.kt$DeadliftStrategyIntegrationTest$( shoulderY: Float, hipY: Float, shoulderX: Float, hipX: Float, kneeAngle: Float, // not directly used for position but guides ankle placement hipAngle: Float // not directly used for position but guides landmark layout )</ID>
+    <ID>LongParameterList:ExercisePhaseState.kt$ExercisePhaseState$( headY: Float?, shouldersY: Float?, hipsY: Float?, kneesY: Float?, hipsX: Float? = null, kneesX: Float? = null )</ID>
+    <ID>LongParameterList:ExerciseStrategyFactory.kt$ExerciseStrategyFactory$( private val backSquatStrategy: BackSquatStrategy, private val frontSquatStrategy: FrontSquatStrategy, private val benchPressStrategy: BenchPressStrategy, private val deadliftStrategy: DeadliftStrategy, private val cleanStrategy: CleanStrategy, private val snatchStrategy: SnatchStrategy, private val verticalJumpStrategy: JumpStrategy, private val loadedJumpStrategy: JumpStrategy, private val approachJumpStrategy: JumpStrategy )</ID>
+    <ID>LongParameterList:JumpStrategyTest.kt$JumpStrategyTest$( flightS: Float, strides: Int = 3, slope: Float = 0f, shrink: Float = 0f, drift: Float = 0.03f, landingShift: Float = 0f, farToeUp: Float = 0f, oneFoot: Boolean = false, swapped: List&lt;LongRange&gt; = emptyList() )</ID>
+    <ID>LongParameterList:LyingBodyScaleTest.kt$LyingBodyScaleTest$( head: Pt, shoulder: Pt, elbow: Pt, wrist: Pt, hip: Pt, knee: Pt, ankle: Pt, width: Int = 1920, height: Int = 1080 )</ID>
+    <ID>LongParameterList:PlateTracker.kt$PlateTracker$( gray: ByteArray, hint: Pair&lt;Float, Float&gt;, window: SeedWindow, expectedRadius: Float?, tapped: Boolean, timestampMs: Long )</ID>
+    <ID>LongParameterList:PlateTracker.kt$PlateTracker$( gray: ByteArray, width: Int, height: Int, timestampMs: Long, hint: Pair&lt;Float, Float&gt;? = null, hintAtPlate: Boolean = false, expectedRadius: Float? = null, seed: Pair&lt;Float, Float&gt;? = null )</ID>
+    <ID>LongParameterList:PlateTracker.kt$PlateTracker$(gray: ByteArray, cx: Float, cy: Float, reach: Float, rMin: Float, rMax: Float)</ID>
+    <ID>LongParameterList:PoseResultTestFixtures.kt$PoseResultTestFixtures$( imageWidth: Int, imageHeight: Int, userHeightMeters: Float = 1.75f, isFrontCamera: Boolean = false, shoulderWidthRatio: Float = 0.23f, hipWidthRatio: Float = 0.20f )</ID>
+    <ID>LongParameterList:RepJumpData.kt$RepJumpData.Companion$( flightHeightCm: Float, apexHeightCm: Float?, barPath: BarPathData?, peakPowerW: Float? = null, mechanics: JumpMechanics? = null, contactTimeMs: Float? = null, reactiveStrengthIndex: Float? = null )</ID>
+    <ID>LongParameterList:RepQualityScorer.kt$RepQualityScorer$( exerciseType: ExerciseType, depthValidation: DepthValidationResult?, barXPositions: List&lt;Float&gt;, eccentricDuration: Float, concentricDuration: Float, previousConcentricDurations: List&lt;Float&gt;, formIssues: List&lt;FormIssue&gt;, tempoAdherence: TempoAdherence? = null )</ID>
+    <ID>LongParameterList:RepSegmenter.kt$RepSegmenter$( samples: List&lt;Sample&gt;, top: Float, floor: Int, descent: Int, back: Int, onCrossedGap: (Int, Int) -&gt; Unit )</ID>
+    <ID>LongParameterList:RepTest.kt$RepTest$( id: Long = 0, setId: Long = 1, repNumber: Int = 1, peakVelocity: MetersPerSecond = MetersPerSecond(1.2f), avgVelocity: MetersPerSecond = MetersPerSecond(0.8f), timeUnderTension: Float = 2.5f, rangeOfMotion: Meters = Meters(0.5f), startPosition: Meters = Meters(1.5f), endPosition: Meters = Meters(1.0f), eccentricDuration: Float = 1.5f, concentricDuration: Float = 1.0f, velocityProfile: List&lt;VelocityProfile&gt; = emptyList(), positionProfile: List&lt;PositionProfile&gt; = emptyList(), timestamp: Long = System.currentTimeMillis() )</ID>
+    <ID>LongParameterList:SetSummaryTest.kt$SetSummaryTest$( total: Int, depth: Int = 30, barPath: Int = 20, tempo: Int = 20, form: Int = 30, depthAchieved: Boolean = true, formIssues: List&lt;FormIssue&gt; = emptyList() )</ID>
+    <ID>LongParameterList:SetTest.kt$SetTest$( id: Long = 0, workoutId: Long = 1, exerciseType: ExerciseType = ExerciseType.BACK_SQUAT, weight: Kilograms = Kilograms(100f), targetReps: RepCount = RepCount(5), completedReps: RepCount = RepCount(5), avgVelocity: MetersPerSecond = MetersPerSecond(0.6f), peakVelocity: MetersPerSecond = MetersPerSecond(1.0f), avgPower: Watts? = null, jumpHeight: Meters? = null, timestamp: Long = System.currentTimeMillis(), notes: String = "", reps: List&lt;Rep&gt; = emptyList() )</ID>
+    <ID>LongParameterList:SquatStrategyBase.kt$SquatStrategyBase$( protected val positionCalculator: IPositionCalculator, protected val logger: Logger, targetBodyParts: List&lt;Int&gt;, protected val tag: String, minDescentDepth: Meters, returnTolerance: Meters, minVelocity: MetersPerSecond )</ID>
+    <ID>LoopWithTooManyJumpStatements:DeadliftStrategy.kt$DeadliftStrategy$for</ID>
+    <ID>LoopWithTooManyJumpStatements:PlateTracker.kt$PlateTracker$for</ID>
+    <ID>LoopWithTooManyJumpStatements:PlateTrackerRealVideoTest.kt$PlateTrackerRealVideoTest$for</ID>
+    <ID>LoopWithTooManyJumpStatements:RepSegmenter.kt$RepSegmenter$while</ID>
+    <ID>MagicNumber:AnalyticsData.kt$TimeRange.ONE_MONTH$30</ID>
+    <ID>MagicNumber:AnalyticsData.kt$TimeRange.ONE_WEEK$7</ID>
+    <ID>MagicNumber:AnalyticsData.kt$TimeRange.ONE_YEAR$365</ID>
+    <ID>MagicNumber:AnalyticsData.kt$TimeRange.SIX_MONTHS$180</ID>
+    <ID>MagicNumber:AnalyticsData.kt$TimeRange.THREE_MONTHS$90</ID>
+    <ID>MagicNumber:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$0.05f</ID>
+    <ID>MagicNumber:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$0.95f</ID>
+    <ID>MagicNumber:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$100</ID>
+    <ID>MagicNumber:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$1000f</ID>
+    <ID>MagicNumber:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$100f</ID>
+    <ID>MagicNumber:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$15L</ID>
+    <ID>MagicNumber:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$1_000</ID>
+    <ID>MagicNumber:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$1e6</ID>
+    <ID>MagicNumber:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$30L</ID>
+    <ID>MagicNumber:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase.BarTrack$1_000</ID>
+    <ID>MagicNumber:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase.Companion$1_000_000f</ID>
+    <ID>MagicNumber:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase.Companion$1e6</ID>
+    <ID>MagicNumber:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase.Companion$3</ID>
+    <ID>MagicNumber:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase.Companion$5</ID>
+    <ID>MagicNumber:AnthropometricData.kt$AnthropometricData$0.006f</ID>
+    <ID>MagicNumber:AnthropometricData.kt$AnthropometricData$0.0145f</ID>
+    <ID>MagicNumber:AnthropometricData.kt$AnthropometricData$0.016f</ID>
+    <ID>MagicNumber:AnthropometricData.kt$AnthropometricData$0.028f</ID>
+    <ID>MagicNumber:AnthropometricData.kt$AnthropometricData$0.0465f</ID>
+    <ID>MagicNumber:AnthropometricData.kt$AnthropometricData$0.081f</ID>
+    <ID>MagicNumber:AnthropometricData.kt$AnthropometricData$0.100f</ID>
+    <ID>MagicNumber:AnthropometricData.kt$AnthropometricData$0.430f</ID>
+    <ID>MagicNumber:AnthropometricData.kt$AnthropometricData$0.433f</ID>
+    <ID>MagicNumber:AnthropometricData.kt$AnthropometricData$0.436f</ID>
+    <ID>MagicNumber:AnthropometricData.kt$AnthropometricData$0.43f</ID>
+    <ID>MagicNumber:AnthropometricData.kt$AnthropometricData$0.497f</ID>
+    <ID>MagicNumber:AnthropometricData.kt$AnthropometricData$0.506f</ID>
+    <ID>MagicNumber:AnthropometricData.kt$AnthropometricData$0.50f</ID>
+    <ID>MagicNumber:AnthropometricData.kt$AnthropometricData$0.9f</ID>
+    <ID>MagicNumber:AnthropometricData.kt$AnthropometricData$1.1f</ID>
+    <ID>MagicNumber:AnthropometricDataBuilder.kt$AnthropometricDataBuilder$0.5f</ID>
+    <ID>MagicNumber:AnthropometricDataBuilder.kt$AnthropometricDataBuilder$13</ID>
+    <ID>MagicNumber:AnthropometricDataBuilder.kt$AnthropometricDataBuilder$15</ID>
+    <ID>MagicNumber:AnthropometricDataBuilder.kt$AnthropometricDataBuilder$25</ID>
+    <ID>MagicNumber:AnthropometricDataBuilder.kt$AnthropometricDataBuilder$26</ID>
+    <ID>MagicNumber:AnthropometricDataBuilder.kt$AnthropometricDataBuilder$27</ID>
+    <ID>MagicNumber:AnthropometricDataBuilder.kt$AnthropometricDataBuilder$28</ID>
+    <ID>MagicNumber:BarPathAnalyzer.kt$BarPathAnalyzer$0.01f</ID>
+    <ID>MagicNumber:BarPathAnalyzer.kt$BarPathAnalyzer$100f</ID>
+    <ID>MagicNumber:BarPathAnalyzer.kt$BarPathAnalyzer$500f</ID>
+    <ID>MagicNumber:BarPathData.kt$BarPathData$3</ID>
+    <ID>MagicNumber:BenchPressStrategy.kt$BenchPressStrategy$100</ID>
+    <ID>MagicNumber:BenchPressStrategy.kt$BenchPressStrategy$9.81f</ID>
+    <ID>MagicNumber:BidirectionalVelocityCalculator.kt$BidirectionalVelocityCalculator$1_000_000f</ID>
+    <ID>MagicNumber:BidirectionalVelocityCalculator.kt$BidirectionalVelocityCalculator$3f</ID>
+    <ID>MagicNumber:BidirectionalVelocityCalculator.kt$BidirectionalVelocityCalculator.PositionSample$1000</ID>
+    <ID>MagicNumber:BodySegmentExtractor.kt$BodySegmentExtractor$0.25f</ID>
+    <ID>MagicNumber:BodySegmentExtractor.kt$BodySegmentExtractor$11</ID>
+    <ID>MagicNumber:BodySegmentExtractor.kt$BodySegmentExtractor$12</ID>
+    <ID>MagicNumber:BodySegmentExtractor.kt$BodySegmentExtractor$13</ID>
+    <ID>MagicNumber:BodySegmentExtractor.kt$BodySegmentExtractor$15</ID>
+    <ID>MagicNumber:BodySegmentExtractor.kt$BodySegmentExtractor$23</ID>
+    <ID>MagicNumber:BodySegmentExtractor.kt$BodySegmentExtractor$24</ID>
+    <ID>MagicNumber:BodySegmentExtractor.kt$BodySegmentExtractor$25</ID>
+    <ID>MagicNumber:BodySegmentExtractor.kt$BodySegmentExtractor$26</ID>
+    <ID>MagicNumber:BodySegmentExtractor.kt$BodySegmentExtractor$27</ID>
+    <ID>MagicNumber:BodySegmentExtractor.kt$BodySegmentExtractor$28</ID>
+    <ID>MagicNumber:BodySegmentExtractor.kt$BodySegmentExtractor$7</ID>
+    <ID>MagicNumber:BodySegmentExtractor.kt$BodySegmentExtractor$8</ID>
+    <ID>MagicNumber:CalibrationData.kt$CalibrationData.Companion$1000f</ID>
+    <ID>MagicNumber:CalibrationData.kt$CalibrationData.Companion$100f</ID>
+    <ID>MagicNumber:CameraAlignmentChecker.kt$CameraAlignmentChecker$0.5f</ID>
+    <ID>MagicNumber:CameraAlignmentChecker.kt$CameraAlignmentChecker$100</ID>
+    <ID>MagicNumber:CameraAlignmentChecker.kt$CameraAlignmentChecker$11</ID>
+    <ID>MagicNumber:CameraAlignmentChecker.kt$CameraAlignmentChecker$12</ID>
+    <ID>MagicNumber:CameraAlignmentChecker.kt$CameraAlignmentChecker$23</ID>
+    <ID>MagicNumber:CameraAlignmentChecker.kt$CameraAlignmentChecker$24</ID>
+    <ID>MagicNumber:CameraAlignmentChecker.kt$CameraAlignmentChecker$27</ID>
+    <ID>MagicNumber:CameraAlignmentChecker.kt$CameraAlignmentChecker$28</ID>
+    <ID>MagicNumber:CameraAlignmentChecker.kt$CameraAlignmentChecker$4f</ID>
+    <ID>MagicNumber:CenterOfMassCalculator.kt$CenterOfMassCalculator$0.006f</ID>
+    <ID>MagicNumber:CenterOfMassCalculator.kt$CenterOfMassCalculator$0.0145f</ID>
+    <ID>MagicNumber:CenterOfMassCalculator.kt$CenterOfMassCalculator$0.016f</ID>
+    <ID>MagicNumber:CenterOfMassCalculator.kt$CenterOfMassCalculator$0.028f</ID>
+    <ID>MagicNumber:CenterOfMassCalculator.kt$CenterOfMassCalculator$0.0465f</ID>
+    <ID>MagicNumber:CenterOfMassCalculator.kt$CenterOfMassCalculator$0.081f</ID>
+    <ID>MagicNumber:CenterOfMassCalculator.kt$CenterOfMassCalculator$0.100f</ID>
+    <ID>MagicNumber:CenterOfMassCalculator.kt$CenterOfMassCalculator$0.430f</ID>
+    <ID>MagicNumber:CenterOfMassCalculator.kt$CenterOfMassCalculator$0.433f</ID>
+    <ID>MagicNumber:CenterOfMassCalculator.kt$CenterOfMassCalculator$0.436f</ID>
+    <ID>MagicNumber:CenterOfMassCalculator.kt$CenterOfMassCalculator$0.497f</ID>
+    <ID>MagicNumber:CenterOfMassCalculator.kt$CenterOfMassCalculator$0.506f</ID>
+    <ID>MagicNumber:CenterOfMassCalculator.kt$CenterOfMassCalculator$0.50f</ID>
+    <ID>MagicNumber:CleanStrategy.kt$CleanStrategy$100</ID>
+    <ID>MagicNumber:CleanStrategy.kt$CleanStrategy$1000</ID>
+    <ID>MagicNumber:CleanStrategy.kt$CleanStrategy$1000f</ID>
+    <ID>MagicNumber:CleanStrategy.kt$CleanStrategy$1_000_000f</ID>
+    <ID>MagicNumber:CleanStrategy.kt$CleanStrategy$9.81f</ID>
+    <ID>MagicNumber:CoordinateCalculator.kt$CoordinateCalculator$0.5f</ID>
+    <ID>MagicNumber:CoordinateCalculator.kt$CoordinateCalculator$25</ID>
+    <ID>MagicNumber:CoordinateCalculator.kt$CoordinateCalculator$26</ID>
+    <ID>MagicNumber:CoordinateCalculator.kt$CoordinateCalculator$27</ID>
+    <ID>MagicNumber:CoordinateCalculator.kt$CoordinateCalculator$28</ID>
+    <ID>MagicNumber:CoordinateCalculator.kt$CoordinateCalculator$7</ID>
+    <ID>MagicNumber:CoordinateCalculator.kt$CoordinateCalculator$8</ID>
+    <ID>MagicNumber:DeadliftStrategy.kt$DeadliftStrategy$0.5f</ID>
+    <ID>MagicNumber:DeadliftStrategy.kt$DeadliftStrategy$0.6f</ID>
+    <ID>MagicNumber:DeadliftStrategy.kt$DeadliftStrategy$100</ID>
+    <ID>MagicNumber:DeadliftStrategy.kt$DeadliftStrategy$1000f</ID>
+    <ID>MagicNumber:DeadliftStrategy.kt$DeadliftStrategy$9.81f</ID>
+    <ID>MagicNumber:ExerciseThresholds.kt$ExerciseThresholds.BackSquat$0.15f</ID>
+    <ID>MagicNumber:ExerciseThresholds.kt$ExerciseThresholds.BackSquat$0.1f</ID>
+    <ID>MagicNumber:ExerciseThresholds.kt$ExerciseThresholds.BackSquat$0.30f</ID>
+    <ID>MagicNumber:ExerciseThresholds.kt$ExerciseThresholds.BenchPress$0.05f</ID>
+    <ID>MagicNumber:ExerciseThresholds.kt$ExerciseThresholds.BenchPress$0.10f</ID>
+    <ID>MagicNumber:ExerciseThresholds.kt$ExerciseThresholds.BenchPress$0.15f</ID>
+    <ID>MagicNumber:ExerciseThresholds.kt$ExerciseThresholds.Clean$0.05f</ID>
+    <ID>MagicNumber:ExerciseThresholds.kt$ExerciseThresholds.Clean$0.10f</ID>
+    <ID>MagicNumber:ExerciseThresholds.kt$ExerciseThresholds.Deadlift$0.05f</ID>
+    <ID>MagicNumber:ExerciseThresholds.kt$ExerciseThresholds.Deadlift$0.15f</ID>
+    <ID>MagicNumber:ExerciseThresholds.kt$ExerciseThresholds.Deadlift$0.30f</ID>
+    <ID>MagicNumber:ExerciseThresholds.kt$ExerciseThresholds.Deadlift$0.40f</ID>
+    <ID>MagicNumber:ExerciseThresholds.kt$ExerciseThresholds.FrontSquat$0.15f</ID>
+    <ID>MagicNumber:ExerciseThresholds.kt$ExerciseThresholds.FrontSquat$0.1f</ID>
+    <ID>MagicNumber:ExerciseThresholds.kt$ExerciseThresholds.FrontSquat$0.30f</ID>
+    <ID>MagicNumber:ExerciseThresholds.kt$ExerciseThresholds.Snatch$0.05f</ID>
+    <ID>MagicNumber:ExerciseThresholds.kt$ExerciseThresholds.Snatch$0.10f</ID>
+    <ID>MagicNumber:ForceVelocityProfile.kt$ForceVelocityProfile.Companion$100.0</ID>
+    <ID>MagicNumber:ForceVelocityProfile.kt$ForceVelocityProfile.Companion$4.0</ID>
+    <ID>MagicNumber:ForceVelocityProfile.kt$ForceVelocityProfile.Companion$5.0</ID>
+    <ID>MagicNumber:FrontSquatStrategy.kt$FrontSquatStrategy$0.08f</ID>
+    <ID>MagicNumber:FrontSquatStrategy.kt$FrontSquatStrategy$0.15f</ID>
+    <ID>MagicNumber:FrontSquatStrategy.kt$FrontSquatStrategy$0.5f</ID>
+    <ID>MagicNumber:FrontSquatStrategy.kt$FrontSquatStrategy$11</ID>
+    <ID>MagicNumber:FrontSquatStrategy.kt$FrontSquatStrategy$12</ID>
+    <ID>MagicNumber:FrontSquatStrategy.kt$FrontSquatStrategy$13</ID>
+    <ID>MagicNumber:FrontSquatStrategy.kt$FrontSquatStrategy$14</ID>
+    <ID>MagicNumber:JumpData.kt$JumpData$1000f</ID>
+    <ID>MagicNumber:JumpData.kt$JumpData.Companion$1000f</ID>
+    <ID>MagicNumber:JumpData.kt$JumpData.Companion$8f</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$1.4826</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$1.96</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$1000</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$12.706</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$1e-18</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$1e-9</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$2.042</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$2.045</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$2.048</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$2.052</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$2.056</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$2.060</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$2.064</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$2.069</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$2.074</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$2.080</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$2.086</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$2.093</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$2.101</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$2.110</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$2.120</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$2.131</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$2.145</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$2.160</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$2.179</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$2.201</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$2.228</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$2.262</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$2.306</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$2.365</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$2.447</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$2.571</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$2.776</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$3</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$3.182</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$4</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$4.303</ID>
+    <ID>MagicNumber:JumpFlightValidator.kt$JumpFlightValidator$5</ID>
+    <ID>MagicNumber:JumpPathWindow.kt$JumpPathWindow$100</ID>
+    <ID>MagicNumber:JumpPathWindow.kt$JumpPathWindow$100.0</ID>
+    <ID>MagicNumber:JumpPathWindow.kt$JumpPathWindow$1000.0</ID>
+    <ID>MagicNumber:JumpPathWindow.kt$JumpPathWindow.Companion$100f</ID>
+    <ID>MagicNumber:JumpStrategy.kt$JumpStrategy$1.4826</ID>
+    <ID>MagicNumber:JumpStrategy.kt$JumpStrategy$100</ID>
+    <ID>MagicNumber:JumpStrategy.kt$JumpStrategy$1000</ID>
+    <ID>MagicNumber:JumpStrategy.kt$JumpStrategy$1000.0</ID>
+    <ID>MagicNumber:JumpStrategy.kt$JumpStrategy$1000f</ID>
+    <ID>MagicNumber:JumpStrategy.kt$JumpStrategy$100f</ID>
+    <ID>MagicNumber:JumpStrategy.kt$JumpStrategy$180</ID>
+    <ID>MagicNumber:JumpStrategy.kt$JumpStrategy$1e-12</ID>
+    <ID>MagicNumber:JumpStrategy.kt$JumpStrategy$2</ID>
+    <ID>MagicNumber:JumpStrategy.kt$JumpStrategy$2055f</ID>
+    <ID>MagicNumber:JumpStrategy.kt$JumpStrategy$3</ID>
+    <ID>MagicNumber:JumpStrategy.kt$JumpStrategy$360</ID>
+    <ID>MagicNumber:JumpStrategy.kt$JumpStrategy$4</ID>
+    <ID>MagicNumber:JumpStrategy.kt$JumpStrategy$45.3f</ID>
+    <ID>MagicNumber:JumpStrategy.kt$JumpStrategy$5</ID>
+    <ID>MagicNumber:JumpStrategy.kt$JumpStrategy$60.7f</ID>
+    <ID>MagicNumber:JumpStrategy.kt$JumpStrategy$9.81f</ID>
+    <ID>MagicNumber:LoadVelocityProfile.kt$LoadVelocityProfile.Companion$0.15f</ID>
+    <ID>MagicNumber:LoadVelocityProfile.kt$LoadVelocityProfile.Companion$0.17f</ID>
+    <ID>MagicNumber:LoadVelocityProfile.kt$LoadVelocityProfile.Companion$0.30f</ID>
+    <ID>MagicNumber:MeasurementValidator.kt$MeasurementValidator$0.20f</ID>
+    <ID>MagicNumber:MeasurementValidator.kt$MeasurementValidator$0.50f</ID>
+    <ID>MagicNumber:MeasurementValidator.kt$MeasurementValidator$0.5f</ID>
+    <ID>MagicNumber:MeasurementValidator.kt$MeasurementValidator$100</ID>
+    <ID>MagicNumber:PlateTracker.kt$PlateTracker$0xFF</ID>
+    <ID>MagicNumber:PlateTracker.kt$PlateTracker$1000f</ID>
+    <ID>MagicNumber:PlateTracker.kt$PlateTracker$3</ID>
+    <ID>MagicNumber:PlateTracker.kt$PlateTracker$3f</ID>
+    <ID>MagicNumber:PlateTracker.kt$PlateTracker$4</ID>
+    <ID>MagicNumber:PoseKeypoint.kt$PoseResult$1000</ID>
+    <ID>MagicNumber:PoseValidator.kt$PoseValidator$11</ID>
+    <ID>MagicNumber:PoseValidator.kt$PoseValidator$12</ID>
+    <ID>MagicNumber:PoseValidator.kt$PoseValidator$13</ID>
+    <ID>MagicNumber:PoseValidator.kt$PoseValidator$15</ID>
+    <ID>MagicNumber:PoseValidator.kt$PoseValidator$23</ID>
+    <ID>MagicNumber:PoseValidator.kt$PoseValidator$24</ID>
+    <ID>MagicNumber:PoseValidator.kt$PoseValidator$25</ID>
+    <ID>MagicNumber:PoseValidator.kt$PoseValidator$26</ID>
+    <ID>MagicNumber:PoseValidator.kt$PoseValidator$27</ID>
+    <ID>MagicNumber:PoseValidator.kt$PoseValidator$28</ID>
+    <ID>MagicNumber:PoseValidator.kt$PoseValidator$7</ID>
+    <ID>MagicNumber:PoseValidator.kt$PoseValidator$8</ID>
+    <ID>MagicNumber:Rep.kt$Rep$0.8f</ID>
+    <ID>MagicNumber:RepJumpData.kt$RepJumpData$10f</ID>
+    <ID>MagicNumber:RepJumpData.kt$RepJumpData.Companion$100f</ID>
+    <ID>MagicNumber:RepQualityScore.kt$ScoreGrade.BAD$0xFFE53935</ID>
+    <ID>MagicNumber:RepQualityScore.kt$ScoreGrade.Companion$40</ID>
+    <ID>MagicNumber:RepQualityScore.kt$ScoreGrade.Companion$60</ID>
+    <ID>MagicNumber:RepQualityScore.kt$ScoreGrade.Companion$75</ID>
+    <ID>MagicNumber:RepQualityScore.kt$ScoreGrade.Companion$90</ID>
+    <ID>MagicNumber:RepQualityScore.kt$ScoreGrade.EXCELLENT$0xFF4CAF50</ID>
+    <ID>MagicNumber:RepQualityScore.kt$ScoreGrade.FAIR$0xFFFFEB3B</ID>
+    <ID>MagicNumber:RepQualityScore.kt$ScoreGrade.GOOD$0xFF8BC34A</ID>
+    <ID>MagicNumber:RepQualityScore.kt$ScoreGrade.POOR$0xFFFF9800</ID>
+    <ID>MagicNumber:RepQualityScorer.kt$RepQualityScorer$0.10f</ID>
+    <ID>MagicNumber:RepQualityScorer.kt$RepQualityScorer$0.5f</ID>
+    <ID>MagicNumber:RepQualityScorer.kt$RepQualityScorer$0.6f</ID>
+    <ID>MagicNumber:RepQualityScorer.kt$RepQualityScorer$0.8f</ID>
+    <ID>MagicNumber:RepQualityScorer.kt$RepQualityScorer$10</ID>
+    <ID>MagicNumber:RepQualityScorer.kt$RepQualityScorer$15</ID>
+    <ID>MagicNumber:RepQualityScorer.kt$RepQualityScorer$20</ID>
+    <ID>MagicNumber:RepQualityScorer.kt$RepQualityScorer$25</ID>
+    <ID>MagicNumber:RepQualityScorer.kt$RepQualityScorer$3</ID>
+    <ID>MagicNumber:RepQualityScorer.kt$RepQualityScorer$30</ID>
+    <ID>MagicNumber:RepQualityScorer.kt$RepQualityScorer$5</ID>
+    <ID>MagicNumber:RepQualityScorer.kt$RepQualityScorer$8</ID>
+    <ID>MagicNumber:RepSegmenter.kt$RepSegmenter$1_000</ID>
+    <ID>MagicNumber:RepSegmenter.kt$RepSegmenter$1_000_000f</ID>
+    <ID>MagicNumber:RestTimerState.kt$RestTimerState$60</ID>
+    <ID>MagicNumber:RollingMedian.kt$500</ID>
+    <ID>MagicNumber:Set.kt$Set$100f</ID>
+    <ID>MagicNumber:SnatchStrategy.kt$SnatchStrategy$0.3f</ID>
+    <ID>MagicNumber:SnatchStrategy.kt$SnatchStrategy$100</ID>
+    <ID>MagicNumber:SnatchStrategy.kt$SnatchStrategy$1000</ID>
+    <ID>MagicNumber:SnatchStrategy.kt$SnatchStrategy$1_000_000f</ID>
+    <ID>MagicNumber:SnatchStrategy.kt$SnatchStrategy$9.81f</ID>
+    <ID>MagicNumber:SquatDepthType.kt$SquatDepthType$0.02f</ID>
+    <ID>MagicNumber:SquatDepthType.kt$SquatDepthType.Companion$45f</ID>
+    <ID>MagicNumber:SquatDepthType.kt$SquatDepthType.Companion$60f</ID>
+    <ID>MagicNumber:SquatDepthType.kt$SquatDepthType.Companion$85f</ID>
+    <ID>MagicNumber:SquatDepthType.kt$SquatDepthType.Companion$95f</ID>
+    <ID>MagicNumber:SquatDepthType.kt$SquatDepthType.FULL$0.35f</ID>
+    <ID>MagicNumber:SquatDepthType.kt$SquatDepthType.HALF$0.22f</ID>
+    <ID>MagicNumber:SquatDepthType.kt$SquatDepthType.POWERLIFTING$0.30f</ID>
+    <ID>MagicNumber:SquatDepthType.kt$SquatDepthType.QUARTER$0.12f</ID>
+    <ID>MagicNumber:SquatDepthValidator.kt$SquatDepthValidator$0.02f</ID>
+    <ID>MagicNumber:SquatDepthValidator.kt$SquatDepthValidator$0.05f</ID>
+    <ID>MagicNumber:SquatDepthValidator.kt$SquatDepthValidator$0.08f</ID>
+    <ID>MagicNumber:SquatDepthValidator.kt$SquatDepthValidator$0.12f</ID>
+    <ID>MagicNumber:SquatDepthValidator.kt$SquatDepthValidator$0.15f</ID>
+    <ID>MagicNumber:SquatDepthValidator.kt$SquatDepthValidator$100</ID>
+    <ID>MagicNumber:SquatDepthValidator.kt$SquatDepthValidator$180f</ID>
+    <ID>MagicNumber:SquatDepthValidator.kt$SquatDepthValidator$360f</ID>
+    <ID>MagicNumber:SquatDepthValidator.kt$SquatDepthValidator$45f</ID>
+    <ID>MagicNumber:SquatDepthValidator.kt$SquatDepthValidator$60f</ID>
+    <ID>MagicNumber:SquatDepthValidator.kt$SquatDepthValidator$85f</ID>
+    <ID>MagicNumber:SquatDepthValidator.kt$SquatDepthValidator$95f</ID>
+    <ID>MagicNumber:SquatStrategyBase.kt$SquatStrategyBase$9.81f</ID>
+    <ID>MagicNumber:StandingScale.kt$StandingScale$3</ID>
+    <ID>MagicNumber:StandingScale.kt$StandingScale$4</ID>
+    <ID>MagicNumber:TempoPrescription.kt$TempoPrescription.Companion$4</ID>
+    <ID>MagicNumber:TempoTracker.kt$TempoAdherence$0.2f</ID>
+    <ID>MagicNumber:TempoTracker.kt$TempoAdherence$0.4f</ID>
+    <ID>MagicNumber:TempoTracker.kt$TempoState$1000f</ID>
+    <ID>MagicNumber:TempoTracker.kt$TempoTracker$0.7f</ID>
+    <ID>MagicNumber:TempoTracker.kt$TempoTracker$1.3f</ID>
+    <ID>MagicNumber:ValueObjects.kt$Percentage$100f</ID>
+    <ID>MagicNumber:VelocityData.kt$VelocityZone.FAST$0.7f</ID>
+    <ID>MagicNumber:VelocityData.kt$VelocityZone.MODERATE$0.5f</ID>
+    <ID>MagicNumber:VelocityData.kt$VelocityZone.MODERATE$0.7f</ID>
+    <ID>MagicNumber:VelocityData.kt$VelocityZone.SLOW$0.3f</ID>
+    <ID>MagicNumber:VelocityData.kt$VelocityZone.SLOW$0.5f</ID>
+    <ID>MagicNumber:VelocityData.kt$VelocityZone.VERY_SLOW$0.3f</ID>
+    <ID>MagicNumber:VideoSpeedCheck.kt$VideoSpeedCheck$4.0</ID>
+    <ID>MagicNumber:VideoSpeedCheck.kt$VideoSpeedCheck$8.0</ID>
+    <ID>MagicNumber:VideoTimeBase.kt$VideoTimeBase.Result$1_000_000.0</ID>
+    <ID>MaxLineLength:AnalyzeRepUseCaseTest.kt$AnalyzeRepUseCaseTest$bufferedFrames = List(perFrame.size) { AnalyzeRepUseCase.RepFrame(mockk(relaxed = true), MovementPhase.CONCENTRIC) }</ID>
+    <ID>MaxLineLength:AnalyzeRepUseCaseTest.kt$AnalyzeRepUseCaseTest$perFrame.map { FormValidationResult(isValid = it.none { i -&gt; i.severity == Severity.CRITICAL }, issues = it) }</ID>
+    <ID>MaxLineLength:AnalyzeVideoReboundTest.kt$AnalyzeVideoReboundTest$assertEquals("contact $i", pogoContacts[i - 1] * 1000, summary.repContactTimesMs[i]!!.toDouble(), 1000.0 / 240)</ID>
+    <ID>MaxLineLength:AnalyzeVideoReboundTest.kt$AnalyzeVideoReboundTest$private</ID>
+    <ID>MaxLineLength:AnalyzeVideoReboundTest.kt$AnalyzeVideoReboundTest$val trueBestFive = (1 until flights.size).map { flights[it] / contacts[it - 1] }.sortedDescending().take(5).average()</ID>
+    <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$"ROM %.2f m, ecc %.2f m/s over %.2f s, pause %d ms, con %.2f m/s over %.2f s, peak %.2f m/s"</ID>
+    <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$(previousPhase == MovementPhase.IDLE || (barTrack != null &amp;&amp; previousPhase == MovementPhase.ECCENTRIC))</ID>
+    <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$?:</ID>
+    <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$Frame</ID>
+    <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$RepSegmenter.RejectionReason.CROSSED_GAP -&gt; "$span, crossed a %.1f s tracking gap (travel %.2f m)".format(r.gapUs / 1e6, r.depth)</ID>
+    <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$RepSegmenter.RejectionReason.NEVER_RETURNED -&gt; "$span, did not return to the top before the end (travel %.2f m)".format(r.depth)</ID>
+    <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$RepSegmenter.RejectionReason.TOO_SHALLOW -&gt; "$span, descended only %.2f m, under the %.2f m a rep needs".format(r.depth, minDescent)</ID>
+    <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$TAG</ID>
+    <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$barTrack</ID>
+    <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$excursion = jumpWindow?.excursion.takeUnless { params.exerciseType == ExerciseType.APPROACH_JUMP }</ID>
+    <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$if</ID>
+    <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$if (pose.timestampUs &lt;= it.untilUs &amp;&amp; newPhase != MovementPhase.TOP) it.frames += AnalyzeRepUseCase.RepFrame(pose, newPhase) else finishLanding()</ID>
+    <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$it.takeoffVelocity?.let { v -&gt; "%.2f m/s (%.1f cm)".format(v, it.velocityHeightCm) } ?: "n/a"</ID>
+    <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$logger</ID>
+    <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$logger.i(TAG, "Analyzing ${params.videoFile.name} exercise=${params.exerciseType} weight=${params.weight.value}")</ID>
+    <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$logger.i(TAG, "Plate ignored: it moved %.3f m, too little to be the bar (a static circle)".format(travel))</ID>
+    <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$val</ID>
+    <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$val barTrack = if (isSquat || params.exerciseType.tracksBarPlate()) barTrack(params, poseResults, plateTrack, kept) else null</ID>
+    <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$val coverage = if (repFrames.isEmpty()) 0f else repFrames.count { observed[it] != null }.toFloat() / repFrames.size</ID>
+    <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$val plateTrack = barTrack(BarTrackSource.PLATE, timesUs, heights, PLATE_MEASUREMENT_NOISE, minDescent, direction)</ID>
+    <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$val velocities = barTrack?.velocities() ?: BidirectionalVelocityCalculator.calculateVelocities(positionSamples)</ID>
+    <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$val windows = if (params.exerciseType.isJumpExercise()) jumpWindows(params, coarse.poses) else emptyList()</ID>
+    <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase.Companion$/** Spans between consecutive poses 2.5 times the usual spacing or more: frames the pose model found no one in. */</ID>
+    <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase.Companion$internal</ID>
+    <ID>MaxLineLength:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase.SquatContext$/** Diagnostics: meters per normalized-y/image-height unit at each pose, from a calculator session of its own. */</ID>
+    <ID>MaxLineLength:AnalyzeVideoUseCaseTest.kt$AnalyzeVideoUseCaseTest$/** Three deadlifts at 30 fps as the bar's height above the floor (m): 1 s on it, pulls of 0.5 m, rep 2 a dead stop. */</ID>
+    <ID>MaxLineLength:BenchPressStrategy.kt$BenchPressStrategy$logger.d(TAG, "CONCENTRIC: returnDist=%.2f m, elbowAngle=${elbowAngle?.let { "%.1f°".format(it) } ?: "N/A"}, nearStart=$nearStart, elbowsExtended=$elbowsExtended".format(returnDistance))</ID>
+    <ID>MaxLineLength:BenchPressStrategy.kt$BenchPressStrategy$private</ID>
+    <ID>MaxLineLength:BenchPressStrategy.kt$BenchPressStrategy$shouldersY = bodyPositions.shouldersY?.let { positionCalculator.pixelsToMeters(it, poseResult, calibrationData) }</ID>
+    <ID>MaxLineLength:BidirectionalVelocityCalculatorTest.kt$BidirectionalVelocityCalculatorTest$PositionSample(positionMeters = 2f * (i * periodUs / 1e6).toFloat(), timestampMs = us / 1000, timestampUs = us)</ID>
+    <ID>MaxLineLength:BodyPositionCalculator.kt$BodyPositionCalculator$?.</ID>
+    <ID>MaxLineLength:BodyPositionCalculator.kt$BodyPositionCalculator$CalibrationResult(body / HEAD_TO_ANKLE_SHARE_OF_HEIGHT / calibrationData.userHeight, CalibrationQuality.OPTIMAL)</ID>
+    <ID>MaxLineLength:BodyPositionCalculator.kt$BodyPositionCalculator$CalibrationResult(torso / headToHipShare(calibrationData) / calibrationData.userHeight, CalibrationQuality.ESTIMATED)</ID>
+    <ID>MaxLineLength:BodyPositionCalculator.kt$BodyPositionCalculator$ids.map { landmarks.getOrNull(it) }.filterNotNull().filter { it.visibility &gt;= PoseKeypoint.VISIBILITY_THRESHOLD }</ID>
+    <ID>MaxLineLength:BodyPositionCalculator.kt$BodyPositionCalculator$logger.i(TAG, "Scale held for the set: ${estimate.pixelsPerMeter} px/m, from ${estimate.frames} standing frames")</ID>
+    <ID>MaxLineLength:BodyPositionCalculator.kt$BodyPositionCalculator$span(head, ankles) / HEAD_TO_ANKLE_SHARE_OF_HEIGHT / calibrationData.userHeight</ID>
+    <ID>MaxLineLength:BodyPositionCalculator.kt$BodyPositionCalculator$span(head, hips) / headToHipShare(calibrationData) / calibrationData.userHeight</ID>
+    <ID>MaxLineLength:BodyPositionCalculator.kt$BodyPositionCalculator$span(hips, ankles) / hipToAnkleShare(calibrationData) / calibrationData.userHeight</ID>
+    <ID>MaxLineLength:BodyPositionCalculator.kt$BodyPositionCalculator$val measures = measured.quality == CalibrationQuality.OPTIMAL || measured.quality == CalibrationQuality.ESTIMATED</ID>
+    <ID>MaxLineLength:BodyPositionCalculatorTest.kt$BodyPositionCalculatorTest$p.copy(landmarks = p.landmarks.map { if (it.visibility &gt; 0f) it.copy(y = 0.5f + (it.y - 0.5f) / 2) else it })</ID>
+    <ID>MaxLineLength:BodyPositionCalculatorTest.kt$BodyPositionCalculatorTest$set(0.20f + 0.28f * depth, PoseResult.NOSE, PoseResult.LEFT_EYE, PoseResult.RIGHT_EYE, PoseResult.LEFT_EAR, PoseResult.RIGHT_EAR)</ID>
+    <ID>MaxLineLength:BodyPositionCalculatorTest.kt$BodyPositionCalculatorTest$val shoulderDrop = calculator.pixelsToMeters(0.54f, bottom, calibration) - calculator.pixelsToMeters(0.26f, top, calibration)</ID>
+    <ID>MaxLineLength:CameraAlignmentChecker.kt$CameraAlignmentChecker$"Camera is tilted ${abs(avgTilt).toInt()}° and viewing from side. Hold phone upright and face camera directly."</ID>
+    <ID>MaxLineLength:CameraAlignmentChecker.kt$CameraAlignmentChecker$"Please face the camera directly (front view). Current shoulder width: ${(shoulderWidthToHeightRatio * 100).toInt()}% of height."</ID>
+    <ID>MaxLineLength:CameraAlignmentCheckerTest.kt$CameraAlignmentCheckerTest$Triple("Landscape Front", PoseResultTestFixtures.createLandscapePose(true), AlignmentIssue.TILTED)</ID>
+    <ID>MaxLineLength:CameraAlignmentCheckerTest.kt$CameraAlignmentCheckerTest$Triple("Portrait Front", PoseResultTestFixtures.createPortraitPose(true), AlignmentIssue.TILTED)</ID>
+    <ID>MaxLineLength:CameraAlignmentCheckerTest.kt$CameraAlignmentCheckerTest$Triple("Square Front", PoseResultTestFixtures.createSquarePose(true), AlignmentIssue.TILTED)</ID>
+    <ID>MaxLineLength:CameraAlignmentCheckerTest.kt$CameraAlignmentCheckerTest$println("$name: issue=${result.issue}, tilt=${result.tiltAngleDegrees}, shoulderRatio=${result.shoulderWidthToHeightRatio}")</ID>
+    <ID>MaxLineLength:CameraAlignmentCheckerTest.kt$CameraAlignmentCheckerTest$val (landscapeAR, landscapeIsPortrait) = getOrientationInfo(landscapeTilted.imageWidth, landscapeTilted.imageHeight)</ID>
+    <ID>MaxLineLength:CatchTypeTest.kt$CatchTypeTest$private</ID>
+    <ID>MaxLineLength:CleanStrategy.kt$CleanStrategy$.</ID>
+    <ID>MaxLineLength:CleanStrategy.kt$CleanStrategy$kneesX = bodyPositions.kneesX?.let { positionCalculator.pixelsToMeters(it, poseResult, calibrationData) }</ID>
+    <ID>MaxLineLength:CleanStrategy.kt$CleanStrategy$logger.d(TAG, "CATCH/RECOVERY: hipAngle=${hipAngle?.let { "%.1f°".format(it) } ?: "N/A"}, kneeAngle=${kneeAngle?.let { "%.1f°".format(it) } ?: "N/A"}")</ID>
+    <ID>MaxLineLength:CleanStrategy.kt$CleanStrategy$logger.d(TAG, "Phase: BOTTOM/SECOND_PULL -&gt; CONCENTRIC/CATCH (wristVelocity: %.2f m/s)".format(wristVelocity))</ID>
+    <ID>MaxLineLength:CleanStrategy.kt$CleanStrategy$logger.d(TAG, "Phase: ECCENTRIC/FIRST_PULL -&gt; BOTTOM/SECOND_PULL (hipVelocity: %.2f m/s)".format(hipVelocity))</ID>
+    <ID>MaxLineLength:CleanStrategy.kt$CleanStrategy$logger.d(TAG, "SECOND_PULL: wristVelocity=${wristVelocity?.let { "%.2f m/s".format(it) } ?: "N/A"}, peakPull=${updatedPeakPullVelocity?.let { "%.2f m/s".format(it) } ?: "N/A"}")</ID>
+    <ID>MaxLineLength:CleanStrategy.kt$CleanStrategy$logger.d(TAG, "Starting positions set: wristsY=%.2f m, hipsY=${hipsY?.let { "%.2f m".format(it) } ?: "N/A"}".format(wristsY))</ID>
+    <ID>MaxLineLength:CleanStrategy.kt$CleanStrategy$val settled = state.catchTime?.let { poseResult.timestampUs / 1000 - it &gt;= ExerciseThresholds.Catch.SETTLE_MS } ?: true</ID>
+    <ID>MaxLineLength:CleanStrategy.kt$CleanStrategy$while (anchor + 1 &lt; i &amp;&amp; pose.timestamp - samples[anchor + 1].first.timestamp &gt;= ExerciseThresholds.Clean.BAR_CRASH_WINDOW_MS) anchor++</ID>
+    <ID>MaxLineLength:CleanStrategyIntegrationTest.kt$CleanStrategyIntegrationTest$// Frame 6 (t=1600, 300 ms after the catch): recovery — hips return near starting position (fallback path, low-visibility landmarks)</ID>
+    <ID>MaxLineLength:DeadliftScoringChecksTest.kt$DeadliftScoringChecksTest$return PoseResult(landmarks = landmarks, timestamp = 0L, imageWidth = 1080, imageHeight = 1920, isPortrait = true)</ID>
+    <ID>MaxLineLength:DeadliftScoringChecksTest.kt$DeadliftScoringChecksTest$val issues = strategy.validateForm(pose { side(left = true, visibility = 1f, wristX = 0.53f) }, calibrationData).issues</ID>
+    <ID>MaxLineLength:DeadliftScoringChecksTest.kt$DeadliftScoringChecksTest$val issues = strategy.validateForm(pose { side(left = true, visibility = 1f, wristX = 0.65f) /* 12% of width: about 13 cm */ }, calibrationData).issues</ID>
+    <ID>MaxLineLength:DeadliftStrategy.kt$DeadliftStrategy$kneesX = bodyPositions.kneesX?.let { positionCalculator.pixelsToMeters(it, poseResult, calibrationData) }</ID>
+    <ID>MaxLineLength:DeadliftStrategy.kt$DeadliftStrategy$logger.d(TAG, "CONCENTRIC: liftHeight=%.2f m, sufficient=$sufficientHeight, lockout=${lockout?.achieved}".format(liftHeight))</ID>
+    <ID>MaxLineLength:DeadliftStrategy.kt$DeadliftStrategy$logger.d(TAG, "Starting position set: hips=%.2f m, torsoAngle=${initialTorsoAngle?.let { "%.1f°".format(it) } ?: "N/A"}".format(hipsY))</ID>
+    <ID>MaxLineLength:DeadliftStrategy.kt$DeadliftStrategy$while (anchor + 1 &lt; i &amp;&amp; pose.timestamp - pull[anchor + 1].timestamp &gt;= ExerciseThresholds.Deadlift.HITCH_MS) anchor++</ID>
+    <ID>MaxLineLength:ExerciseThresholds.kt$ExerciseThresholds.BenchPress$/** Wrist height is median-filtered over this window (ms) so single-frame landmark jumps do not break the pause */</ID>
+    <ID>MaxLineLength:ExerciseThresholds.kt$ExerciseThresholds.Catch$/** Hips at or below the knees at the lowest point is a squat catch, above is a power catch (m, 0 = knee level) */</ID>
+    <ID>MaxLineLength:ExerciseThresholds.kt$ExerciseThresholds.Clean$/** Wrist height is median-filtered over this window (ms) so single-frame landmark jumps do not read as a crash */</ID>
+    <ID>MaxLineLength:ExerciseThresholds.kt$ExerciseThresholds.Deadlift$/** Wrist height is median-filtered over this window (ms) so single-frame landmark jumps do not read as a stall */</ID>
+    <ID>MaxLineLength:ExerciseThresholds.kt$ExerciseThresholds.Jump$/** Approach jumps: a toe planted this long is in stance, and its height is the floor (3 frames at 40 fps, 4 at 30) */</ID>
+    <ID>MaxLineLength:ExerciseThresholds.kt$ExerciseThresholds.Jump$/** Approach jumps: stance heights older than this are dropped when looking for the floor (15 frames at 30 fps) */</ID>
+    <ID>MaxLineLength:ExerciseThresholds.kt$ExerciseThresholds.Jump$/** Landing drop from the flight's timing may differ from the measured one by this much, in cm (under a frame) */</ID>
+    <ID>MaxLineLength:ExerciseThresholds.kt$ExerciseThresholds.Jump$/** Toe descent speed, in body spans per second, below which falling feet count as landed (~0.7 cm per frame at 30 fps) */</ID>
+    <ID>MaxLineLength:GetAnalyticsSummaryUseCaseTest.kt$GetAnalyticsSummaryUseCaseTest$assertNull(useCase(GetAnalyticsSummaryUseCase.Params(ExerciseType.BACK_SQUAT, TimeRange.ALL)).forceVelocityProfile)</ID>
+    <ID>MaxLineLength:GetAnalyticsSummaryUseCaseTest.kt$GetAnalyticsSummaryUseCaseTest$assertNull(useCase(GetAnalyticsSummaryUseCase.Params(ExerciseType.VERTICAL_JUMP, TimeRange.ALL)).forceVelocityProfile)</ID>
+    <ID>MaxLineLength:JumpFitCheck.kt$JumpFitCheck$"%.1f cm vs %.1f cm from times (%s)".format(landingDropCm, landingDropFromTimesCm, if (timingOk) "ok" else "off")</ID>
+    <ID>MaxLineLength:JumpFlightValidatorTest.kt$JumpFlightValidatorTest$private</ID>
+    <ID>MaxLineLength:JumpLandingAndPowerTest.kt$JumpLandingAndPowerTest$assertNull(strategy().pushOffMechanics(jump40, excursion40, CalibrationData(500f, userHeight, 0.45f), Kilograms(0f)))</ID>
+    <ID>MaxLineLength:JumpLandingAndPowerTest.kt$JumpLandingAndPowerTest$assertNull(strategy().pushOffMechanics(jump40, excursion40.copy(flightRiseCm = null), calibration(75f), Kilograms(0f)))</ID>
+    <ID>MaxLineLength:JumpLandingAndPowerTest.kt$JumpLandingAndPowerTest$assertNull(strategy(ExerciseType.APPROACH_JUMP).pushOffMechanics(jump40, excursion40, calibration(75f), Kilograms(0f)))</ID>
+    <ID>MaxLineLength:JumpLandingAndPowerTest.kt$JumpLandingAndPowerTest$private</ID>
+    <ID>MaxLineLength:JumpLandingAndPowerTest.kt$JumpLandingAndPowerTest$val m = strategy(ExerciseType.LOADED_JUMP).pushOffMechanics(jump40, excursion40, calibration(75f), Kilograms(20f))!!</ID>
+    <ID>MaxLineLength:JumpMechanicsTest.kt$JumpMechanicsTest$val excursion = JumpExcursion(countermovementCm = 30f, peakRiseCm = 50f, standingYCm = 100f, flightRiseCm = null)</ID>
+    <ID>MaxLineLength:JumpPathWindow.kt$JumpPathWindow$fun</ID>
+    <ID>MaxLineLength:JumpPathWindow.kt$JumpPathWindow$takeoffVelocity?.takeIf { timed }?.let { timingCheck(check, it, takeoffMs, landingMs, ref.cmPerUnitY) } ?: check</ID>
+    <ID>MaxLineLength:JumpPathWindowTest.kt$JumpPathWindowTest$private</ID>
+    <ID>MaxLineLength:JumpPathWindowTest.kt$JumpPathWindowTest$val</ID>
+    <ID>MaxLineLength:JumpReplayTest.kt$JumpReplayTest$/** Replays poses exported from a recording through [JumpStrategy]; runs only with REPLAY_POSES=&lt;file&gt; (exercise from REPLAY_EXERCISE, default VERTICAL_JUMP); writes &lt;file&gt;.log, every frame with REPLAY_VERBOSE=1. */</ID>
+    <ID>MaxLineLength:JumpReplayTest.kt$JumpReplayTest$println("${pose.timestamp} ${state.currentPhase} -&gt; ${result.newState.currentPhase} rep=${result.repCompleted} ${result.debugInfo}")</ID>
+    <ID>MaxLineLength:JumpReplayTest.kt$JumpReplayTest$result.jump?.let { println("EXCURSION " + window.pathForLanding(pose.timestamp, it.flightTimeMs, it.takeoffAtMs, it.landingAtMs).excursion) }</ID>
+    <ID>MaxLineLength:JumpReplayTest.kt$JumpReplayTest$val point = com?.let { (x, y) -&gt; BarPathPoint(x, y, x * 100f, y * 100f, MetersPerSecond(0f), pose.timestamp) }</ID>
+    <ID>MaxLineLength:JumpReplayTest.kt$JumpReplayTest$val pose = PoseResult(landmarks, o["t"]!!.jsonPrimitive.long, o["w"]!!.jsonPrimitive.int, o["h"]!!.jsonPrimitive.int, true)</ID>
+    <ID>MaxLineLength:JumpStrategy.kt$JumpStrategy$(previousRise - rise) * 1000f / (timestamp - tracking.previousTimestamp) &lt; Jump.SETTLED_DESCENT_SPEED * tracking.bodySpan</ID>
+    <ID>MaxLineLength:JumpStrategy.kt$JumpStrategy$.</ID>
+    <ID>MaxLineLength:JumpStrategy.kt$JumpStrategy$ToeTrack(toe.x, toe.y, before.slowSinceMs ?: tracking.previousTimestamp, ys.drop(fresh), times.drop(fresh))</ID>
+    <ID>MaxLineLength:JumpStrategy.kt$JumpStrategy$baselineHipsY = tracking.baselineHipsY + smoothing(Jump.BASELINE_SMOOTHING, tracking.previousTimestamp, timestamp) * (frame.hipsY - tracking.baselineHipsY)</ID>
+    <ID>MaxLineLength:JumpStrategy.kt$JumpStrategy$bodySpan = if (frame.headOutTop) span else span + smoothing(Jump.APPROACH_SPAN_SMOOTHING, tracking.previousTimestamp, timestamp) * ((planted.y - frame.headY) - span)</ID>
+    <ID>MaxLineLength:JumpStrategy.kt$JumpStrategy$if</ID>
+    <ID>MaxLineLength:JumpStrategy.kt$JumpStrategy$if (samples.size &lt; Jump.MIN_FIT_SAMPLES || samples.last().first - samples.first().first &lt; Jump.MIN_FIT_MS) return null</ID>
+    <ID>MaxLineLength:JumpStrategy.kt$JumpStrategy$newState = state.copy(currentPhase = MovementPhase.IDLE, jump = baselineFrom(frame, timestamp, tracking))</ID>
+    <ID>MaxLineLength:JumpStrategy.kt$JumpStrategy$phase == MovementPhase.BOTTOM &amp;&amp; recovered &gt; 2 * Jump.TURNAROUND_LEVEL * span -&gt; MovementPhase.CONCENTRIC</ID>
+    <ID>MaxLineLength:JumpStrategy.kt$JumpStrategy$private</ID>
+    <ID>MaxLineLength:JumpStrategy.kt$JumpStrategy$val</ID>
+    <ID>MaxLineLength:JumpStrategy.kt$JumpStrategy$val fittedFlightMs = fitFlightMs(airborneSamples(tracking.flightSamples, landingLevel), takeoffGround, landingGround)</ID>
+    <ID>MaxLineLength:JumpStrategy.kt$JumpStrategy$val fresh = times.indexOfFirst { timestamp - it &lt;= Jump.APPROACH_STANCE_WINDOW_MS }.let { if (it &lt; 0) times.size else it }</ID>
+    <ID>MaxLineLength:JumpStrategy.kt$JumpStrategy$val landed = if (approach) grounded else grounded.copy(jump = grounded.jump?.copy(contactStartMs = landingMs + clipMs))</ID>
+    <ID>MaxLineLength:JumpStrategy.kt$JumpStrategy$val times = if (ys.size &gt; before.stanceYs.size) before.stanceTimesMs + timestamp else before.stanceTimesMs</ID>
+    <ID>MaxLineLength:JumpStrategy.kt$JumpStrategy.Frame$*</ID>
+    <ID>MaxLineLength:JumpStrategyTest.kt$JumpStrategyTest$/** A pose with the hips (and everything above) lowered by [dip] and the whole body raised by [rise], both in meters. */</ID>
+    <ID>MaxLineLength:JumpStrategyTest.kt$JumpStrategyTest$assertTrue("flight time should overestimate: ${jump.height.value}", jump.height.value &gt; expectedHeight(flightS) + 0.02f)</ID>
+    <ID>MaxLineLength:JumpStrategyTest.kt$JumpStrategyTest$if</ID>
+    <ID>MaxLineLength:JumpStrategyTest.kt$JumpStrategyTest$private</ID>
+    <ID>MaxLineLength:KneeAngleDepthTest.kt$KneeAngleDepthTest$headY = null</ID>
+    <ID>MaxLineLength:PlateTracker.kt$PlateTracker$seed != null -&gt; SeedWindow(SEED_BESIDE_PLATE, SEED_ABOVE_PLATE, SEED_BELOW_PLATE).scaled(TAP_WINDOW_SCALE)</ID>
+    <ID>MaxLineLength:PlateTracker.kt$PlateTracker.Companion$if (scale.quality != CalibrationQuality.OPTIMAL &amp;&amp; scale.quality != CalibrationQuality.ESTIMATED) return null</ID>
+    <ID>MaxLineLength:PlateTrackerRealVideoTest.kt$PlateTrackerRealVideoTest$PoseKeypoint(a[0].jsonPrimitive.float, a[1].jsonPrimitive.float, a[2].jsonPrimitive.float, a[3].jsonPrimitive.float)</ID>
+    <ID>MaxLineLength:PlateTrackerTest.kt$PlateTrackerTest$assertNull(PlateTracker.barHint(pose(PoseKeypoint(0f, 0f, 0f, 0f), PoseKeypoint(0f, 0f, 0f, 0f)), ExerciseType.DEADLIFT))</ID>
+    <ID>MaxLineLength:PlateTrackerTest.kt$PlateTrackerTest$for</ID>
+    <ID>MaxLineLength:PoseSanityTest.kt$PoseSanityTest$assertFalse(PoseSanity.isPlausible(pose(head = 0.65f, shoulders = 0.66f, hips = 0.56f, knees = 0.46f, ankles = 0.39f)))</ID>
+    <ID>MaxLineLength:PoseSanityTest.kt$PoseSanityTest$fun set(y: Float?, vararg ids: Int)</ID>
+    <ID>MaxLineLength:PoseSanityTest.kt$PoseSanityTest$private</ID>
+    <ID>MaxLineLength:ProcessWorkoutFrameUseCase.kt$ProcessWorkoutFrameUseCase$logger.d(TAG, "Phase transition: ${exerciseState.currentPhase} -&gt; ${phaseTransitionResult.newState.currentPhase}")</ID>
+    <ID>MaxLineLength:ProcessWorkoutFrameUseCase.kt$ProcessWorkoutFrameUseCase$val context = "exercise=${params.exerciseType.name}, timestamp=${params.timestamp}, recording=${params.isRecording}"</ID>
+    <ID>MaxLineLength:RecordingInfo.kt$RecordingInfo$*</ID>
+    <ID>MaxLineLength:Rep.kt$Rep$*</ID>
+    <ID>MaxLineLength:RepJumpData.kt$RepJumpData.Companion$JumpPathSample(it.timestamp, it.normalizedX, it.normalizedY, it.realWorldXCm, it.realWorldYCm, it.velocity.value)</ID>
+    <ID>MaxLineLength:RepQualityScorerTest.kt$RepQualityScorerTest$depthValidation = DepthValidationResult(isValid = false, confidence = 0.2f, methods = emptyList(), shortfallCm = 4f)</ID>
+    <ID>MaxLineLength:RepSegmenter.kt$RepSegmenter$private</ID>
+    <ID>MaxLineLength:RepSegmenter.kt$RepSegmenter$val restUs = if (previousEnd &lt; 0) 0L else samples[r.eccentricStart].timestampUs - samples[previousEnd].timestampUs</ID>
+    <ID>MaxLineLength:SetSummary.kt$SetSummary$*</ID>
+    <ID>MaxLineLength:SnatchFormChecksTest.kt$SnatchFormChecksTest$return PoseResult(landmarks = landmarks, timestamp = clock, imageWidth = width, imageHeight = height, isPortrait = true)</ID>
+    <ID>MaxLineLength:SnatchStrategy.kt$SnatchStrategy$suggestion = "Keep the bar over your base of support — slightly behind the head is correct but not excessively"</ID>
+    <ID>MaxLineLength:SnatchStrategy.kt$SnatchStrategy$val settled = state.catchTime?.let { poseResult.timestampUs / 1000 - it &gt;= ExerciseThresholds.Catch.SETTLE_MS } ?: true</ID>
+    <ID>MaxLineLength:SquatDepthValidator.kt$SquatDepthValidator$if (shinY &lt;= 0f || hypot(thighX, thighY) &lt; MIN_LEG_SEGMENT_M || hypot(shinX, shinY) &lt; MIN_LEG_SEGMENT_M) return null</ID>
+    <ID>MaxLineLength:SquatDepthValidator.kt$SquatDepthValidator$value = "${(abs(creaseToKneeDistance) * 100).toInt()}cm ${if (creaseToKneeDistance &gt;= 0) "below" else "above"}"</ID>
+    <ID>MaxLineLength:SquatFormChecksTest.kt$SquatFormChecksTest$AnalyzeRepUseCase.RepFrame(pose(heelY = y).copy(timestamp = i * 33L, timestampUs = i * 33_000L), MovementPhase.ECCENTRIC)</ID>
+    <ID>MaxLineLength:SquatFormChecksTest.kt$SquatFormChecksTest$assertTrue("$fps fps", heelIssues(back, heelRepAt(fps, flatMs = 1000, liftedMs = 0, outlierMs = 500)).isEmpty())</ID>
+    <ID>MaxLineLength:SquatStrategyBase.kt$SquatStrategyBase$logger.d(tag, "ECCENTRIC: descent=%.2f m, sufficientDepth=$sufficientDepth, hipsAtDepth=$hipsAtDepth".format(descent))</ID>
+    <ID>MaxLineLength:TrackGapsTest.kt$TrackGapsTest$listOf("0.10-0.30 s (sanity, 3 frames)", "0.50-0.50 s (track jump, 1 frames)", "0.60-0.60 s (sanity, 1 frames)")</ID>
+    <ID>MaxLineLength:TrackingPoint.kt$if (a.visibility &lt; PoseKeypoint.VISIBILITY_THRESHOLD || b.visibility &lt; PoseKeypoint.VISIBILITY_THRESHOLD) return null</ID>
+    <ID>MaxLineLength:VideoReplayTest.kt$VideoReplayTest$" scale=%.0f px/m".format(dump.height / calculator.pixelsToMeters(1f, PoseResult(emptyList(), 0, dump.width, dump.height), calibration))</ID>
+    <ID>MaxLineLength:VideoReplayTest.kt$VideoReplayTest$*</ID>
+    <ID>MaxLineLength:VideoReplayTest.kt$VideoReplayTest$Dump</ID>
+    <ID>MaxLineLength:VideoReplayTest.kt$VideoReplayTest$first("DESCENT")?.let { "%.2fs".format(it / 1000.0) }</ID>
+    <ID>MaxLineLength:VideoReplayTest.kt$VideoReplayTest$fun span(label: String)</ID>
+    <ID>MaxLineLength:VideoReplayTest.kt$VideoReplayTest$poses[m.group(1).toInt()] = m.group(2).toLong() to nums.chunked(5).map { PoseKeypoint(it[0], it[1], it[2], it[3]) }</ID>
+    <ID>MaxLineLength:VideoReplayTest.kt$VideoReplayTest$println</ID>
+    <ID>MaxLineLength:VideoReplayTest.kt$VideoReplayTest$val byRep = annotations.zipWithNext().groupBy { (a, b) -&gt; if (b.repCount &gt; a.repCount) a.repCount else b.repCount }</ID>
+    <ID>MaxLineLength:VideoReplayTest.kt$VideoReplayTest$val head = Pattern.compile("\\{\"i\":\\s*(\\d+),\\s*\"tUs\":\\s*(-?\\d+),\\s*\"lm\":\\s*\\[(.*?)\\]\\s*\\]\\s*\\}", Pattern.DOTALL)</ID>
+    <ID>MaxLineLength:VideoReplayTest.kt$VideoReplayTest$val nums = Regex("-?[0-9.]+(?:[eE][-+]?\\d+)?").findAll(m.group(3).replace("[", " ")).map { it.value.toFloat() }.toList()</ID>
+    <ID>MaxLineLength:VideoReplayTest.kt$VideoReplayTest$val plates = System.getenv("LIFTR_REPLAY_PLATE")?.takeIf { it.isNotBlank() }?.let { parsePlates(File(it).readText()) }</ID>
+    <ID>MayBeConst:ReboundFrames.kt$ReboundFrames$private val g = 9.81</ID>
+    <ID>NestedBlockDepth:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$private suspend fun buildSummary( params: Params, poseResults: List&lt;PoseResult&gt;, velocities: List&lt;VelocityData&gt;, onProgress: (Progress) -&gt; Unit, onFrameAnnotation: ((FrameAnnotation) -&gt; Unit)? = null, timeScale: Float = 1f, barTrack: BarTrack? = null, squatContext: SquatContext? = null ): SetSummary</ID>
+    <ID>NestedBlockDepth:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase.Companion$internal fun fillTrackGaps(timesUs: List&lt;Long&gt;, positions: List&lt;Float?&gt;, maxInterpolatedGapUs: Long): FilledTrack</ID>
+    <ID>NestedBlockDepth:PlateTracker.kt$PlateTracker$private fun fitRadius(x: Float, y: Float, r0: Int, r1: Int): Circle</ID>
+    <ID>NestedBlockDepth:PlateTracker.kt$PlateTracker$private fun search(gray: ByteArray, cx: Float, cy: Float, reach: Float, rMin: Float, rMax: Float): Circle?</ID>
+    <ID>NestedBlockDepth:PlateTrackerTest.kt$PlateTrackerTest$private fun render(frame: Int, plateCenter: Pair&lt;Float, Float&gt;?, seed: Int = frame): ByteArray</ID>
+    <ID>NestedBlockDepth:PlateTrackerTest.kt$PlateTrackerTest$private fun renderDiscs(fw: Int, fh: Int, frame: Int, discs: List&lt;Triple&lt;Float, Float, Float&gt;&gt;): ByteArray</ID>
+    <ID>NestedBlockDepth:RepSegmenter.kt$RepSegmenter$private fun segmentDownFirst(samples: List&lt;Sample&gt;, minDescent: Float, rejections: MutableList&lt;Rejection&gt;): List&lt;Rep&gt;</ID>
+    <ID>ReturnCount:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$fun frameAt(i: Int): Frame?</ID>
+    <ID>ReturnCount:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$private fun squatDepth( rep: RepSegmenter.Rep, strategy: ExerciseStrategy, params: Params, poses: List&lt;PoseResult&gt;, context: SquatContext? ): DepthValidationResult?</ID>
+    <ID>ReturnCount:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$private suspend fun barTrack( params: Params, poses: List&lt;PoseResult&gt;, plates: Map&lt;Long, PlateObservation&gt;, landmarks: List&lt;Float?&gt; ): BarTrack</ID>
+    <ID>ReturnCount:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase.Companion$internal fun noPoseGaps(timesUs: List&lt;Long&gt;): List&lt;String&gt;</ID>
+    <ID>ReturnCount:BackSquatStrategy.kt$BackSquatStrategy$override fun startingBarPosition(state: ExercisePhaseState): Float?</ID>
+    <ID>ReturnCount:BenchPressStrategy.kt$BenchPressStrategy$private fun checkChestPause(frames: List&lt;AnalyzeRepUseCase.RepFrame&gt;, calibrationData: CalibrationData): FormIssue?</ID>
+    <ID>ReturnCount:BenchPressStrategy.kt$BenchPressStrategy$private fun detectBottomTransition(state: ExercisePhaseState, wristsY: Float?): PhaseTransitionResult</ID>
+    <ID>ReturnCount:BenchPressStrategy.kt$BenchPressStrategy$private fun detectConcentricTransition( state: ExercisePhaseState, wristsY: Float?, elbowAngle: Float? ): PhaseTransitionResult</ID>
+    <ID>ReturnCount:BenchPressStrategy.kt$BenchPressStrategy$private fun detectEccentricTransition(state: ExercisePhaseState, wristsY: Float?): PhaseTransitionResult</ID>
+    <ID>ReturnCount:BenchPressStrategy.kt$BenchPressStrategy$private fun detectIdleTransition(state: ExercisePhaseState, wristsY: Float?): PhaseTransitionResult</ID>
+    <ID>ReturnCount:BenchPressStrategy.kt$BenchPressStrategy$private fun detectTopTransition(state: ExercisePhaseState, wristsY: Float?): PhaseTransitionResult</ID>
+    <ID>ReturnCount:BodyPositionCalculator.kt$BodyPositionCalculator$@Synchronized fun lockedPixelsPerMeter(poseResult: PoseResult, calibrationData: CalibrationData?): Float</ID>
+    <ID>ReturnCount:BodyPositionCalculator.kt$BodyPositionCalculator$fun isLyingDown(poseResult: PoseResult): Boolean</ID>
+    <ID>ReturnCount:BodyPositionCalculator.kt$BodyPositionCalculator$private fun calculatePixelsPerMeterUnchecked( poseResult: PoseResult, calibrationData: CalibrationData? ): CalibrationResult</ID>
+    <ID>ReturnCount:BodyPositionCalculator.kt$BodyPositionCalculator$private fun lyingBodyCalibration(poseResult: PoseResult, calibrationData: CalibrationData): CalibrationResult?</ID>
+    <ID>ReturnCount:CameraViewClassifier.kt$CameraViewClassifier$fun shoulderWidthRatio(pose: PoseResult): Float?</ID>
+    <ID>ReturnCount:CatchClassifier.kt$internal fun classifyCatch( frames: List&lt;AnalyzeRepUseCase.RepFrame&gt;, positionCalculator: IPositionCalculator, calibrationData: CalibrationData ): CatchType?</ID>
+    <ID>ReturnCount:CenterOfMassCalculator.kt$CenterOfMassCalculator$fun centerOfMass(pose: PoseResult, extraMassFraction: Float = 0f): Pair&lt;Float, Float&gt;?</ID>
+    <ID>ReturnCount:CenterOfMassCalculator.kt$CenterOfMassCalculator$private fun handPosition(side: Side, visible: (Int) -&gt; PoseKeypoint?): Point?</ID>
+    <ID>ReturnCount:CleanStrategy.kt$CleanStrategy$private fun checkForwardJump( frames: List&lt;AnalyzeRepUseCase.RepFrame&gt;, calibrationData: CalibrationData ): FormIssue?</ID>
+    <ID>ReturnCount:CleanStrategy.kt$CleanStrategy$private fun detectFirstPullToSecondPull( state: ExercisePhaseState, wristsY: Float?, hipsY: Float?, timestampUs: Long ): PhaseTransitionResult</ID>
+    <ID>ReturnCount:CleanStrategy.kt$CleanStrategy$private fun detectIdleToFirstPull( state: ExercisePhaseState, wristsY: Float?, hipsY: Float?, timestampUs: Long ): PhaseTransitionResult</ID>
+    <ID>ReturnCount:CleanStrategy.kt$CleanStrategy$private fun detectLockoutToIdle( state: ExercisePhaseState, wristsY: Float? ): PhaseTransitionResult</ID>
+    <ID>ReturnCount:CleanStrategy.kt$CleanStrategy$private fun detectSecondPullToCatch( state: ExercisePhaseState, wristsY: Float?, timestampUs: Long ): PhaseTransitionResult</ID>
+    <ID>ReturnCount:DeadliftStrategy.kt$DeadliftStrategy$private fun checkBackRounding( poseResult: PoseResult, startingTorsoAngle: Float? ): FormIssue?</ID>
+    <ID>ReturnCount:DeadliftStrategy.kt$DeadliftStrategy$private fun detectConcentricToTop( state: ExercisePhaseState, hipsY: Float?, poseResult: PoseResult ): PhaseTransitionResult</ID>
+    <ID>ReturnCount:DeadliftStrategy.kt$DeadliftStrategy$private fun detectEccentricToIdle(state: ExercisePhaseState, hipsY: Float?): PhaseTransitionResult</ID>
+    <ID>ReturnCount:DeadliftStrategy.kt$DeadliftStrategy$private fun detectIdleToConcentric( state: ExercisePhaseState, hipsY: Float?, shouldersX: Float?, hipsX: Float? ): PhaseTransitionResult</ID>
+    <ID>ReturnCount:DeadliftStrategy.kt$DeadliftStrategy$private fun detectTopToEccentric(state: ExercisePhaseState, hipsY: Float?): PhaseTransitionResult</ID>
+    <ID>ReturnCount:DeadliftStrategy.kt$DeadliftStrategy$private fun hitchIn(pull: List&lt;PoseResult&gt;, calibrationData: CalibrationData): FormIssue?</ID>
+    <ID>ReturnCount:ForceVelocityProfile.kt$ForceVelocityProfile.Companion$fun fit(jumps: List&lt;JumpRepRecord&gt;): ForceVelocityProfileResult</ID>
+    <ID>ReturnCount:ForceVelocityProfile.kt$ForceVelocityProfile.Companion$fun jumpHeight(sfv: Double, pmax: Double, pushOffM: Double): Double</ID>
+    <ID>ReturnCount:ForceVelocityProfile.kt$ForceVelocityProfile.Companion$private fun pointOf(record: JumpRepRecord): ForceVelocityPoint?</ID>
+    <ID>ReturnCount:FrontSquatStrategy.kt$FrontSquatStrategy$private fun checkElbowPosition(landmarks: List&lt;com.liftr.domain.model.PoseKeypoint&gt;): FormIssue?</ID>
+    <ID>ReturnCount:GenerateExportUseCase.kt$GenerateExportUseCase$private fun Workout.matches(config: ExportConfig): Boolean</ID>
+    <ID>ReturnCount:GenerateExportUseCase.kt$GenerateExportUseCase$private fun csvField(raw: String): String</ID>
+    <ID>ReturnCount:JumpFlightValidator.kt$JumpFlightValidator$fun checkWithoutOutliers(taus: List&lt;Double&gt;, heights: List&lt;Double&gt;): Pair&lt;JumpFitCheck, List&lt;Int&gt;&gt;?</ID>
+    <ID>ReturnCount:JumpFlightValidator.kt$JumpFlightValidator$private fun evaluate(taus: List&lt;Double&gt;, heights: List&lt;Double&gt;): Evaluation?</ID>
+    <ID>ReturnCount:JumpMechanics.kt$JumpMechanics.Companion$fun of(jumpHeightM: Float, pushOffM: Float, systemMassKg: Float): JumpMechanics?</ID>
+    <ID>ReturnCount:JumpPathWindow.kt$JumpPathWindow$private fun excursion(takeoffMs: Double, landingMs: Double, timed: Boolean): JumpExcursion?</ID>
+    <ID>ReturnCount:JumpPathWindow.kt$JumpPathWindow$private fun fitCheck( flight: List&lt;Sample&gt;, takeoffMs: Double, cmPerUnitY: Float ): Pair&lt;JumpFitCheck?, List&lt;Sample&gt;&gt;</ID>
+    <ID>ReturnCount:JumpPathWindow.kt$JumpPathWindow$private fun takeoffVelocity(flight: List&lt;Sample&gt;, takeoffMs: Double, cmPerUnitY: Float): Float?</ID>
+    <ID>ReturnCount:JumpPathWindow.kt$JumpPathWindow$private fun timingCheck( check: JumpFitCheck, takeoffVelocity: Float, takeoffMs: Double, landingMs: Double, cmPerUnitY: Float ): JumpFitCheck</ID>
+    <ID>ReturnCount:JumpPathWindow.kt$JumpPathWindow$private fun yAt(timeMs: Double): Float?</ID>
+    <ID>ReturnCount:JumpPathWindow.kt$JumpPathWindow.Companion$fun cmPerUnitY(pose: PoseResult, userHeightM: Float): Float?</ID>
+    <ID>ReturnCount:JumpStrategy.kt$JumpStrategy$fun pushOffMechanics( jump: JumpData, excursion: JumpExcursion?, calibrationData: CalibrationData, load: Kilograms ): JumpMechanics?</ID>
+    <ID>ReturnCount:JumpStrategy.kt$JumpStrategy$override fun detectPhase( poseResult: PoseResult, calibrationData: CalibrationData, currentState: ExercisePhaseState ): PhaseTransitionResult</ID>
+    <ID>ReturnCount:JumpStrategy.kt$JumpStrategy$private fun checkLanding(frames: List&lt;AnalyzeRepUseCase.RepFrame&gt;): FormIssue?</ID>
+    <ID>ReturnCount:JumpStrategy.kt$JumpStrategy$private fun detectGroundPhase( state: ExercisePhaseState, tracking: JumpTrackingState, frame: Frame, timestamp: Double ): PhaseTransitionResult</ID>
+    <ID>ReturnCount:JumpStrategy.kt$JumpStrategy$private fun detectLanding( state: ExercisePhaseState, tracking: JumpTrackingState, frame: Frame, timestamp: Double, calibrationData: CalibrationData ): PhaseTransitionResult</ID>
+    <ID>ReturnCount:JumpStrategy.kt$JumpStrategy$private fun fitFlightMs(samples: List&lt;Pair&lt;Double, Float&gt;&gt;, takeoffRise: Float, landingRise: Float): Float?</ID>
+    <ID>ReturnCount:JumpStrategy.kt$JumpStrategy$private fun fitGravity(samples: List&lt;Pair&lt;Double, Float&gt;&gt;, spanPerMeter: Float): Float?</ID>
+    <ID>ReturnCount:JumpStrategy.kt$JumpStrategy$private fun fitParabola(samples: List&lt;Pair&lt;Double, Float&gt;&gt;): Triple&lt;Double, Double, Double&gt;?</ID>
+    <ID>ReturnCount:JumpStrategy.kt$JumpStrategy$private fun landingCrossingMs(points: List&lt;Pair&lt;Double, Float&gt;&gt;, level: Float): Double?</ID>
+    <ID>ReturnCount:JumpStrategy.kt$JumpStrategy$private fun readFrame(poseResult: PoseResult, tracking: JumpTrackingState?): Frame?</ID>
+    <ID>ReturnCount:JumpStrategy.kt$JumpStrategy$private fun settleOnStillBody(tracking: JumpTrackingState, frame: Frame, timestamp: Double): JumpTrackingState</ID>
+    <ID>ReturnCount:JumpStrategy.kt$JumpStrategy$private fun withoutOutliers(samples: List&lt;Pair&lt;Double, Float&gt;&gt;, floor: Float): List&lt;Pair&lt;Double, Float&gt;&gt;</ID>
+    <ID>ReturnCount:LoadVelocityProfile.kt$LoadVelocityProfile$fun estimatedOneRepMax(minRSquared: Double = MIN_R_SQUARED): Kilograms?</ID>
+    <ID>ReturnCount:LoadVelocityProfile.kt$LoadVelocityProfile$fun fitLinearRegression(): LinearRegressionResult?</ID>
+    <ID>ReturnCount:MeasurementValidator.kt$MeasurementValidator$fun validateSegmentHeights( headNeckHeight: Float, torsoHeight: Float, upperLegHeight: Float, lowerLegHeight: Float, totalHeight: Float ): Boolean</ID>
+    <ID>ReturnCount:PlateTracker.kt$PlateTracker$fun track( gray: ByteArray, width: Int, height: Int, timestampMs: Long, hint: Pair&lt;Float, Float&gt;? = null, hintAtPlate: Boolean = false, expectedRadius: Float? = null, seed: Pair&lt;Float, Float&gt;? = null ): PlateObservation?</ID>
+    <ID>ReturnCount:PlateTracker.kt$PlateTracker.Companion$fun expectedRadius( pose: PoseResult, calibration: CalibrationData?, plateDiameterM: Float, calculator: BodyPositionCalculator ): Float?</ID>
+    <ID>ReturnCount:PlateTracker.kt$PlateTracker.Companion$fun mid(left: Int, right: Int): PoseKeypoint?</ID>
+    <ID>ReturnCount:PlateTracker.kt$PlateTracker.Companion$fun shoulderHint(pose: PoseResult): Pair&lt;Float, Float&gt;?</ID>
+    <ID>ReturnCount:PoseSanity.kt$PoseSanity$fun isPlausible(pose: PoseResult, standingTorso: Float? = null): Boolean</ID>
+    <ID>ReturnCount:PoseSanity.kt$PoseSanity$fun torsoHeight(pose: PoseResult): Float?</ID>
+    <ID>ReturnCount:ProcessWorkoutFrameUseCase.kt$ProcessWorkoutFrameUseCase$private suspend fun process(params: Params): FrameProcessingResult</ID>
+    <ID>ReturnCount:ReboundFrames.kt$ReboundFrames$fun bodyAt(s: Double): Pair&lt;Double, Double&gt;</ID>
+    <ID>ReturnCount:SnatchStrategy.kt$SnatchStrategy$private fun checkBarBehindHead( poseResult: PoseResult, calibrationData: CalibrationData ): FormIssue?</ID>
+    <ID>ReturnCount:SnatchStrategy.kt$SnatchStrategy$private fun detectCatchToLockout( state: ExercisePhaseState, hipsY: Float?, wristsY: Float?, headY: Float?, poseResult: PoseResult ): PhaseTransitionResult</ID>
+    <ID>ReturnCount:SnatchStrategy.kt$SnatchStrategy$private fun detectFirstPullToSecondPull( state: ExercisePhaseState, hipsY: Float?, wristsY: Float?, nowUs: Long ): PhaseTransitionResult</ID>
+    <ID>ReturnCount:SnatchStrategy.kt$SnatchStrategy$private fun detectIdleToFirstPull( state: ExercisePhaseState, wristsY: Float?, hipsY: Float?, timestampUs: Long ): PhaseTransitionResult</ID>
+    <ID>ReturnCount:SnatchStrategy.kt$SnatchStrategy$private fun detectLockoutToIdle( state: ExercisePhaseState, wristsY: Float?, headY: Float? ): PhaseTransitionResult</ID>
+    <ID>ReturnCount:SnatchStrategy.kt$SnatchStrategy$private fun detectSecondPullToCatch( state: ExercisePhaseState, wristsY: Float?, headY: Float?, hipsY: Float?, nowUs: Long ): PhaseTransitionResult</ID>
+    <ID>ReturnCount:SnatchStrategy.kt$SnatchStrategy$private fun isOverhead(poseResult: PoseResult): Boolean</ID>
+    <ID>ReturnCount:SquatDepthValidator.kt$SquatDepthValidator$private fun calculateFemurAngle(state: ExercisePhaseState): Float?</ID>
+    <ID>ReturnCount:SquatDepthValidator.kt$SquatDepthValidator$private fun checkHipCreaseDepth( state: ExercisePhaseState, depthType: SquatDepthType, tolerance: Meters ): DepthValidationResult.ValidationMethod?</ID>
+    <ID>ReturnCount:SquatDepthValidator.kt$SquatDepthValidator$private fun checkKneeAngle( state: ExercisePhaseState, depthType: SquatDepthType ): DepthValidationResult.ValidationMethod?</ID>
+    <ID>ReturnCount:SquatDepthValidator.kt$SquatDepthValidator$private fun checkSimpleHipKnee( state: ExercisePhaseState, depthType: SquatDepthType, tolerance: Meters ): DepthValidationResult.ValidationMethod?</ID>
+    <ID>ReturnCount:SquatDepthValidator.kt$SquatDepthValidator$private fun estimateHipCrease(state: ExercisePhaseState): Float?</ID>
+    <ID>ReturnCount:SquatStrategyBase.kt$SquatStrategyBase$override fun validateRep( frames: List&lt;AnalyzeRepUseCase.RepFrame&gt;, calibrationData: CalibrationData, currentState: ExercisePhaseState? ): List&lt;FormIssue&gt;</ID>
+    <ID>ReturnCount:SquatStrategyBase.kt$SquatStrategyBase$private fun checkTorsoAngle(poseResult: PoseResult): FormIssue?</ID>
+    <ID>ReturnCount:SquatStrategyBase.kt$SquatStrategyBase$private fun detectBottomTransition(state: ExercisePhaseState, barPosition: Float?): PhaseTransitionResult</ID>
+    <ID>ReturnCount:SquatStrategyBase.kt$SquatStrategyBase$private fun detectConcentricTransition(state: ExercisePhaseState, barPosition: Float?): PhaseTransitionResult</ID>
+    <ID>ReturnCount:SquatStrategyBase.kt$SquatStrategyBase$private fun detectEccentricTransition(state: ExercisePhaseState, barPosition: Float?): PhaseTransitionResult</ID>
+    <ID>ReturnCount:SquatStrategyBase.kt$SquatStrategyBase$private fun detectIdleTransition(state: ExercisePhaseState, barPosition: Float?): PhaseTransitionResult</ID>
+    <ID>ReturnCount:SquatStrategyBase.kt$SquatStrategyBase$private fun detectTopTransition(state: ExercisePhaseState, barPosition: Float?): PhaseTransitionResult</ID>
+    <ID>ReturnCount:SquatStrategyBase.kt$SquatStrategyBase$private fun footSlope(poseResult: PoseResult): Float?</ID>
+    <ID>ReturnCount:StandingScale.kt$StandingScale$fun estimate(samples: List&lt;Sample&gt;): Estimate?</ID>
+    <ID>ReturnCount:TempoTracker.kt$TempoTracker$fun getCue(state: TempoState, now: Long): TempoCue</ID>
+    <ID>ReturnCount:TrackingPoint.kt$private fun midpoint(pose: PoseResult, leftIndex: Int, rightIndex: Int): Pair&lt;Float, Float&gt;?</ID>
+    <ID>SpreadOperator:AnthropometricDataBuilder.kt$AnthropometricDataBuilder$(normalizedLandmarks, *visibleHeadLandmarks.toIntArray())</ID>
+    <ID>SpreadOperator:BodyPositionCalculator.kt$BodyPositionCalculator$(landmarks, *HEAD)</ID>
+    <ID>SpreadOperator:BodyPositionCalculator.kt$BodyPositionCalculator$(poseResult.landmarks, *HEAD)</ID>
+    <ID>TooGenericExceptionCaught:AnalyzeRepUseCase.kt$AnalyzeRepUseCase$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ProcessWorkoutFrameUseCase.kt$ProcessWorkoutFrameUseCase$e: Exception</ID>
+    <ID>TooManyFunctions:AnalyzeVideoUseCase.kt$AnalyzeVideoUseCase</ID>
+    <ID>TooManyFunctions:AnthropometricData.kt$AnthropometricData</ID>
+    <ID>TooManyFunctions:BenchPressStrategy.kt$BenchPressStrategy : ExerciseStrategy</ID>
+    <ID>TooManyFunctions:BodyPositionCalculator.kt$BodyPositionCalculator : IPositionCalculator</ID>
+    <ID>TooManyFunctions:CleanStrategy.kt$CleanStrategy : ExerciseStrategy</ID>
+    <ID>TooManyFunctions:CoordinateCalculator.kt$CoordinateCalculator</ID>
+    <ID>TooManyFunctions:DeadliftStrategy.kt$DeadliftStrategy : ExerciseStrategy</ID>
+    <ID>TooManyFunctions:ExercisePhaseState.kt$ExercisePhaseState</ID>
+    <ID>TooManyFunctions:ExerciseType.kt$ExerciseType</ID>
+    <ID>TooManyFunctions:GenerateExportUseCase.kt$GenerateExportUseCase : UseCase</ID>
+    <ID>TooManyFunctions:JumpStrategy.kt$JumpStrategy : ExerciseStrategy</ID>
+    <ID>TooManyFunctions:PlateTracker.kt$PlateTracker</ID>
+    <ID>TooManyFunctions:SnatchStrategy.kt$SnatchStrategy : ExerciseStrategy</ID>
+    <ID>TooManyFunctions:SquatStrategyBase.kt$SquatStrategyBase : ExerciseStrategy</ID>
+    <ID>UnusedParameter:AnthropometricDataBuilder.kt$AnthropometricDataBuilder$isFrontCamera: Boolean = false</ID>
+    <ID>UnusedParameter:BodySegmentExtractor.kt$BodySegmentExtractor$aspectRatio: Float</ID>
+    <ID>UnusedParameter:BodySegmentExtractor.kt$BodySegmentExtractor$isPortrait: Boolean</ID>
+    <ID>UnusedParameter:DeadliftStrategyIntegrationTest.kt$DeadliftStrategyIntegrationTest$hipAngle: Float // not directly used for position but guides landmark layout</ID>
+    <ID>UnusedParameter:DeadliftStrategyIntegrationTest.kt$DeadliftStrategyIntegrationTest$kneeAngle: Float</ID>
+    <ID>UnusedParameter:PoseResultTestFixtures.kt$PoseResultTestFixtures$userHeightMeters: Float = 1.75f</ID>
+    <ID>UnusedPrivateProperty:PoseResultTestFixtures.kt$PoseResultTestFixtures$i</ID>
+    <ID>UseRequire:AnthropometricDataBuilder.kt$AnthropometricDataBuilder$throw IllegalArgumentException( "Torso height ratio ($torsoHeightRatio) out of range (0.15-0.45). Unrealistic proportions." )</ID>
+    <ID>UseRequire:AnthropometricDataBuilder.kt$AnthropometricDataBuilder$throw IllegalArgumentException("Invalid pose data: segment heights are unrealistic")</ID>
+    <ID>WildcardImport:AnthropometricDataTest.kt$import org.junit.Assert.*</ID>
+    <ID>WildcardImport:CameraAlignmentCheckerTest.kt$import org.junit.Assert.*</ID>
+    <ID>WildcardImport:LoadVelocityProfileTest.kt$import org.junit.Assert.*</ID>
+    <ID>WildcardImport:TempoPrescriptionTest.kt$import org.junit.Assert.*</ID>
+    <ID>WildcardImport:TempoTrackerTest.kt$import org.junit.Assert.*</ID>
+    <ID>WildcardImport:VelocityLossTrackerTest.kt$import org.junit.Assert.*</ID>
+  </CurrentIssues>
+</SmellBaseline>

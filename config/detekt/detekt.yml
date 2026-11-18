@@ -1,0 +1,5 @@
+# Overrides on top of detekt's default rule set (buildUponDefaultConfig = true).
+# Existing findings live in <module>/detekt-baseline.xml; add rule tweaks here.
+# Regenerate baselines with: ./gradlew detektBaseline
+config:
+  validation: true
