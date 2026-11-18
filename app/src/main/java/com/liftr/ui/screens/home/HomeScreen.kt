@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -24,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -61,53 +64,64 @@ fun HomeScreen(
     Scaffold(
         topBar = { HomeHeader(onSettings = onSettings) }
     ) { paddingValues ->
-        Column(
+        // The column is at least as tall as the space under the top bar, so the weighted
+        // spacers still push the content apart; it scrolls when a large font or display
+        // size leaves less room than the content needs. Weights are safe here: with the
+        // unbounded scroll height Compose lays them out against the minimum height.
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(horizontal = Spacing.lg)
-                .alpha(contentAlpha.value),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .alpha(contentAlpha.value)
         ) {
-            Spacer(modifier = Modifier.weight(0.35f))
-
-            ReadyHeadline()
-
-            Spacer(modifier = Modifier.height(Spacing.lg))
-
-            StartWorkoutButton(onClick = onStartWorkout)
-
-            Spacer(modifier = Modifier.height(Spacing.lg))
-
-            // Last workout card or empty state
-            if (uiState.lastWorkout != null) {
-                LastWorkoutCard(workout = uiState.lastWorkout!!)
-            } else {
-                EmptyStateCard()
-            }
-
-            Spacer(modifier = Modifier.weight(0.5f))
-
-            // Secondary navigation row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = maxHeight)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = Spacing.lg),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                NavTile(
-                    icon = Icons.Default.History,
-                    label = stringResource(R.string.nav_history),
-                    onClick = onViewHistory,
-                    modifier = Modifier.weight(1f)
-                )
-                NavTile(
-                    icon = Icons.AutoMirrored.Filled.ShowChart,
-                    label = stringResource(R.string.analytics_title),
-                    onClick = onViewAnalytics,
-                    modifier = Modifier.weight(1f)
-                )
-            }
+                Spacer(modifier = Modifier.weight(0.35f))
 
-            Spacer(modifier = Modifier.height(Spacing.lg))
+                ReadyHeadline()
+
+                Spacer(modifier = Modifier.height(Spacing.lg))
+
+                StartWorkoutButton(onClick = onStartWorkout)
+
+                Spacer(modifier = Modifier.height(Spacing.lg))
+
+                // Last workout card or empty state
+                if (uiState.lastWorkout != null) {
+                    LastWorkoutCard(workout = uiState.lastWorkout!!)
+                } else {
+                    EmptyStateCard()
+                }
+
+                Spacer(modifier = Modifier.weight(0.5f))
+
+                // Secondary navigation row
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+                ) {
+                    NavTile(
+                        icon = Icons.Default.History,
+                        label = stringResource(R.string.nav_history),
+                        onClick = onViewHistory,
+                        modifier = Modifier.weight(1f)
+                    )
+                    NavTile(
+                        icon = Icons.AutoMirrored.Filled.ShowChart,
+                        label = stringResource(R.string.analytics_title),
+                        onClick = onViewAnalytics,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(Spacing.lg))
+            }
         }
     }
 }
@@ -183,15 +197,17 @@ private fun StartWorkoutButton(onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(76.dp)
+            .heightIn(min = 76.dp)
             .pressScale(interactionSource)
             .clip(RoundedCornerShape(24.dp))
             .background(Brand.voltGradientHorizontal)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
+                role = Role.Button,
                 onClick = onClick
-            ),
+            )
+            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
@@ -332,15 +348,17 @@ private fun NavTile(
     val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = modifier
-            .height(56.dp)
+            .heightIn(min = 56.dp)
             .pressScale(interactionSource)
             .clip(RoundedCornerShape(18.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
+                role = Role.Button,
                 onClick = onClick
-            ),
+            )
+            .padding(horizontal = Spacing.sm, vertical = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {

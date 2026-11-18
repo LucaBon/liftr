@@ -75,7 +75,7 @@ fun CalibrationScreen(
             OutlinedTextField(
                 value = uiState.shoulderWidth,
                 onValueChange = { viewModel.onShoulderWidthChanged(it) },
-                label = { Text(stringResource(R.string.shoulder_width_label) + " (Optional)") },
+                label = { Text(stringResource(R.string.calibration_shoulder_width_label_optional)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 isError = uiState.shoulderWidthError != null,
@@ -90,7 +90,12 @@ fun CalibrationScreen(
                 onClick = { viewModel.onContinue(onCalibrationComplete) },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (uiState.isRecalibrating) "Update" else stringResource(R.string.continue_button))
+                Text(
+                    stringResource(
+                        if (uiState.isRecalibrating) R.string.calibration_update_button
+                        else R.string.continue_button
+                    )
+                )
             }
 
             Spacer(modifier = Modifier.height(8.dp))

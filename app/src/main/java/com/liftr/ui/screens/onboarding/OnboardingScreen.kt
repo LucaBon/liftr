@@ -5,18 +5,22 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -93,22 +97,22 @@ fun OnboardingScreen(
                     0 -> OnboardingPage(
                         icon = Icons.Default.WavingHand,
                         title = stringResource(R.string.onboarding_welcome_title),
-                        body = stringResource(R.string.onboarding_welcome_body)
+                        body = stringResource(R.string.onboarding_welcome_body_v2)
                     )
                     1 -> OnboardingPage(
                         icon = Icons.Default.Camera,
                         title = stringResource(R.string.onboarding_camera_title),
-                        body = stringResource(R.string.onboarding_camera_body)
+                        body = stringResource(R.string.onboarding_camera_body_v2)
                     )
                     2 -> OnboardingPage(
                         icon = Icons.Default.Straighten,
                         title = stringResource(R.string.onboarding_calibration_title),
-                        body = stringResource(R.string.onboarding_calibration_body)
+                        body = stringResource(R.string.onboarding_calibration_body_v2)
                     )
                     3 -> OnboardingPage(
                         icon = Icons.Default.FitnessCenter,
                         title = stringResource(R.string.onboarding_first_set_title),
-                        body = stringResource(R.string.onboarding_first_set_body)
+                        body = stringResource(R.string.onboarding_first_set_body_v2)
                     )
                 }
             }
@@ -184,41 +188,47 @@ private fun OnboardingPage(
     title: String,
     body: String
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Box(
+    // The pager gives each page a bounded height. The column is at least that tall so the
+    // content stays centred, and it scrolls when a large font or landscape leaves less room.
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        Column(
             modifier = Modifier
-                .size(140.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center
+                .fillMaxWidth()
+                .heightIn(min = maxHeight)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(68.dp)
+            Box(
+                modifier = Modifier
+                    .size(140.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(68.dp)
+                )
+            }
+            Spacer(Modifier.height(32.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
             )
         }
-        Spacer(Modifier.height(32.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(16.dp))
-        Text(
-            text = body,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
     }
 }
 

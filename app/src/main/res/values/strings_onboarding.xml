@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Onboarding copy: a set is recorded first, then analyzed -->
+    <string name="onboarding_welcome_body_v2">Liftr turns your phone camera into a barbell and jump tracker. Record a set, and the app analyzes it on the phone: reps, bar velocity, power and a form score. Nothing leaves your phone.</string>
+    <string name="onboarding_camera_body_v2">Place your phone 2 to 3 meters away, at about hip height, with a clear side view of the lifter. Use a stable surface or a tripod and avoid strong backlight.</string>
+    <string name="onboarding_calibration_body_v2">The next screen asks for your height, and optionally your shoulder width. Liftr uses them to turn what the camera sees into real distances. You can skip it and enter them later.</string>
+    <string name="onboarding_first_set_body_v2">Pick the exercise, enter the weight and tap Start Recording. Tap Stop Recording when the set is done. The set is then analyzed, and the reps, velocities and a summary appear when the analysis finishes. For back squat, front squat and bench press you can also turn on an approximate rep count on screen while you record.</string>
+
+    <!-- Calibration screen -->
+    <string name="calibration_shoulder_width_label_optional">Shoulder width (cm), optional</string>
+    <string name="calibration_update_button">Update</string>
+</resources>
