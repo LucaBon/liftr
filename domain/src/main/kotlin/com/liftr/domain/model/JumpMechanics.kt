@@ -1,7 +1,6 @@
-package com.liftr.domain.calculator
+package com.liftr.domain.model
 
 import com.liftr.domain.exercise.ExerciseThresholds
-import com.liftr.domain.model.JumpExcursion
 import kotlin.math.sqrt
 
 /**

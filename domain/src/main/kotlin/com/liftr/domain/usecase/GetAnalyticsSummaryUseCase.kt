@@ -1,6 +1,6 @@
 package com.liftr.domain.usecase
 
-import com.liftr.domain.calculator.ForceVelocityProfile
+import com.liftr.domain.model.ForceVelocityProfile
 import com.liftr.domain.model.AnalyticsSummary
 import com.liftr.domain.model.ExerciseType
 import com.liftr.domain.model.TimeRange

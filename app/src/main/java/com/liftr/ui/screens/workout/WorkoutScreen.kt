@@ -56,7 +56,7 @@ import com.google.accompanist.permissions.rememberPermissionState
 import com.liftr.R
 import com.liftr.ui.components.common.StatItem
 import com.liftr.ui.components.common.pressScale
-import com.liftr.domain.exercise.Severity
+import com.liftr.domain.model.Severity
 import com.liftr.domain.model.RepQualityScore
 import com.liftr.domain.model.ScoreBreakdown
 import com.liftr.ui.components.ScoreBreakdownRow
@@ -87,8 +87,8 @@ import com.liftr.util.getRotationDegrees
 import com.liftr.util.findActivity
 import com.liftr.vision.pose.PreviewPoseSampler
 import com.liftr.domain.model.PoseResult
-import com.liftr.domain.calculator.CameraView
-import com.liftr.domain.calculator.JumpMechanics
+import com.liftr.domain.model.CameraView
+import com.liftr.domain.model.JumpMechanics
 import com.liftr.util.isPortrait
 import com.liftr.util.preferredScreenOrientation
 import com.liftr.util.rememberOrientation

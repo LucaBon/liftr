@@ -1,6 +1,5 @@
 package com.liftr.domain.model
 
-import com.liftr.domain.calculator.ForceVelocityProfileResult
 import com.liftr.domain.value.Kilograms
 
 enum class TimeRange(val displayName: String, val days: Int) {

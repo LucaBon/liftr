@@ -1,10 +1,11 @@
 package com.liftr.domain.usecase
 
-import com.liftr.domain.calculator.CameraView
+import com.liftr.domain.model.CameraView
 import com.liftr.domain.calculator.CameraViewClassifier
-import com.liftr.domain.calculator.JumpMechanics
+import com.liftr.domain.model.JumpMechanics
 import com.liftr.domain.exercise.JumpPathWindow
 import com.liftr.domain.calculator.CenterOfMassCalculator
+import com.liftr.domain.exercise.RepFrame
 import com.liftr.domain.exercise.normalizedXY
 import com.liftr.domain.exercise.trackingPoint
 import com.liftr.domain.exercise.BarPathAnalyzer
@@ -12,7 +13,7 @@ import com.liftr.domain.exercise.BidirectionalVelocityCalculator
 import com.liftr.domain.exercise.ExercisePhaseState
 import com.liftr.domain.exercise.ExerciseStrategy
 import com.liftr.domain.exercise.ExerciseStrategyFactory
-import com.liftr.domain.exercise.FormIssue
+import com.liftr.domain.model.FormIssue
 import com.liftr.domain.exercise.PhaseTransitionResult
 import com.liftr.domain.exercise.RepQualityScorer
 import com.liftr.domain.exercise.RepSegmenter
@@ -369,7 +370,7 @@ class AnalyzeVideoUseCase @Inject constructor(
         val previousConcentricDurations = mutableListOf<Float>()
 
         var currentRepBarPoints = mutableListOf<BarPathPoint>()
-        var currentRepPoses = mutableListOf<AnalyzeRepUseCase.RepFrame>()
+        var currentRepPoses = mutableListOf<RepFrame>()
         var currentRepDepthValidation: DepthValidationResult? = null
         var eccentricStart = 0L
         var bottomTime = 0L
@@ -413,7 +414,7 @@ class AnalyzeVideoUseCase @Inject constructor(
             if (transition.headLeftFrameInFlight) headOutOfFrame = true
             phaseState = transition.newState
             landing?.let {
-                if (pose.timestampUs <= it.untilUs && newPhase != MovementPhase.TOP) it.frames += AnalyzeRepUseCase.RepFrame(pose, newPhase) else finishLanding()
+                if (pose.timestampUs <= it.untilUs && newPhase != MovementPhase.TOP) it.frames += RepFrame(pose, newPhase) else finishLanding()
             }
             if (params.exerciseType.canJudgeCameraView() && params.exerciseType.isStandingPhase(newPhase)) {
                 CameraViewClassifier.shoulderWidthRatio(pose)?.let { standingShoulderRatios += it }
@@ -473,7 +474,7 @@ class AnalyzeVideoUseCase @Inject constructor(
             if (newPhase in ACTIVE_PHASES) pathPoint?.let { currentRepBarPoints.add(it) }
             // A jump's form check also needs its flight, to find the touchdown.
             if (newPhase in ACTIVE_PHASES || (jumpPath != null && newPhase == MovementPhase.TOP)) {
-                currentRepPoses.add(AnalyzeRepUseCase.RepFrame(pose, newPhase))
+                currentRepPoses.add(RepFrame(pose, newPhase))
             }
 
             if (velocity != null && params.exerciseType.isConcentricPhase(newPhase)) {
@@ -525,7 +526,7 @@ class AnalyzeVideoUseCase @Inject constructor(
                 val depthValidation = currentRepDepthValidation
                 val barXPositions = currentRepBarPoints.map { it.normalizedX }
                 val earlierConcentricDurations = previousConcentricDurations.toList()
-                val scoreRep: suspend (List<AnalyzeRepUseCase.RepFrame>) -> RepQualityScore = { frames ->
+                val scoreRep: suspend (List<RepFrame>) -> RepQualityScore = { frames ->
                     val analysis = runCatching {
                         analyzeRepUseCase(
                             AnalyzeRepUseCase.Params(
@@ -558,7 +559,7 @@ class AnalyzeVideoUseCase @Inject constructor(
                     landing = PendingLanding(
                         repIndex = repScores.lastIndex,
                         untilUs = pose.timestampUs + ExerciseThresholds.Jump.LANDING_WINDOW_MS * 1000,
-                        frames = (repFrames + AnalyzeRepUseCase.RepFrame(pose, newPhase)).toMutableList(),
+                        frames = (repFrames + RepFrame(pose, newPhase)).toMutableList(),
                         rescore = scoreRep
                     )
                     // Without a dip to reset it, the next jump would inherit this flight.
@@ -1078,8 +1079,8 @@ class AnalyzeVideoUseCase @Inject constructor(
     private class PendingLanding(
         val repIndex: Int,
         val untilUs: Long,
-        val frames: MutableList<AnalyzeRepUseCase.RepFrame>,
-        val rescore: suspend (List<AnalyzeRepUseCase.RepFrame>) -> RepQualityScore
+        val frames: MutableList<RepFrame>,
+        val rescore: suspend (List<RepFrame>) -> RepQualityScore
     )
 
     /**

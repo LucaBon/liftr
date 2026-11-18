@@ -2,6 +2,8 @@ package com.liftr.domain.exercise
 
 import com.liftr.domain.model.DepthValidationResult
 import com.liftr.domain.model.ExerciseType
+import com.liftr.domain.model.FormIssue
+import com.liftr.domain.model.Severity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

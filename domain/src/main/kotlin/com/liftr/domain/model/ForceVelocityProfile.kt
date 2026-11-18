@@ -1,6 +1,5 @@
-package com.liftr.domain.calculator
+package com.liftr.domain.model
 
-import com.liftr.domain.model.JumpRepRecord
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sqrt

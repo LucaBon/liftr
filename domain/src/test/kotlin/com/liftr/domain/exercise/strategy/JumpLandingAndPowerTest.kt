@@ -1,7 +1,8 @@
 package com.liftr.domain.exercise.strategy
 
 import com.liftr.domain.exercise.ExerciseThresholds
-import com.liftr.domain.exercise.Severity
+import com.liftr.domain.exercise.RepFrame
+import com.liftr.domain.model.Severity
 import com.liftr.domain.logging.Logger
 import com.liftr.domain.model.AnthropometricData
 import com.liftr.domain.model.CalibrationData
@@ -170,13 +171,13 @@ class JumpLandingAndPowerTest {
      * 150 ms, then 0.4 s standing back up with [laterFlexionDeg] (a squat
      * well after the landing, which must not count).
      */
-    private fun landingFrames(fps: Int, peakFlexionDeg: Double, laterFlexionDeg: Double = 10.0): List<AnalyzeRepUseCase.RepFrame> {
+    private fun landingFrames(fps: Int, peakFlexionDeg: Double, laterFlexionDeg: Double = 10.0): List<RepFrame> {
         val periodUs = 1_000_000.0 / fps
-        val frames = mutableListOf<AnalyzeRepUseCase.RepFrame>()
+        val frames = mutableListOf<RepFrame>()
         var n = 0
         fun t() = Math.round(1_000_000 + n * periodUs)
         val flight = (0.3 * fps).toInt()
-        repeat(flight) { frames += AnalyzeRepUseCase.RepFrame(legPose(t(), 8.0), MovementPhase.TOP); n++ }
+        repeat(flight) { frames += RepFrame(legPose(t(), 8.0), MovementPhase.TOP); n++ }
         val landingUs = t()
         while (t() - landingUs < 700_000) {
             val sinceMs = (t() - landingUs) / 1000.0
@@ -186,12 +187,12 @@ class JumpLandingAndPowerTest {
                 sinceMs >= 550 -> laterFlexionDeg
                 else -> 10.0
             }
-            frames += AnalyzeRepUseCase.RepFrame(legPose(t(), flexion), MovementPhase.IDLE); n++
+            frames += RepFrame(legPose(t(), flexion), MovementPhase.IDLE); n++
         }
         return frames
     }
 
-    private fun stiffLandings(frames: List<AnalyzeRepUseCase.RepFrame>) =
+    private fun stiffLandings(frames: List<RepFrame>) =
         strategy().validateRep(frames, calibration(75f), null).filter { it.kind == "stiff_landing" }
 
     @Test

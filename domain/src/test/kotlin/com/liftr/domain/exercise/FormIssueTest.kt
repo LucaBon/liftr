@@ -1,5 +1,8 @@
 package com.liftr.domain.exercise
 
+import com.liftr.domain.model.FormIssue
+import com.liftr.domain.model.Severity
+import com.liftr.domain.model.worstPerKind
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

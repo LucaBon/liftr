@@ -1,7 +1,7 @@
 package com.liftr.feedback
 
-import com.liftr.domain.exercise.FormIssue
-import com.liftr.domain.exercise.Severity
+import com.liftr.domain.model.FormIssue
+import com.liftr.domain.model.Severity
 import com.liftr.domain.model.FeedbackEvent
 import org.junit.Assert.*
 import org.junit.Test

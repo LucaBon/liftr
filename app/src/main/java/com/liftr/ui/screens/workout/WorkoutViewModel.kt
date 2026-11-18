@@ -1,14 +1,15 @@
 package com.liftr.ui.screens.workout
 
 import com.liftr.domain.exercise.JumpPathWindow
+import com.liftr.domain.exercise.RepFrame
 import com.liftr.domain.model.JumpExcursion
 import com.liftr.domain.model.JumpQuality
 import com.liftr.domain.model.aggregateFormIssues
 import com.liftr.domain.model.RepJumpData
-import com.liftr.domain.calculator.CameraView
+import com.liftr.domain.model.CameraView
 import com.liftr.domain.calculator.CameraViewClassifier
 import com.liftr.domain.calculator.CenterOfMassCalculator
-import com.liftr.domain.calculator.JumpMechanics
+import com.liftr.domain.model.JumpMechanics
 import android.content.Context
 import android.net.Uri
 import androidx.camera.core.ImageProxy
@@ -30,7 +31,7 @@ import com.liftr.domain.exercise.BarPathAnalyzer
 import com.liftr.domain.exercise.normalizedXY
 import com.liftr.domain.exercise.trackingPoint
 import com.liftr.domain.exercise.ExercisePhaseState
-import com.liftr.domain.exercise.FormIssue
+import com.liftr.domain.model.FormIssue
 import com.liftr.domain.exercise.RepQualityScorer
 import com.liftr.domain.exercise.TempoAdherence
 import com.liftr.domain.exercise.TempoCue
@@ -183,7 +184,7 @@ class WorkoutViewModel @Inject constructor(
     private var currentRepFormIssues = mutableListOf<FormIssue>()
     // Buffered frames for the in-progress rep. Drained into AnalyzeRepUseCase
     // on rep completion so the heavy form/metric work never runs per-frame.
-    private var currentRepPoses = mutableListOf<AnalyzeRepUseCase.RepFrame>()
+    private var currentRepPoses = mutableListOf<RepFrame>()
     private var currentRepEccentricStartTime: Long = 0L
     private var currentRepBottomTime: Long = 0L
     private var currentRepDepthValidation: DepthValidationResult? = null
@@ -872,7 +873,7 @@ class WorkoutViewModel @Inject constructor(
                 currentRepBarPathPoints.add(it)
                 _currentBarPathPoints.value = currentRepBarPathPoints.toList()
             }
-            currentRepPoses.add(AnalyzeRepUseCase.RepFrame(result.poseResult, newPhase))
+            currentRepPoses.add(RepFrame(result.poseResult, newPhase))
         }
 
         // A jump's path runs from the dip through the flight, which the phases

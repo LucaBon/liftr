@@ -1,5 +1,10 @@
 package com.liftr.domain.calculator
 
+import com.liftr.domain.model.ForceVelocityDeficit
+import com.liftr.domain.model.ForceVelocityProfile
+import com.liftr.domain.model.ForceVelocityProfileResult
+import com.liftr.domain.model.ForceVelocityRejection
+import com.liftr.domain.model.JumpMechanics
 import com.liftr.domain.model.JumpRepRecord
 import com.liftr.domain.model.RepJumpData
 import org.junit.Assert.assertEquals

@@ -2,10 +2,11 @@ package com.liftr.domain.usecase
 
 import com.liftr.domain.exercise.ExerciseStrategy
 import com.liftr.domain.exercise.ExerciseStrategyFactory
-import com.liftr.domain.exercise.FormIssue
+import com.liftr.domain.model.FormIssue
 import com.liftr.domain.exercise.FormValidationResult
+import com.liftr.domain.exercise.RepFrame
 import com.liftr.domain.exercise.RepQualityScorer
-import com.liftr.domain.exercise.Severity
+import com.liftr.domain.model.Severity
 import com.liftr.domain.model.ExerciseType
 import com.liftr.domain.model.MovementPhase
 import com.liftr.domain.value.Kilograms
@@ -44,7 +45,7 @@ class AnalyzeRepUseCaseTest {
                 exerciseType = ExerciseType.FRONT_SQUAT,
                 calibrationData = mockk(relaxed = true),
                 weight = Kilograms(0f),
-                bufferedFrames = List(perFrame.size) { AnalyzeRepUseCase.RepFrame(mockk(relaxed = true), MovementPhase.CONCENTRIC) },
+                bufferedFrames = List(perFrame.size) { RepFrame(mockk(relaxed = true), MovementPhase.CONCENTRIC) },
                 finalVelocityData = null
             )
         )
@@ -55,20 +56,20 @@ class AnalyzeRepUseCaseTest {
 
     @Test
     fun `validateRep is called once with all frames in order and its issues join the result`() = runBlocking {
-        val seen = mutableListOf<List<AnalyzeRepUseCase.RepFrame>>()
+        val seen = mutableListOf<List<RepFrame>>()
         val hitch = FormIssue(Severity.WARNING, "Bar stalled", "Keep pushing", kind = "hitch")
         val strategy = mockk<ExerciseStrategy> {
             every { validateForm(any(), any(), any(), any()) } returns
                 FormValidationResult(isValid = true, issues = emptyList())
             every { validateRep(any(), any(), any()) } answers {
-                seen += firstArg<List<AnalyzeRepUseCase.RepFrame>>()
+                seen += firstArg<List<RepFrame>>()
                 listOf(hitch)
             }
         }
         val factory = mockk<ExerciseStrategyFactory> { every { getStrategy(any()) } returns strategy }
         val frames = listOf(
             MovementPhase.CONCENTRIC, MovementPhase.CONCENTRIC, MovementPhase.TOP
-        ).map { AnalyzeRepUseCase.RepFrame(mockk(relaxed = true), it) }
+        ).map { RepFrame(mockk(relaxed = true), it) }
 
         val result = AnalyzeRepUseCase(factory, mockk(relaxed = true))(
             AnalyzeRepUseCase.Params(
@@ -103,7 +104,7 @@ class AnalyzeRepUseCaseTest {
                 exerciseType = ExerciseType.FRONT_SQUAT,
                 calibrationData = mockk(relaxed = true),
                 weight = Kilograms(0f),
-                bufferedFrames = phases.map { AnalyzeRepUseCase.RepFrame(mockk(relaxed = true), it) },
+                bufferedFrames = phases.map { RepFrame(mockk(relaxed = true), it) },
                 finalVelocityData = null
             )
         )

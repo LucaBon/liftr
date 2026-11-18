@@ -1,5 +1,6 @@
 package com.liftr.domain.calculator
 
+import com.liftr.domain.model.CameraView
 import com.liftr.domain.model.PoseResult
 import com.liftr.domain.model.PoseResultTestFixtures
 import org.junit.Assert.assertEquals

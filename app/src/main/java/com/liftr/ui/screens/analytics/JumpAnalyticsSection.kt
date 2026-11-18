@@ -28,10 +28,10 @@ import com.github.mikephil.charting.data.LineData
 import com.github.mikephil.charting.data.LineDataSet
 import com.github.mikephil.charting.formatter.ValueFormatter
 import com.liftr.R
-import com.liftr.domain.calculator.ForceVelocityDeficit
-import com.liftr.domain.calculator.ForceVelocityProfile
-import com.liftr.domain.calculator.ForceVelocityProfileResult
-import com.liftr.domain.calculator.ForceVelocityRejection
+import com.liftr.domain.model.ForceVelocityDeficit
+import com.liftr.domain.model.ForceVelocityProfile
+import com.liftr.domain.model.ForceVelocityProfileResult
+import com.liftr.domain.model.ForceVelocityRejection
 import com.liftr.domain.model.JumpRepRecord
 import com.liftr.domain.model.allJumpsSuspect
 import com.liftr.domain.model.jumpsThatCount

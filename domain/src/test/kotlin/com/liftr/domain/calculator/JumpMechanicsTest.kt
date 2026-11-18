@@ -1,6 +1,7 @@
 package com.liftr.domain.calculator
 
 import com.liftr.domain.model.JumpExcursion
+import com.liftr.domain.model.JumpMechanics
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull

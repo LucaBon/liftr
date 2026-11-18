@@ -1,7 +1,7 @@
 package com.liftr.domain.usecase
 
-import com.liftr.domain.calculator.ForceVelocityProfileResult
-import com.liftr.domain.calculator.ForceVelocityRejection
+import com.liftr.domain.model.ForceVelocityProfileResult
+import com.liftr.domain.model.ForceVelocityRejection
 import com.liftr.domain.model.ExerciseType
 import com.liftr.domain.model.JumpFitCheck
 import com.liftr.domain.model.JumpRepRecord

@@ -1,7 +1,7 @@
 package com.liftr.domain.exercise.strategy
 
 import com.liftr.domain.exercise.ExercisePhaseState
-import com.liftr.domain.exercise.Severity
+import com.liftr.domain.model.Severity
 import com.liftr.domain.logging.Logger
 import com.liftr.domain.model.AnthropometricData
 import com.liftr.domain.model.CalibrationData

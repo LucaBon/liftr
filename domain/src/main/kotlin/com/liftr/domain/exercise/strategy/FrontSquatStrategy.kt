@@ -2,8 +2,8 @@ package com.liftr.domain.exercise.strategy
 
 import com.liftr.domain.exercise.ExercisePhaseState
 import com.liftr.domain.exercise.ExerciseThresholds
-import com.liftr.domain.exercise.FormIssue
-import com.liftr.domain.exercise.Severity
+import com.liftr.domain.model.FormIssue
+import com.liftr.domain.model.Severity
 import com.liftr.domain.logging.Logger
 import com.liftr.domain.model.ExerciseType
 import com.liftr.domain.model.PoseResult

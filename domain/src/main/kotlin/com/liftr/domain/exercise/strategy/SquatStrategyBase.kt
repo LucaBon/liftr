@@ -5,10 +5,11 @@ import com.liftr.domain.exercise.ExerciseMetrics
 import com.liftr.domain.exercise.ExercisePhaseState
 import com.liftr.domain.exercise.ExerciseStrategy
 import com.liftr.domain.exercise.ExerciseThresholds
-import com.liftr.domain.exercise.FormIssue
+import com.liftr.domain.model.FormIssue
 import com.liftr.domain.exercise.FormValidationResult
 import com.liftr.domain.exercise.PhaseTransitionResult
-import com.liftr.domain.exercise.Severity
+import com.liftr.domain.exercise.RepFrame
+import com.liftr.domain.model.Severity
 import com.liftr.domain.exercise.SquatDepthValidator
 import com.liftr.domain.logging.Logger
 import com.liftr.domain.model.CalibrationData
@@ -18,7 +19,6 @@ import com.liftr.domain.model.PoseKeypoint
 import com.liftr.domain.model.PoseResult
 import com.liftr.domain.model.SquatDepthType
 import com.liftr.domain.model.VelocityData
-import com.liftr.domain.usecase.AnalyzeRepUseCase
 import com.liftr.domain.value.Joules
 import com.liftr.domain.value.Kilograms
 import com.liftr.domain.value.Meters
@@ -550,7 +550,7 @@ abstract class SquatStrategyBase(
      * HEEL_LIFT_SMOOTH_MS, so a lift must be sustained, at any fps.
      */
     override fun validateRep(
-        frames: List<AnalyzeRepUseCase.RepFrame>,
+        frames: List<RepFrame>,
         calibrationData: CalibrationData,
         currentState: ExercisePhaseState?
     ): List<FormIssue> {

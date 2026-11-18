@@ -1,7 +1,5 @@
 package com.liftr.domain.model
 
-import com.liftr.domain.exercise.FormIssue
-import com.liftr.domain.exercise.Severity
 import com.liftr.domain.value.Kilograms
 import com.liftr.domain.value.MetersPerSecond
 import com.liftr.domain.value.RepCount

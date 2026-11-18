@@ -1,11 +1,10 @@
 package com.liftr.domain.calculator
 
+import com.liftr.domain.model.CameraView
 import com.liftr.domain.model.PoseKeypoint
 import com.liftr.domain.model.PoseResult
 import kotlin.math.abs
 
-/** Which way the athlete faces the camera. */
-enum class CameraView { SIDE, FRONT, UNKNOWN }
 
 /**
  * Tells a side-on athlete from one facing the camera by how wide the shoulders

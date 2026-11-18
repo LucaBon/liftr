@@ -3,16 +3,15 @@ package com.liftr.domain.usecase
 import com.liftr.domain.exercise.ExerciseMetrics
 import com.liftr.domain.exercise.ExercisePhaseState
 import com.liftr.domain.exercise.ExerciseStrategyFactory
-import com.liftr.domain.exercise.FormIssue
+import com.liftr.domain.model.FormIssue
 import com.liftr.domain.exercise.FormValidationResult
-import com.liftr.domain.exercise.worstPerKind
-import com.liftr.domain.exercise.Severity
+import com.liftr.domain.exercise.RepFrame
+import com.liftr.domain.model.worstPerKind
+import com.liftr.domain.model.Severity
 import com.liftr.domain.logging.Logger
 import com.liftr.domain.model.CalibrationData
 import com.liftr.domain.model.CatchType
 import com.liftr.domain.model.ExerciseType
-import com.liftr.domain.model.MovementPhase
-import com.liftr.domain.model.PoseResult
 import com.liftr.domain.model.VelocityData
 import com.liftr.domain.value.Kilograms
 import kotlinx.coroutines.Dispatchers
@@ -32,9 +31,6 @@ class AnalyzeRepUseCase @Inject constructor(
     private val strategyFactory: ExerciseStrategyFactory,
     private val logger: Logger
 ) {
-
-    /** A buffered rep frame with the phase detected for it. */
-    data class RepFrame(val pose: PoseResult, val phase: MovementPhase)
 
     data class Params(
         val exerciseType: ExerciseType,

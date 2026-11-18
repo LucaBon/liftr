@@ -2,7 +2,8 @@ package com.liftr.domain.exercise.strategy
 
 import com.liftr.domain.exercise.ExercisePhaseState
 import com.liftr.domain.exercise.ExerciseStrategy
-import com.liftr.domain.exercise.Severity
+import com.liftr.domain.exercise.RepFrame
+import com.liftr.domain.model.Severity
 import com.liftr.domain.usecase.AnalyzeRepUseCase
 import com.liftr.domain.model.AnthropometricData
 import com.liftr.domain.model.BodyPartPositions
@@ -61,10 +62,10 @@ class SquatFormChecksTest {
 
     private fun rep(vararg heelYs: Float) =
         heelYs.mapIndexed { i, y ->
-            AnalyzeRepUseCase.RepFrame(pose(heelY = y).copy(timestamp = i * 33L, timestampUs = i * 33_000L), MovementPhase.ECCENTRIC)
+            RepFrame(pose(heelY = y).copy(timestamp = i * 33L, timestampUs = i * 33_000L), MovementPhase.ECCENTRIC)
         }
 
-    private fun heelIssues(strategy: ExerciseStrategy, frames: List<AnalyzeRepUseCase.RepFrame>) =
+    private fun heelIssues(strategy: ExerciseStrategy, frames: List<RepFrame>) =
         strategy.validateRep(frames, calibration, ExercisePhaseState.initial()).filter { it.kind == "foot_stability" }
 
     @Test
@@ -86,7 +87,7 @@ class SquatFormChecksTest {
                 ms < flatMs -> 0.9f
                 else -> 0.85f
             }
-            AnalyzeRepUseCase.RepFrame(pose(heelY = y).copy(timestamp = ms, timestampUs = us), MovementPhase.ECCENTRIC)
+            RepFrame(pose(heelY = y).copy(timestamp = ms, timestampUs = us), MovementPhase.ECCENTRIC)
         }
 
     @Test
@@ -107,8 +108,8 @@ class SquatFormChecksTest {
     fun `flat footed rep does not flag heel lift even when heel visibility drops`() {
         assertTrue(heelIssues(back, rep(0.9f, 0.9f, 0.9f)).isEmpty())
         val lowVisibility = listOf(
-            AnalyzeRepUseCase.RepFrame(pose(), MovementPhase.ECCENTRIC),
-            AnalyzeRepUseCase.RepFrame(pose(heelY = 0.8f, heelVisibility = 0.1f), MovementPhase.BOTTOM)
+            RepFrame(pose(), MovementPhase.ECCENTRIC),
+            RepFrame(pose(heelY = 0.8f, heelVisibility = 0.1f), MovementPhase.BOTTOM)
         )
         assertTrue(heelIssues(back, lowVisibility).isEmpty())
     }

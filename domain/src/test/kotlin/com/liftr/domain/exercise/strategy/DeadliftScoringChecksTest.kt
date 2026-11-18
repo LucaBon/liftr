@@ -2,6 +2,7 @@ package com.liftr.domain.exercise.strategy
 
 import com.liftr.domain.exercise.ExercisePhaseState
 import com.liftr.domain.exercise.PhaseTransitionResult
+import com.liftr.domain.exercise.RepFrame
 import com.liftr.domain.exercise.RepQualityScorer
 import com.liftr.domain.logging.Logger
 import com.liftr.domain.model.AnthropometricData
@@ -182,7 +183,7 @@ class DeadliftScoringChecksTest {
     }
 
     private fun hitches(frames: List<PoseResult>) = strategy
-        .validateRep(frames.map { AnalyzeRepUseCase.RepFrame(it, MovementPhase.CONCENTRIC) }, calibrationData)
+        .validateRep(frames.map { RepFrame(it, MovementPhase.CONCENTRIC) }, calibrationData)
         .filter { it.kind == "hitch" }
 
     @Test

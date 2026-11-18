@@ -1,8 +1,5 @@
 package com.liftr.domain.model
 
-import com.liftr.domain.calculator.CameraView
-import com.liftr.domain.calculator.JumpMechanics
-import com.liftr.domain.exercise.FormIssue
 import com.liftr.domain.value.Kilograms
 import com.liftr.domain.value.Meters
 import com.liftr.domain.value.MetersPerSecond

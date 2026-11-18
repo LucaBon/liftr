@@ -1,11 +1,11 @@
 package com.liftr.domain.exercise.strategy
 
 import com.liftr.domain.exercise.ExerciseThresholds
+import com.liftr.domain.exercise.RepFrame
 import com.liftr.domain.model.CalibrationData
 import com.liftr.domain.model.CatchType
 import com.liftr.domain.model.MovementPhase
 import com.liftr.domain.model.PoseResult
-import com.liftr.domain.usecase.AnalyzeRepUseCase
 import com.liftr.domain.vision.IPositionCalculator
 
 private const val MIN_VISIBILITY = 0.5f
@@ -18,7 +18,7 @@ private const val MIN_VISIBILITY = 0.5f
  * Null when the catch frames have no usable hip.
  */
 internal fun classifyCatch(
-    frames: List<AnalyzeRepUseCase.RepFrame>,
+    frames: List<RepFrame>,
     positionCalculator: IPositionCalculator,
     calibrationData: CalibrationData
 ): CatchType? {

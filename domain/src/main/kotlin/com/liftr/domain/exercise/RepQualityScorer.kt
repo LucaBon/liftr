@@ -2,7 +2,9 @@ package com.liftr.domain.exercise
 
 import com.liftr.domain.model.DepthValidationResult
 import com.liftr.domain.model.ExerciseType
+import com.liftr.domain.model.FormIssue
 import com.liftr.domain.model.RepQualityScore
+import com.liftr.domain.model.Severity
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToInt

@@ -4,6 +4,7 @@ import com.liftr.domain.exercise.ExercisePhaseState
 import com.liftr.domain.exercise.ExerciseStrategy
 import com.liftr.domain.exercise.ExerciseStrategyFactory
 import com.liftr.domain.exercise.PhaseTransitionResult
+import com.liftr.domain.exercise.RepFrame
 import com.liftr.domain.exercise.strategy.JumpStrategy
 import com.liftr.domain.logging.Logger
 import com.liftr.domain.model.AnthropometricData
@@ -183,7 +184,7 @@ class AnalyzeVideoJumpLandingTest {
 
     @Test
     fun `non-jump rep buffer keeps only the eccentric to concentric frames`() {
-        val buffered = mutableListOf<List<AnalyzeRepUseCase.RepFrame>>()
+        val buffered = mutableListOf<List<RepFrame>>()
         // Same scripted phases, rep counted at the first TOP frame like a lift's lockout.
         // A lift whose phases come from its strategy (a squat's come from its bar track).
         val strategy = mockk<ExerciseStrategy>(relaxed = true) {

@@ -2,6 +2,7 @@ package com.liftr.domain.exercise.strategy
 
 import com.liftr.domain.exercise.ExercisePhaseState
 import com.liftr.domain.exercise.ExerciseStrategy
+import com.liftr.domain.exercise.RepFrame
 import com.liftr.domain.logging.Logger
 import com.liftr.domain.model.BodyPartPositions
 import com.liftr.domain.model.CalibrationData
@@ -98,15 +99,15 @@ class CatchTypeTest {
     }
 
     /** The lift sampled at [fps]: whether it counted, and the frames buffered up to the count. */
-    private fun replay(strategy: ExerciseStrategy, keys: List<Key>, fps: Int): Pair<Boolean, List<AnalyzeRepUseCase.RepFrame>> {
+    private fun replay(strategy: ExerciseStrategy, keys: List<Key>, fps: Int): Pair<Boolean, List<RepFrame>> {
         var state = ExercisePhaseState.initial()
-        val buffered = mutableListOf<AnalyzeRepUseCase.RepFrame>()
+        val buffered = mutableListOf<RepFrame>()
         var counted = false
         for (i in 0..(keys.last().t * fps).toInt()) {
             val p = pose(at(keys, i.toFloat() / fps))
             val result = strategy.detectPhase(p, calibration, state)
             state = result.newState
-            if (state.currentPhase in BUFFERED) buffered += AnalyzeRepUseCase.RepFrame(p, state.currentPhase)
+            if (state.currentPhase in BUFFERED) buffered += RepFrame(p, state.currentPhase)
             if (result.repCompleted) { counted = true; break }
         }
         return counted to buffered

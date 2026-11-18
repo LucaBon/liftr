@@ -3,9 +3,9 @@ package com.liftr.feedback
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.SavedStateHandle
 import com.liftr.domain.exercise.ExercisePhaseState
-import com.liftr.domain.exercise.FormIssue
+import com.liftr.domain.model.FormIssue
 import com.liftr.domain.exercise.FormValidationResult
-import com.liftr.domain.exercise.Severity
+import com.liftr.domain.model.Severity
 import com.liftr.domain.exercise.VelocityLossState
 import com.liftr.domain.logging.Logger
 import com.liftr.domain.model.CalibrationData

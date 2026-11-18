@@ -1,8 +1,9 @@
 package com.liftr.domain.exercise.strategy
 
 import com.liftr.domain.exercise.ExercisePhaseState
-import com.liftr.domain.exercise.FormIssue
-import com.liftr.domain.exercise.worstPerKind
+import com.liftr.domain.model.FormIssue
+import com.liftr.domain.exercise.RepFrame
+import com.liftr.domain.model.worstPerKind
 import com.liftr.domain.logging.Logger
 import com.liftr.domain.model.BodyPartPositions
 import com.liftr.domain.model.CalibrationData
@@ -65,15 +66,15 @@ class CleanStrategyFormTest {
     }
 
     /** Catch-phase frames at [fps] for 600 ms; the wrist height (image-height units) comes from [wristY] at t ms. */
-    private fun catchFrames(fps: Int, wristY: (Int) -> Float): List<AnalyzeRepUseCase.RepFrame> =
+    private fun catchFrames(fps: Int, wristY: (Int) -> Float): List<RepFrame> =
         List(600 * fps / 1000) { i ->
             val ms = (i * 1000L / fps).toInt()
             val pose = rack(sy = wristY(ms), hip = P(0.40f, 0.74f), knee = P(0.60f, 0.76f))
                 .pose(1_000L + ms)
-            AnalyzeRepUseCase.RepFrame(pose, MovementPhase.CONCENTRIC)
+            RepFrame(pose, MovementPhase.CONCENTRIC)
         }
 
-    private fun crashes(frames: List<AnalyzeRepUseCase.RepFrame>) =
+    private fun crashes(frames: List<RepFrame>) =
         strategy.validateRep(frames, calibrationData, ExercisePhaseState.initial()).filter { it.kind == "bar_crash" }
 
     @Test
@@ -113,15 +114,15 @@ class CleanStrategyFormTest {
 
     // --- replay -----------------------------------------------------------
 
-    private fun run(bodies: List<Body>): Pair<List<AnalyzeRepUseCase.RepFrame>, ExercisePhaseState> {
+    private fun run(bodies: List<Body>): Pair<List<RepFrame>, ExercisePhaseState> {
         var state = ExercisePhaseState.initial()
-        val buffered = mutableListOf<AnalyzeRepUseCase.RepFrame>()
+        val buffered = mutableListOf<RepFrame>()
         var completed = false
         bodies.forEachIndexed { i, body ->
             val pose = body.pose(1_000L + i * 33L)
             val result = strategy.detectPhase(pose, calibrationData, state)
             state = result.newState
-            if (state.currentPhase in BUFFERED) buffered += AnalyzeRepUseCase.RepFrame(pose, state.currentPhase)
+            if (state.currentPhase in BUFFERED) buffered += RepFrame(pose, state.currentPhase)
             if (result.repCompleted) completed = true
         }
         assertTrue("fixture rep must complete", completed)

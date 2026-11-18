@@ -1,16 +1,17 @@
 package com.liftr.domain.exercise.strategy
 
-import com.liftr.domain.calculator.JumpMechanics
+import com.liftr.domain.model.JumpMechanics
 import com.liftr.domain.exercise.ExerciseCriteria
 import com.liftr.domain.exercise.ExerciseMetrics
 import com.liftr.domain.exercise.ExercisePhaseState
 import com.liftr.domain.exercise.ExerciseStrategy
 import com.liftr.domain.exercise.ExerciseThresholds.Jump
-import com.liftr.domain.exercise.FormIssue
+import com.liftr.domain.model.FormIssue
 import com.liftr.domain.exercise.FormValidationResult
 import com.liftr.domain.exercise.JumpTrackingState
 import com.liftr.domain.exercise.PhaseTransitionResult
-import com.liftr.domain.exercise.Severity
+import com.liftr.domain.exercise.RepFrame
+import com.liftr.domain.model.Severity
 import com.liftr.domain.exercise.ToePoint
 import com.liftr.domain.exercise.ToeTrack
 import com.liftr.domain.logging.Logger
@@ -22,7 +23,6 @@ import com.liftr.domain.model.MovementPhase
 import com.liftr.domain.model.PoseKeypoint
 import com.liftr.domain.model.PoseResult
 import com.liftr.domain.model.VelocityData
-import com.liftr.domain.usecase.AnalyzeRepUseCase
 import com.liftr.domain.value.Joules
 import com.liftr.domain.value.Kilograms
 import com.liftr.domain.value.Meters
@@ -906,7 +906,7 @@ class JumpStrategy(
     ): FormValidationResult = FormValidationResult(isValid = true, issues = emptyList())
 
     override fun validateRep(
-        frames: List<AnalyzeRepUseCase.RepFrame>,
+        frames: List<RepFrame>,
         calibrationData: CalibrationData,
         currentState: ExercisePhaseState?
     ): List<FormIssue> = listOfNotNull(checkLanding(frames))
@@ -918,7 +918,7 @@ class JumpStrategy(
      * knee flexion is read on the near side. Time-based, so it holds at any fps.
      * No flight, or no knee seen after it, is no finding.
      */
-    private fun checkLanding(frames: List<AnalyzeRepUseCase.RepFrame>): FormIssue? {
+    private fun checkLanding(frames: List<RepFrame>): FormIssue? {
         val lastAirborne = frames.indexOfLast { it.phase == MovementPhase.TOP }
         val touchdown = frames.getOrNull(lastAirborne + 1)?.takeIf { lastAirborne >= 0 } ?: return null
         val startUs = touchdown.pose.timestampUs

@@ -6,17 +6,17 @@ import com.liftr.domain.exercise.ExerciseMetrics
 import com.liftr.domain.exercise.ExercisePhaseState
 import com.liftr.domain.exercise.ExerciseStrategy
 import com.liftr.domain.exercise.ExerciseThresholds
-import com.liftr.domain.exercise.FormIssue
+import com.liftr.domain.model.FormIssue
 import com.liftr.domain.exercise.FormValidationResult
 import com.liftr.domain.exercise.PhaseTransitionResult
-import com.liftr.domain.exercise.Severity
+import com.liftr.domain.exercise.RepFrame
+import com.liftr.domain.model.Severity
 import com.liftr.domain.logging.Logger
 import com.liftr.domain.model.CalibrationData
 import com.liftr.domain.model.ExerciseType
 import com.liftr.domain.model.PoseKeypoint
 import com.liftr.domain.model.PoseResult
 import com.liftr.domain.model.VelocityData
-import com.liftr.domain.usecase.AnalyzeRepUseCase
 import com.liftr.domain.value.Joules
 import com.liftr.domain.value.Kilograms
 import com.liftr.domain.value.Watts
@@ -428,7 +428,7 @@ class BenchPressStrategy @Inject constructor(
     }
 
     override fun validateRep(
-        frames: List<AnalyzeRepUseCase.RepFrame>,
+        frames: List<RepFrame>,
         calibrationData: CalibrationData,
         currentState: ExercisePhaseState?
     ): List<FormIssue> = listOfNotNull(checkChestPause(frames, calibrationData))
@@ -442,7 +442,7 @@ class BenchPressStrategy @Inject constructor(
      * chest_pause otherwise. Reps without
      * a real descent (no chest touch in the frames) report nothing.
      */
-    private fun checkChestPause(frames: List<AnalyzeRepUseCase.RepFrame>, calibrationData: CalibrationData): FormIssue? {
+    private fun checkChestPause(frames: List<RepFrame>, calibrationData: CalibrationData): FormIssue? {
         // Median-filtered over time so a one-frame landmark jump is neither the
         // lowest point nor a break in the pause.
         val smoothed = rollingMedianOrNull(

@@ -1,6 +1,5 @@
 package com.liftr.domain.model
 
-import com.liftr.domain.calculator.JumpMechanics
 import com.liftr.domain.exercise.BarPathAnalyzer
 import com.liftr.domain.value.MetersPerSecond
 import kotlinx.serialization.Serializable

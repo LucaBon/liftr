@@ -1,7 +1,8 @@
 package com.liftr.domain.exercise.strategy
 
-import com.liftr.domain.exercise.FormIssue
-import com.liftr.domain.exercise.worstPerKind
+import com.liftr.domain.model.FormIssue
+import com.liftr.domain.exercise.RepFrame
+import com.liftr.domain.model.worstPerKind
 import com.liftr.domain.logging.Logger
 import com.liftr.domain.model.AnthropometricData
 import com.liftr.domain.model.CalibrationData
@@ -106,8 +107,8 @@ class SnatchFormChecksTest {
         catch: Body = deepCatch,
         recovery: Body = standingOverhead,
         facing: Int = 1
-    ): List<AnalyzeRepUseCase.RepFrame> {
-        fun f(body: Body, phase: MovementPhase) = AnalyzeRepUseCase.RepFrame(pose(body, facing), phase)
+    ): List<RepFrame> {
+        fun f(body: Body, phase: MovementPhase) = RepFrame(pose(body, facing), phase)
         return listOf(
             // The previous rep's bar coming down, bent arms still overhead.
             f(standingOverhead.bentOverhead(), MovementPhase.TOP),
@@ -123,7 +124,7 @@ class SnatchFormChecksTest {
     }
 
     /** Like AnalyzeRepUseCase: every frame, then the whole rep, one fault per kind. */
-    private fun faults(frames: List<AnalyzeRepUseCase.RepFrame>): List<FormIssue> {
+    private fun faults(frames: List<RepFrame>): List<FormIssue> {
         val issues = frames.flatMap { (pose, phase) ->
             strategy.validateForm(pose, calibrationData, null, phase).issues
         } + strategy.validateRep(frames, calibrationData, null)

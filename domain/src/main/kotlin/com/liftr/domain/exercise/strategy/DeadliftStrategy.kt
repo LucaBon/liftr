@@ -6,10 +6,11 @@ import com.liftr.domain.exercise.ExerciseMetrics
 import com.liftr.domain.exercise.ExercisePhaseState
 import com.liftr.domain.exercise.ExerciseStrategy
 import com.liftr.domain.exercise.ExerciseThresholds
-import com.liftr.domain.exercise.FormIssue
+import com.liftr.domain.model.FormIssue
 import com.liftr.domain.exercise.FormValidationResult
 import com.liftr.domain.exercise.PhaseTransitionResult
-import com.liftr.domain.exercise.Severity
+import com.liftr.domain.exercise.RepFrame
+import com.liftr.domain.model.Severity
 import com.liftr.domain.logging.Logger
 import com.liftr.domain.model.CalibrationData
 import com.liftr.domain.model.DepthValidationResult
@@ -22,7 +23,6 @@ import com.liftr.domain.value.Kilograms
 import com.liftr.domain.value.Watts
 import com.liftr.domain.vision.IPositionCalculator
 import com.liftr.domain.model.MovementPhase
-import com.liftr.domain.usecase.AnalyzeRepUseCase
 import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import kotlin.math.abs
@@ -67,7 +67,6 @@ class DeadliftStrategy @Inject constructor(
         private const val TAG = "DeadliftStrategy"
 
         /** Least visibility for a joint to be used in an angle. */
-        private const val MIN_JOINT_VISIBILITY = 0.5f
     }
 
     override fun detectPhase(
@@ -407,18 +406,7 @@ class DeadliftStrategy @Inject constructor(
     }
 
     private fun nearSide(poseResult: PoseResult, left: List<Int>, right: List<Int>): List<PoseKeypoint>? =
-        nearSideLandmarks(poseResult, left, right, MIN_JOINT_VISIBILITY)
-
-    /** Angle in degrees at the middle joint, on the side facing the camera. */
-    private fun nearSideAngle(poseResult: PoseResult, left: List<Int>, right: List<Int>): Float? {
-        val (a, b, c) = nearSide(poseResult, left, right) ?: return null
-        val sx = poseResult.aspectScaleX
-        return coordinateCalculator.angleBetweenPoints(
-            ax = a.x * sx, ay = a.y,
-            bx = b.x * sx, by = b.y,
-            cx = c.x * sx, cy = c.y
-        )
-    }
+        nearSideLandmarks(poseResult, left, right, ExerciseThresholds.SquatForm.MIN_JOINT_VISIBILITY)
 
     /**
      * Calculate hip angle: angle at hip formed by shoulder-hip-knee.
@@ -539,7 +527,7 @@ class DeadliftStrategy @Inject constructor(
     }
 
     override fun validateRep(
-        frames: List<AnalyzeRepUseCase.RepFrame>,
+        frames: List<RepFrame>,
         calibrationData: CalibrationData,
         currentState: ExercisePhaseState?
     ): List<FormIssue> = listOfNotNull(checkHitch(frames, calibrationData))
@@ -550,7 +538,7 @@ class DeadliftStrategy @Inject constructor(
      * had left the floor and before lockout. Time-based, so it holds at any fps.
      * Each run of concentric frames is one pull; a rep reports at most one hitch.
      */
-    private fun checkHitch(frames: List<AnalyzeRepUseCase.RepFrame>, calibrationData: CalibrationData): FormIssue? {
+    private fun checkHitch(frames: List<RepFrame>, calibrationData: CalibrationData): FormIssue? {
         val pulls = mutableListOf<MutableList<PoseResult>>()
         var inPull = false
         for ((pose, phase) in frames) {

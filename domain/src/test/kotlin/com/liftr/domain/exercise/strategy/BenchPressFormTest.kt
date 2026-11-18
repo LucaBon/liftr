@@ -2,8 +2,9 @@ package com.liftr.domain.exercise.strategy
 
 import com.liftr.domain.exercise.ExercisePhaseState
 import com.liftr.domain.exercise.ExerciseStrategyFactory
+import com.liftr.domain.exercise.RepFrame
 import com.liftr.domain.exercise.RepQualityScorer
-import com.liftr.domain.exercise.Severity
+import com.liftr.domain.model.Severity
 import com.liftr.domain.model.AnthropometricData
 import com.liftr.domain.model.BodyPartPositions
 import com.liftr.domain.model.CalibrationData
@@ -84,7 +85,7 @@ class BenchPressFormTest {
     private val lockoutPose get() = pose(elbowOffsetX = 0f)
     private val bentPose get() = pose(elbowOffsetX = 0.15f)
 
-    private class RepOutcome(val frames: List<AnalyzeRepUseCase.RepFrame>, val completed: Boolean)
+    private class RepOutcome(val frames: List<RepFrame>, val completed: Boolean)
 
     /** Descend 0.5 -> 0.7 m in 1 s, hold [pauseMs], press back up in 1 s. */
     private fun simulateRep(pauseMs: Long, fps: Int): RepOutcome {
@@ -102,7 +103,7 @@ class BenchPressFormTest {
 
         var state = ExercisePhaseState.initial()
         var completed = false
-        val frames = mutableListOf<AnalyzeRepUseCase.RepFrame>()
+        val frames = mutableListOf<RepFrame>()
         for ((time, y) in ys) {
             wristsY = y
             val frame = pose(
@@ -113,7 +114,7 @@ class BenchPressFormTest {
             val result = strategy.detectPhase(frame, calibrationData, state)
             state = result.newState
             completed = completed || result.repCompleted
-            frames += AnalyzeRepUseCase.RepFrame(frame, state.currentPhase)
+            frames += RepFrame(frame, state.currentPhase)
         }
         return RepOutcome(frames, completed)
     }
@@ -220,7 +221,7 @@ class BenchPressFormTest {
 
     @Test
     fun `a rep without a descent reports no chest pause`() {
-        val frames = List(6) { AnalyzeRepUseCase.RepFrame(pose(timestampMs = it * 33L), MovementPhase.TOP) }
+        val frames = List(6) { RepFrame(pose(timestampMs = it * 33L), MovementPhase.TOP) }
 
         assertTrue(strategy.validateRep(frames, calibrationData, null).isEmpty())
     }
@@ -231,7 +232,7 @@ class BenchPressFormTest {
         poses: List<PoseResult>,
         state: ExercisePhaseState?,
         phase: MovementPhase = MovementPhase.TOP
-    ): List<com.liftr.domain.exercise.FormIssue> =
+    ): List<com.liftr.domain.model.FormIssue> =
         runBlocking {
             val factory = mockk<ExerciseStrategyFactory> { every { getStrategy(any()) } returns strategy }
             AnalyzeRepUseCase(factory, mockk(relaxed = true))(
@@ -239,7 +240,7 @@ class BenchPressFormTest {
                     exerciseType = ExerciseType.BENCH_PRESS,
                     calibrationData = calibrationData,
                     weight = Kilograms(60f),
-                    bufferedFrames = poses.map { AnalyzeRepUseCase.RepFrame(it, phase) },
+                    bufferedFrames = poses.map { RepFrame(it, phase) },
                     finalVelocityData = null,
                     phaseState = state
                 )

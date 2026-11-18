@@ -1,15 +1,15 @@
 package com.liftr.domain.exercise.strategy
 
-import com.liftr.domain.calculator.CoordinateCalculator
 import com.liftr.domain.exercise.ExerciseCriteria
 import com.liftr.domain.exercise.ExerciseMetrics
 import com.liftr.domain.exercise.ExercisePhaseState
 import com.liftr.domain.exercise.ExerciseStrategy
 import com.liftr.domain.exercise.ExerciseThresholds
-import com.liftr.domain.exercise.FormIssue
+import com.liftr.domain.model.FormIssue
 import com.liftr.domain.exercise.FormValidationResult
 import com.liftr.domain.exercise.PhaseTransitionResult
-import com.liftr.domain.exercise.Severity
+import com.liftr.domain.exercise.RepFrame
+import com.liftr.domain.model.Severity
 import com.liftr.domain.logging.Logger
 import com.liftr.domain.model.CalibrationData
 import com.liftr.domain.model.CatchType
@@ -22,7 +22,6 @@ import com.liftr.domain.value.Kilograms
 import com.liftr.domain.value.Watts
 import com.liftr.domain.vision.IPositionCalculator
 import com.liftr.domain.model.MovementPhase
-import com.liftr.domain.usecase.AnalyzeRepUseCase
 import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import kotlin.math.sign
@@ -53,7 +52,6 @@ class SnatchStrategy @Inject constructor(
 
     override val exerciseType = ExerciseType.SNATCH
 
-    private val coordinateCalculator = CoordinateCalculator()
 
     private val criteriaRef = AtomicReference(ExerciseCriteria(
         minDescentDepth = ExerciseThresholds.Snatch.MIN_PULL_HEIGHT,
@@ -77,7 +75,6 @@ class SnatchStrategy @Inject constructor(
 
     companion object {
         private const val TAG = "SnatchStrategy"
-        private const val MIN_JOINT_VISIBILITY = 0.5f
     }
 
     override fun detectPhase(
@@ -505,7 +502,7 @@ class SnatchStrategy @Inject constructor(
     }
 
     override fun validateRep(
-        frames: List<AnalyzeRepUseCase.RepFrame>,
+        frames: List<RepFrame>,
         calibrationData: CalibrationData,
         currentState: ExercisePhaseState?
     ): List<FormIssue> = listOfNotNull(
@@ -518,7 +515,7 @@ class SnatchStrategy @Inject constructor(
         }
     )
 
-    override fun classifyCatch(frames: List<AnalyzeRepUseCase.RepFrame>, calibrationData: CalibrationData): CatchType? =
+    override fun classifyCatch(frames: List<RepFrame>, calibrationData: CalibrationData): CatchType? =
         classifyCatch(frames, positionCalculator, calibrationData)
 
     /** Near-side wrist above the nose: the bar is overhead. */
@@ -526,7 +523,7 @@ class SnatchStrategy @Inject constructor(
         val wrist = nearSide(poseResult, listOf(PoseResult.LEFT_WRIST), listOf(PoseResult.RIGHT_WRIST))?.first()
             ?: return false
         val nose = poseResult.landmarks.getOrNull(PoseResult.NOSE)
-            ?.takeIf { it.visibility >= MIN_JOINT_VISIBILITY } ?: return false
+            ?.takeIf { it.visibility >= ExerciseThresholds.SquatForm.MIN_JOINT_VISIBILITY } ?: return false
         return wrist.y < nose.y
     }
 
@@ -537,7 +534,7 @@ class SnatchStrategy @Inject constructor(
      * rise above the knees, which is no fault.
      */
     private fun checkCatchDepth(
-        frames: List<AnalyzeRepUseCase.RepFrame>,
+        frames: List<RepFrame>,
         calibrationData: CalibrationData
     ): FormIssue? {
         val bottom = frames
@@ -579,7 +576,7 @@ class SnatchStrategy @Inject constructor(
             right = listOf(PoseResult.RIGHT_EAR, PoseResult.RIGHT_WRIST)
         ) ?: return null
         val nose = poseResult.landmarks.getOrNull(PoseResult.NOSE)
-            ?.takeIf { it.visibility >= MIN_JOINT_VISIBILITY } ?: return null
+            ?.takeIf { it.visibility >= ExerciseThresholds.SquatForm.MIN_JOINT_VISIBILITY } ?: return null
 
         val facing = sign(nose.x - ear.x)
         if (facing == 0f) return null
@@ -645,18 +642,7 @@ class SnatchStrategy @Inject constructor(
     // -------------------------------------------------------------------------
 
     private fun nearSide(poseResult: PoseResult, left: List<Int>, right: List<Int>): List<PoseKeypoint>? =
-        nearSideLandmarks(poseResult, left, right, MIN_JOINT_VISIBILITY)
-
-    /** Angle in degrees at the middle joint, on the side facing the camera. */
-    private fun nearSideAngle(poseResult: PoseResult, left: List<Int>, right: List<Int>): Float? {
-        val (a, b, c) = nearSide(poseResult, left, right) ?: return null
-        val sx = poseResult.aspectScaleX
-        return coordinateCalculator.angleBetweenPoints(
-            ax = a.x * sx, ay = a.y,
-            bx = b.x * sx, by = b.y,
-            cx = c.x * sx, cy = c.y
-        )
-    }
+        nearSideLandmarks(poseResult, left, right, ExerciseThresholds.SquatForm.MIN_JOINT_VISIBILITY)
 
     /**
      * Calculate hip angle: angle at hip formed by shoulder-hip-knee.
