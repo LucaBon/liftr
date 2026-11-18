@@ -10,6 +10,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import com.liftr.R
 import com.liftr.domain.feedback.FeedbackLanguage
@@ -18,6 +19,9 @@ import com.liftr.domain.feedback.IFeedbackEmitter
 import com.liftr.domain.feedback.TtsEngineInfo
 import com.liftr.domain.model.FeedbackEvent
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
@@ -39,17 +43,50 @@ import javax.inject.Singleton
  * English words, which is what made pronunciation sound garbled.
  */
 @Singleton
-class FeedbackManager @Inject constructor(
-    @ApplicationContext private val appContext: Context
+class FeedbackManager internal constructor(
+    private val appContext: Context,
+    private val clock: () -> Long,
+    private val ttsFactory: (Context, TextToSpeech.OnInitListener, String?) -> TextToSpeech,
+    private val vibrator: Vibrator,
+    private val audioFocus: SpeechAudioFocus
 ) : IFeedbackEmitter {
+
+    @Inject
+    constructor(@ApplicationContext appContext: Context) : this(
+        appContext,
+        System::currentTimeMillis,
+        ::createAndroidTts,
+        systemVibrator(appContext),
+        AndroidSpeechAudioFocus(appContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager)
+    )
 
     companion object {
         /** Per-category minimum interval — no event category fires more often than this. */
         const val GLOBAL_CATEGORY_COOLDOWN_MS = 1500L
+
+        /** Guards against a double-fired rep event only: every real rep is announced. */
+        const val REP_COOLDOWN_MS = 300L
         const val FORM_WARNING_COOLDOWN_NORMAL_MS = 10_000L
         const val FORM_WARNING_COOLDOWN_VERBOSE_MS = 5_000L
         const val VELOCITY_ALERT_COOLDOWN_NORMAL_MS = 5_000L
         const val VELOCITY_ALERT_COOLDOWN_VERBOSE_MS = 3_000L
+
+        private fun createAndroidTts(
+            context: Context,
+            listener: TextToSpeech.OnInitListener,
+            engine: String?
+        ): TextToSpeech =
+            if (engine.isNullOrBlank()) TextToSpeech(context, listener)
+            else TextToSpeech(context, listener, engine)
+
+        // Vibrator service (API 31+ uses VibratorManager)
+        private fun systemVibrator(context: Context): Vibrator =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
+            } else {
+                @Suppress("DEPRECATION")
+                context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+            }
     }
 
     private val audioEnabled = AtomicBoolean(true)
@@ -67,19 +104,43 @@ class FeedbackManager @Inject constructor(
     private val lastFormWarningTime = ConcurrentHashMap<String, Long>()
     private val lastVelocityAlertTime = AtomicLong(0L)
 
+    /** The set is over once its closing cue is spoken or cut off; speech errors also end ducking. */
+    private val progressListener = object : UtteranceProgressListener() {
+        override fun onStart(utteranceId: String?) = Unit
+
+        override fun onDone(utteranceId: String?) = endOfUtterance(utteranceId)
+
+        override fun onStop(utteranceId: String?, interrupted: Boolean) = endOfUtterance(utteranceId)
+
+        @Deprecated("Deprecated in Java")
+        override fun onError(utteranceId: String?) {
+            Timber.w("TTS utterance %s failed", utteranceId)
+            releaseFocus()
+        }
+
+        override fun onError(utteranceId: String?, errorCode: Int) {
+            Timber.w("TTS utterance %s failed (error=%d)", utteranceId, errorCode)
+            releaseFocus()
+        }
+
+        private fun endOfUtterance(utteranceId: String?) {
+            if (utteranceId != null && utteranceId == setEndUtteranceId.get()) releaseFocus()
+        }
+    }
+
     // TTS engine — initialized eagerly for low-latency first utterance.
     private val ttsReady = AtomicBoolean(false)
+
+    /** True once a TTS engine initialised and a usable voice language is set. */
+    private val _voiceAvailable = MutableStateFlow(false)
+    val voiceAvailable: StateFlow<Boolean> = _voiceAvailable.asStateFlow()
+
+    // Audio focus is held for the whole set (first spoken cue until the set ends).
+    private val focusHeld = AtomicBoolean(false)
+    private val utteranceCounter = AtomicLong(0L)
+    private val setEndUtteranceId = AtomicReference<String?>(null)
     @Volatile
     private var tts: TextToSpeech = createTts(engine = null)
-
-    // Vibrator service (API 31+ uses VibratorManager)
-    private val vibrator: Vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        val manager = appContext.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
-        manager.defaultVibrator
-    } else {
-        @Suppress("DEPRECATION")
-        appContext.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-    }
 
     /**
      * Built lazily and defensively: the ToneGenerator constructor throws
@@ -102,12 +163,12 @@ class FeedbackManager @Inject constructor(
         val level = verbosity.get()
         when (event) {
             is FeedbackEvent.RepCounted -> {
-                if (!throttleCategory("rep")) return
+                if (!throttleCategory("rep", REP_COOLDOWN_MS)) return
                 speak("${event.repNumber}", TextToSpeech.QUEUE_FLUSH)
                 vibrateShort()
             }
             is FeedbackEvent.JumpMeasured -> {
-                if (!throttleCategory("rep")) return
+                if (!throttleCategory("rep", REP_COOLDOWN_MS)) return
                 speak(
                     localizedContext.getString(R.string.tts_jump_height, event.heightCm),
                     TextToSpeech.QUEUE_FLUSH
@@ -116,7 +177,11 @@ class FeedbackManager @Inject constructor(
             }
             is FeedbackEvent.SetComplete -> {
                 if (!throttleCategory("set")) return
-                speakRes(R.string.tts_set_complete, TextToSpeech.QUEUE_FLUSH)
+                speak(
+                    localizedContext.getString(R.string.tts_set_complete),
+                    TextToSpeech.QUEUE_FLUSH,
+                    endsSet = true
+                )
                 vibrateDouble()
             }
             is FeedbackEvent.VelocityLossAlert -> {
@@ -182,8 +247,9 @@ class FeedbackManager @Inject constructor(
 
     override fun setAudioEnabled(enabled: Boolean) {
         audioEnabled.set(enabled)
-        if (!enabled && ttsReady.get()) {
-            tts.stop()
+        if (!enabled) {
+            if (ttsReady.get()) tts.stop()
+            releaseFocus()
         }
     }
 
@@ -211,6 +277,8 @@ class FeedbackManager @Inject constructor(
         runCatching { tts.stop() }
         runCatching { tts.shutdown() }
         ttsReady.set(false)
+        _voiceAvailable.value = false
+        releaseFocus()
         tts = createTts(engine = desired)
     }
 
@@ -227,12 +295,16 @@ class FeedbackManager @Inject constructor(
 
     override fun stopCurrentSpeech() {
         runCatching { tts.stop() }
+        releaseFocus()
     }
 
     override fun shutdown() {
         runCatching { tts.stop() }
         runCatching { tts.shutdown() }
         runCatching { toneGenerator?.release() }
+        ttsReady.set(false)
+        _voiceAvailable.value = false
+        releaseFocus()
     }
 
     // ── TTS bootstrap ─────────────────────────────────────────────────
@@ -242,12 +314,16 @@ class FeedbackManager @Inject constructor(
             if (status == TextToSpeech.SUCCESS) {
                 applyLocaleToTts(currentLocale.get())
                 ttsReady.set(true)
+            } else {
+                Timber.w("TextToSpeech init failed (status=%d), spoken cues disabled", status)
+                ttsReady.set(false)
+                _voiceAvailable.value = false
             }
         }
-        return if (engine.isNullOrBlank()) {
-            TextToSpeech(appContext, listener)
-        } else {
-            TextToSpeech(appContext, listener, engine)
+        return ttsFactory(appContext, listener, engine).also { engineTts ->
+            runCatching { engineTts.setAudioAttributes(speechAudioAttributes()) }
+                .onFailure { Timber.w(it, "Could not set TTS audio attributes") }
+            engineTts.setOnUtteranceProgressListener(progressListener)
         }
     }
 
@@ -257,16 +333,21 @@ class FeedbackManager @Inject constructor(
      * since many devices ship both a compressed and a neural voice per locale.
      */
     private fun applyLocaleToTts(locale: Locale) {
-        val setResult = runCatching { tts.setLanguage(locale) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
-        if (setResult == TextToSpeech.LANG_MISSING_DATA || setResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+        var usable = languageUsable(runCatching { tts.setLanguage(locale) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED))
+        if (!usable) {
             // Fall back to English — the default resource strings are English.
-            runCatching { tts.setLanguage(Locale.ENGLISH) }
+            usable = languageUsable(runCatching { tts.setLanguage(Locale.ENGLISH) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED))
+            if (!usable) Timber.w("No usable TTS language for %s or English", locale)
         }
+        _voiceAvailable.value = usable
         val bestVoice = pickBestVoice(locale) ?: pickBestVoice(Locale.ENGLISH)
         if (bestVoice != null) {
             runCatching { tts.voice = bestVoice }
         }
     }
+
+    private fun languageUsable(result: Int): Boolean =
+        result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED
 
     private fun pickBestVoice(locale: Locale): Voice? {
         val voices = runCatching { tts.voices }.getOrNull().orEmpty()
@@ -284,9 +365,25 @@ class FeedbackManager @Inject constructor(
         speak(localizedContext.getString(resId), queueMode)
     }
 
-    private fun speak(text: String, queueMode: Int) {
+    private fun speak(text: String, queueMode: Int, endsSet: Boolean = false) {
         if (!audioEnabled.get() || !ttsReady.get()) return
-        tts.speak(text, queueMode, null, text.hashCode().toString())
+        acquireFocus()
+        val id = "liftr-${utteranceCounter.incrementAndGet()}"
+        if (endsSet) setEndUtteranceId.set(id)
+        tts.speak(text, queueMode, null, id)
+    }
+
+    private fun acquireFocus() {
+        if (focusHeld.compareAndSet(false, true)) {
+            runCatching { audioFocus.request() }.onFailure { Timber.w(it, "Audio focus request failed") }
+        }
+    }
+
+    private fun releaseFocus() {
+        setEndUtteranceId.set(null)
+        if (focusHeld.compareAndSet(true, false)) {
+            runCatching { audioFocus.abandon() }.onFailure { Timber.w(it, "Audio focus abandon failed") }
+        }
     }
 
     private fun playTone() {
@@ -317,17 +414,17 @@ class FeedbackManager @Inject constructor(
         vibrate(VibrationEffect.createWaveform(longArrayOf(0, 60, 80, 60, 80, 60), -1))
     }
 
-    private fun vibrate(effect: VibrationEffect) {
+    private fun vibrate(effect: VibrationEffect?) {
         if (!hapticEnabled.get()) return
         vibrator.vibrate(effect)
     }
 
     // ── Throttling ────────────────────────────────────────────────────
 
-    private fun throttleCategory(category: String): Boolean {
-        val now = System.currentTimeMillis()
+    private fun throttleCategory(category: String, cooldownMs: Long = GLOBAL_CATEGORY_COOLDOWN_MS): Boolean {
+        val now = clock()
         val last = lastCategoryTime[category] ?: 0L
-        if (now - last < GLOBAL_CATEGORY_COOLDOWN_MS) return false
+        if (now - last < cooldownMs) return false
         lastCategoryTime[category] = now
         return true
     }
@@ -335,7 +432,7 @@ class FeedbackManager @Inject constructor(
     private fun shouldAlertVelocity(level: FeedbackVerbosity): Boolean {
         val cooldown = if (level == FeedbackVerbosity.VERBOSE)
             VELOCITY_ALERT_COOLDOWN_VERBOSE_MS else VELOCITY_ALERT_COOLDOWN_NORMAL_MS
-        val now = System.currentTimeMillis()
+        val now = clock()
         val last = lastVelocityAlertTime.get()
         if (now - last < cooldown) return false
         return lastVelocityAlertTime.compareAndSet(last, now)
@@ -344,7 +441,7 @@ class FeedbackManager @Inject constructor(
     private fun shouldAlertForm(issueKey: String, level: FeedbackVerbosity): Boolean {
         val cooldown = if (level == FeedbackVerbosity.VERBOSE)
             FORM_WARNING_COOLDOWN_VERBOSE_MS else FORM_WARNING_COOLDOWN_NORMAL_MS
-        val now = System.currentTimeMillis()
+        val now = clock()
         val last = lastFormWarningTime[issueKey] ?: 0L
         if (now - last < cooldown) return false
         lastFormWarningTime[issueKey] = now
