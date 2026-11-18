@@ -121,7 +121,9 @@ class CameraManager @Inject constructor(
         currentPreviewView = previewView
         currentOnFrameAnalyzed = onFrameAnalyzed
         currentUseHighResolution = useHighResolution
-        Timber.tag(TAG_CAMERA).d("startCamera() called - camera=$camera, isInitializing=$isInitializing, highRes=$useHighResolution")
+        Timber.tag(TAG_CAMERA).d(
+            "startCamera() called - camera=$camera, isInitializing=$isInitializing, highRes=$useHighResolution"
+        )
 
         // Prevent multiple camera bindings
         if (camera != null || isInitializing) {
@@ -170,7 +172,9 @@ class CameraManager @Inject constructor(
                         it.setSurfaceProvider(previewView.surfaceProvider)
                     }
                 preview = previewUseCase
-                Timber.tag(TAG_CAMERA).d("Preview use case configured with 16:9 aspect ratio, rotation: $displayRotation")
+                Timber.tag(TAG_CAMERA).d(
+                    "Preview use case configured with 16:9 aspect ratio, rotation: $displayRotation"
+                )
 
                 // ImageAnalysis use case - use 16:9 to match preview
                 // This ensures the analysis sees the same frame as the user
@@ -189,16 +193,24 @@ class CameraManager @Inject constructor(
                             if (frameCount % 30 == 0) {
                                 val elapsed = currentTime - lastLogTime
                                 val fps = (30 * 1000f) / elapsed
-                                Timber.tag(TAG_CAMERA).d("Camera FPS: %.1f (frame #%d), actual resolution: ${imageProxy.width}x${imageProxy.height}".format(fps, frameCount))
+                                Timber.tag(TAG_CAMERA).d(
+                                    "Camera FPS: %.1f (frame #%d), actual resolution: %dx%d"
+                                    .format(fps, frameCount, imageProxy.width, imageProxy.height)
+                                )
                                 lastLogTime = currentTime
                             }
                             onFrameAnalyzed(imageProxy)
                         }
                     }
-                Timber.tag(TAG_CAMERA).d("ImageAnalysis use case configured: ${analysisWidth}x${analysisHeight} (RGBA_8888)")
+                Timber.tag(TAG_CAMERA).d(
+                    "ImageAnalysis use case configured: ${analysisWidth}x${analysisHeight} (RGBA_8888)"
+                )
 
                 // Use selected camera
-                Timber.tag(TAG_CAMERA).d("Using ${if (currentCameraSelector == CameraSelector.DEFAULT_FRONT_CAMERA) "front" else "back"} camera")
+                Timber.tag(TAG_CAMERA).d(
+                    "Using ${if (currentCameraSelector == CameraSelector.DEFAULT_FRONT_CAMERA) "front" else "back"}"
+                    + " camera"
+                )
 
                 // Unbind all and bind new use cases
                 cameraProvider?.unbindAll()
@@ -224,7 +236,10 @@ class CameraManager @Inject constructor(
                     try {
                         // Try to log zoom ratio if available (telephoto cameras typically have >1.0x zoom)
                         val zoomState = cameraInfo.zoomState.value
-                        Timber.tag(TAG_CAMERA).d("   Zoom ratio: ${zoomState?.zoomRatio}, min: ${zoomState?.minZoomRatio}, max: ${zoomState?.maxZoomRatio}")
+                        Timber.tag(TAG_CAMERA).d(
+                            "   Zoom ratio: ${zoomState?.zoomRatio}, min: ${zoomState?.minZoomRatio}, " +
+                            "max: ${zoomState?.maxZoomRatio}"
+                        )
                     } catch (e: Exception) {
                         Timber.tag(TAG_CAMERA).d("   Could not read zoom state")
                     }

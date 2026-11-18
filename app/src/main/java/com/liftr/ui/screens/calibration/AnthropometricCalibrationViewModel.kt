@@ -191,7 +191,9 @@ class AnthropometricCalibrationViewModel @Inject constructor(
             Timber.tag(TAG_CALIBRATION).i("✅ Anthropometric data captured successfully from buffered frames")
             Timber.tag(TAG_CALIBRATION).d("Shoulder width: ${(bestResult.getShoulderWidth() * 100).toInt()}cm")
             Timber.tag(TAG_CALIBRATION).d("Torso height: ${(bestResult.getTorsoHeight() * 100).toInt()}cm")
-            Timber.tag(TAG_CALIBRATION).d("Leg length: ${((bestResult.getUpperLegHeight() + bestResult.getLowerLegHeight()) * 100).toInt()}cm")
+            Timber.tag(TAG_CALIBRATION).d(
+                "Leg length: ${((bestResult.getUpperLegHeight() + bestResult.getLowerLegHeight()) * 100).toInt()}cm"
+            )
 
             _uiState.update { state ->
                 state.copy(
