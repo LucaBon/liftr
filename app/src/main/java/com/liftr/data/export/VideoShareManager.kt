@@ -70,18 +70,17 @@ class VideoShareManager @Inject constructor(
         val uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
             ?: return false
         // The row exists (pending, invisible) from here on: any failure must delete it.
-        try {
+        runCatching {
             val out = resolver.openOutputStream(uri) ?: throw IOException("No output stream for $uri")
             out.use { file.inputStream().use { input -> input.copyTo(it) } }
             values.clear()
             values.put(MediaStore.Video.Media.IS_PENDING, 0)
             resolver.update(uri, values, null, null)
-        } catch (t: Throwable) {
+        }.onFailure {
             // A failing delete must not replace the original failure.
             runCatching { resolver.delete(uri, null, null) }
-                .onFailure { logger.w(TAG, "Could not delete pending gallery row $uri: $it") }
-            throw t
-        }
+                .onFailure { e -> logger.w(TAG, "Could not delete pending gallery row $uri: $e") }
+        }.getOrThrow()
         logger.i(TAG, "Saved to gallery: $uri")
         true
     }.getOrElse {

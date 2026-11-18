@@ -46,12 +46,9 @@ inline fun <T, R> Result<T>.flatMap(
     transform: (T) -> Result<R>
 ): Result<R> {
     return when {
-        isSuccess -> try {
-            transform(getOrThrow())
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Throwable) {
-            Result.failure(e)
+        isSuccess -> runCatching { transform(getOrThrow()) }.getOrElse { error ->
+            if (error is CancellationException) throw error
+            Result.failure(error)
         }
         else -> Result.failure(exceptionOrNull()!!)
     }

@@ -57,7 +57,7 @@ class VideoShareManagerTest {
                 }
             }
             every { update(any(), any(), any(), any()) } answers {
-                if (updateFails) throw IllegalStateException("update failed")
+                if (updateFails) error("update failed")
                 updates += ContentValues(secondArg<ContentValues>())
                 1
             }
