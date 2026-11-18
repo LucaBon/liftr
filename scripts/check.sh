@@ -13,8 +13,10 @@
 # The two unit-test steps run with --rerun: Gradle must execute the tests, not
 # restore their results (see CLAUDE.md). The test counts printed at the end come
 # from the XML reports of that same run: a marker is touched before the tests and
-# any counted report older than it fails the count step (a report left behind by a
-# deleted test class fails it too: run `./gradlew cleanTest` then).
+# the count step fails if a counted report is older than it, by file mtime or by
+# its <testsuite timestamp> (a report restored from the build cache has a new mtime
+# but keeps the old timestamp). That means the tests did not execute in this run;
+# `./gradlew :domain:cleanTest :app:cleanTestDebugUnitTest` empties the reports.
 # The app unit tests run once: a second run was considered and dropped (1.9).
 set -u
 
@@ -126,9 +128,10 @@ step "check exec bits" check_exec_bits scripts/checks.d/*.sh scripts/checks.d/po
 # fails on a report older than the marker.
 print_test_counts() {
     python3 - "$marker" <<'PY'
-import glob, os, sys
-marker_mtime = os.stat(sys.argv[1]).st_mtime_ns
+import datetime, glob, os, sys
 import xml.etree.ElementTree as ET
+marker_mtime = os.stat(sys.argv[1]).st_mtime_ns
+marker_sec = marker_mtime // 1_000_000_000  # whole seconds, UTC epoch
 bad = False
 stale = []
 for name, pattern in (
@@ -137,9 +140,19 @@ for name, pattern in (
 ):
     tests = skipped = failed = 0
     for path in glob.glob(pattern):
+        root = ET.parse(path).getroot()
         if os.stat(path).st_mtime_ns < marker_mtime:
             stale.append(path)
-        root = ET.parse(path).getroot()
+        else:
+            # <testsuite timestamp> is ISO, UTC, whole seconds.
+            try:
+                ts = datetime.datetime.fromisoformat(root.get("timestamp")).replace(
+                    tzinfo=datetime.timezone.utc).timestamp()
+            except (TypeError, ValueError):
+                stale.append(path)
+            else:
+                if int(ts) < marker_sec:
+                    stale.append(path)
         tests += int(root.get("tests"))
         skipped += int(root.get("skipped"))
         failed += int(root.get("failures")) + int(root.get("errors"))
@@ -147,8 +160,9 @@ for name, pattern in (
     if tests == 0 or failed:
         bad = True
 if stale:
-    print(f"{len(stale)} stale report(s), older than this run (first: {stale[0]}); "
-          "the tests did not run, or a deleted test left a report: ./gradlew cleanTest")
+    print(f"{len(stale)} stale report(s), older than this run or without a valid timestamp "
+          f"(first: {stale[0]}). The test tasks did not execute in this run (up to date or "
+          "restored from the cache). Run: ./gradlew :domain:cleanTest :app:cleanTestDebugUnitTest")
     bad = True
 sys.exit(1 if bad else 0)
 PY
