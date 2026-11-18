@@ -1,3 +1,6 @@
+import java.nio.file.FileSystems
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.Properties
 
 plugins {
@@ -31,8 +34,6 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
-
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -124,6 +125,29 @@ android {
     }
 }
 
+// MigrationTestHelper reads the exported Room schemas from assets. Robolectric gets its assets
+// from the unit-test resource APK, which AGP builds from the merged debug assets and gives no hook
+// to extend, so the schemas are appended to that APK after it is built. The debug and release APKs
+// are untouched.
+tasks.matching { it.name == "packageDebugUnitTestForUnitTest" }.configureEach {
+    val schemaDir = layout.projectDirectory.dir("schemas")
+    inputs.dir(schemaDir).withPropertyName("roomSchemas")
+    val unitTestApk = outputs.files.asFileTree.matching { include("**/*.ap_") }
+    doLast {
+        unitTestApk.forEach { apk ->
+            FileSystems.newFileSystem(apk.toPath(), null as ClassLoader?).use { zip ->
+                schemaDir.asFile.walkTopDown().filter { it.isFile }.forEach { file ->
+                    val target = zip.getPath("assets/${file.relativeTo(schemaDir.asFile).invariantSeparatorsPath}")
+                    Files.createDirectories(target.parent)
+                    Files.copy(
+                        file.toPath(), target, StandardCopyOption.REPLACE_EXISTING
+                    )
+                }
+            }
+        }
+    }
+}
+
 // LiftDatabase sets exportSchema = true, but without this argument Room has
 // nowhere to write the schema JSON and silently skips it (build warning only).
 // The exported schemas are what MigrationTestHelper validates migrations
@@ -203,12 +227,10 @@ dependencies {
     testImplementation("io.mockk:mockk:1.13.8") // Mocking library
     testImplementation("androidx.room:room-testing:$roomVersion") // Room testing
     testImplementation("app.cash.turbine:turbine:1.0.0") // Flow testing
-
-    androidTestImplementation("androidx.test.ext:junit:1.1.5")
-    androidTestImplementation("androidx.test.espresso:espresso-core:3.5.1")
-    androidTestImplementation("androidx.room:room-testing:$roomVersion")
-    androidTestImplementation(composeBom)
-    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    // Real SQLite on the JVM for migration and DAO tests (4.14.1 supports up to SDK 35; the
+    // SDK level is pinned in src/test/resources/robolectric.properties)
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.test:core:1.5.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
