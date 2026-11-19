@@ -318,6 +318,8 @@ class FeedbackManager internal constructor(
         }
     }
 
+    override fun playCountdownBeep() = playTone()
+
     override fun stopCurrentSpeech() {
         runCatching { tts.stop() }
         releaseFocus()

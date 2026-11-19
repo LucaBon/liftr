@@ -81,6 +81,10 @@ abstract class WorkoutViewModelTestBase {
     protected val repCounterSetting = MutableStateFlow(false)
     /** The stored "rest timer" setting. */
     protected val restTimerSetting = MutableStateFlow(true)
+    /** The stored get-ready countdown in seconds; 0 here so the older tests start at once. */
+    protected val countdownSetting = MutableStateFlow(0f)
+    /** The stored "volume-down starts and stops" setting. */
+    protected val volumeKeySetting = MutableStateFlow(false)
 
     /** What the (mocked) pose detector reports through [com.liftr.domain.vision.IPoseDetector.availability]. */
     protected val poseAvailability = MutableStateFlow(true)
@@ -202,6 +206,8 @@ abstract class WorkoutViewModelTestBase {
         every { settingsRepository.getBooleanSetting("lightweight_rep_counter", any()) } returns repCounterSetting
         every { settingsRepository.getBooleanSetting("tempo_mode_enabled", any()) } returns tempoEnabled
         every { settingsRepository.getBooleanSetting("rest_timer_enabled", any()) } returns restTimerSetting
+        every { settingsRepository.getFloatSetting("get_ready_countdown_seconds", any()) } returns countdownSetting
+        every { settingsRepository.getBooleanSetting("volume_key_start_stop", any()) } returns volumeKeySetting
         every { settingsRepository.getStringSetting("last_tempo_prescription", any()) } returns tempoNotation
         val calibrationRepository = mockk<CalibrationRepository>()
         every { calibrationRepository.getCalibrationData() } returns calibration

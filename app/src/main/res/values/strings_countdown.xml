@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="countdown_cancel">Cancel</string>
+    <plurals name="countdown_a11y">
+        <item quantity="one">Recording starts in %d second.</item>
+        <item quantity="other">Recording starts in %d seconds.</item>
+    </plurals>
+    <string name="settings_section_workout">Workout</string>
+    <string name="countdown_setting_title">Get-ready countdown</string>
+    <string name="countdown_setting_desc">Time to get in position after tapping Start, with a beep each second.</string>
+    <string name="countdown_option_off">Off</string>
+    <string name="countdown_option_seconds">%1$d s</string>
+    <string name="volume_key_setting_title">Volume-down starts and stops a set</string>
+    <string name="volume_key_setting_desc">On the workout screen volume-down works like Start and Stop, and no longer changes the volume there.</string>
+</resources>

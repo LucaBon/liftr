@@ -27,6 +27,8 @@ data class WorkoutState(
     val velocityData: VelocityData? = null,
     val repCount: RepCount = RepCount(0),
     val isRecording: Boolean = false,
+    /** Seconds left of the get-ready countdown; null when none is running. */
+    val countdownSecondsLeft: Int? = null,
     val error: UiError? = null,
     val isLoading: Boolean = false,
     // False when on-device pose detection couldn't initialize (e.g. unsupported
@@ -118,6 +120,12 @@ data class WorkoutState(
             completedSetCount > 0 -> LeaveDialog.SAVE
             else -> LeaveDialog.NONE
         }
+
+    /** A set is being recorded or about to be: nothing may open over it. */
+    val setRunningOrStarting: Boolean get() = isVideoRecording || isRecording || countdownSecondsLeft != null
+
+    /** Start would be offered: camera mode, no summary open, nothing recording. */
+    val canStartSet: Boolean get() = !isManualEntryMode && !isSummaryOpen && !isVideoRecording && !isRecording
 
     /** A summary sheet is actually on screen. */
     val isSummaryOpen: Boolean get() = isSetSummaryVisible && lastSetSummary != null

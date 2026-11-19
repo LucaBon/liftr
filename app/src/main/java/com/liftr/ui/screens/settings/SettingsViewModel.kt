@@ -12,6 +12,7 @@ import com.liftr.domain.model.ExportConfig
 import com.liftr.domain.model.SquatDepthType
 import com.liftr.domain.repository.SettingsKeys
 import com.liftr.domain.repository.SettingsRepository
+import com.liftr.domain.repository.countdownSecondsFrom
 import com.liftr.domain.usecase.GenerateExportUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -60,6 +61,12 @@ class SettingsViewModel @Inject constructor(
 
     private val _audioFeedbackEnabled = MutableStateFlow(true)
     val audioFeedbackEnabled: StateFlow<Boolean> = _audioFeedbackEnabled.asStateFlow()
+
+    private val _getReadyCountdown = MutableStateFlow(SettingsKeys.DEFAULT_GET_READY_COUNTDOWN_SECONDS)
+    val getReadyCountdown: StateFlow<Int> = _getReadyCountdown.asStateFlow()
+
+    private val _volumeKeyStartStop = MutableStateFlow(false)
+    val volumeKeyStartStop: StateFlow<Boolean> = _volumeKeyStartStop.asStateFlow()
 
     private val _hapticFeedbackEnabled = MutableStateFlow(true)
     val hapticFeedbackEnabled: StateFlow<Boolean> = _hapticFeedbackEnabled.asStateFlow()
@@ -259,6 +266,16 @@ class SettingsViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
+            settingsRepository.getFloatSetting(
+                SettingsKeys.GET_READY_COUNTDOWN_SECONDS,
+                SettingsKeys.DEFAULT_GET_READY_COUNTDOWN_SECONDS.toFloat()
+            ).collect { seconds -> _getReadyCountdown.value = countdownSecondsFrom(seconds) }
+        }
+        viewModelScope.launch {
+            settingsRepository.getBooleanSetting(SettingsKeys.VOLUME_KEY_START_STOP, false)
+                .collect { enabled -> _volumeKeyStartStop.value = enabled }
+        }
+        viewModelScope.launch {
             settingsRepository.getStringSetting(
                 SettingsKeys.FEEDBACK_LANGUAGE,
                 FeedbackLanguage.DEFAULT.name
@@ -292,6 +309,20 @@ class SettingsViewModel @Inject constructor(
             ).onSuccess {
                 _audioFeedbackEnabled.value = enabled
             }
+        }
+    }
+
+    fun updateGetReadyCountdown(seconds: Int) {
+        viewModelScope.launch {
+            settingsRepository.saveFloatSetting(SettingsKeys.GET_READY_COUNTDOWN_SECONDS, seconds.toFloat())
+                .onSuccess { _getReadyCountdown.value = seconds }
+        }
+    }
+
+    fun updateVolumeKeyStartStop(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.saveBooleanSetting(SettingsKeys.VOLUME_KEY_START_STOP, enabled)
+                .onSuccess { _volumeKeyStartStop.value = enabled }
         }
     }
 

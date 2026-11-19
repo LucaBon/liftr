@@ -170,4 +170,43 @@ class SettingsRepositoryImplTest {
         assertTrue(result.isSuccess)
         coVerify { dataStore.updateData(any()) }
     }
+
+    @Test
+    fun `countdown and volume key settings default to 5 seconds and off`() = runTest {
+        val prefs = androidx.datastore.preferences.core.emptyPreferences()
+        every { dataStore.data } returns flowOf(prefs)
+
+        repository.getFloatSetting(
+            com.liftr.domain.repository.SettingsKeys.GET_READY_COUNTDOWN_SECONDS,
+            com.liftr.domain.repository.SettingsKeys.DEFAULT_GET_READY_COUNTDOWN_SECONDS.toFloat()
+        ).test {
+            assertEquals(5f, awaitItem(), 0f)
+            awaitComplete()
+        }
+        repository.getBooleanSetting(
+            com.liftr.domain.repository.SettingsKeys.VOLUME_KEY_START_STOP,
+            false
+        ).test {
+            assertEquals(false, awaitItem())
+            awaitComplete()
+        }
+    }
+
+    @Test
+    fun `countdown and volume key settings read back what was stored`() = runTest {
+        val prefs = androidx.datastore.preferences.core.mutablePreferencesOf(
+            floatPreferencesKey("get_ready_countdown_seconds") to 10f,
+            booleanPreferencesKey("volume_key_start_stop") to true
+        )
+        every { dataStore.data } returns flowOf(prefs)
+
+        repository.getFloatSetting("get_ready_countdown_seconds", 5f).test {
+            assertEquals(10f, awaitItem(), 0f)
+            awaitComplete()
+        }
+        repository.getBooleanSetting("volume_key_start_stop", false).test {
+            assertEquals(true, awaitItem())
+            awaitComplete()
+        }
+    }
 }

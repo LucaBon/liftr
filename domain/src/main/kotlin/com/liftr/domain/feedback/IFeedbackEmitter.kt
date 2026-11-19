@@ -34,6 +34,9 @@ interface IFeedbackEmitter {
     /** List TTS engines currently installed on the device. */
     fun getAvailableEngines(): List<TtsEngineInfo>
 
+    /** One short beep of the get-ready countdown. No speech, subject to the audio setting. */
+    fun playCountdownBeep()
+
     /** Flush any queued speech. Call when leaving the workout screen. */
     fun stopCurrentSpeech()
 

@@ -130,12 +130,11 @@ class WorkoutViewModelFeedbackTest {
         every { settingsRepository.getBooleanSetting("rest_timer_enabled", true) } returns flowOf(true)
         every { settingsRepository.getBooleanSetting("tempo_mode_enabled", false) } returns flowOf(false)
         every { settingsRepository.getBooleanSetting("auto_stop_on_target_reps", true) } returns flowOf(true)
+        stubCountdownSettings()
         every { settingsRepository.getStringSetting("last_tempo_prescription", "") } returns flowOf("")
         every { settingsRepository.getStringSetting("feedback_language", any()) } returns flowOf("SYSTEM")
         every { settingsRepository.getStringSetting("feedback_verbosity", any()) } returns flowOf("MINIMAL")
         every { settingsRepository.getStringSetting("feedback_tts_engine", "") } returns flowOf("")
-        every { settingsRepository.getStringSetting("analysis_mode", any()) } returns flowOf("post_exercise")
-        every { settingsRepository.getBooleanSetting("lightweight_rep_counter", false) } returns flowOf(false)
         every { customExerciseRepository.getExerciseNames() } returns flowOf(emptyList())
 
         viewModel = WorkoutViewModel(
@@ -162,6 +161,13 @@ class WorkoutViewModelFeedbackTest {
 
         // Let init coroutines complete
         testDispatcher.scheduler.advanceUntilIdle()
+    }
+
+    private fun stubCountdownSettings() {
+        every { settingsRepository.getStringSetting("analysis_mode", any()) } returns flowOf("post_exercise")
+        every { settingsRepository.getBooleanSetting("lightweight_rep_counter", false) } returns flowOf(false)
+        every { settingsRepository.getFloatSetting("get_ready_countdown_seconds", any()) } returns flowOf(0f)
+        every { settingsRepository.getBooleanSetting("volume_key_start_stop", any()) } returns flowOf(false)
     }
 
     @After

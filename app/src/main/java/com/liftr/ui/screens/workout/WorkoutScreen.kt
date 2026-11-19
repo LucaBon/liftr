@@ -43,6 +43,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import com.liftr.ui.common.HardwareKeyRouter
+import com.liftr.ui.common.LocalHardwareKeyRouter
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -151,6 +155,28 @@ fun WorkoutScreen(
         onDispose { view.keepScreenOn = false }
     }
 
+    // The volume-down key and the get-ready countdown follow the screen's lifecycle: the key
+    // is the screen's only while it is resumed, and a countdown never outlives the screen.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val keyRouter = LocalHardwareKeyRouter.current
+    val cameraGranted = cameraPermissionState.status.isGranted
+    DisposableEffect(lifecycleOwner, keyRouter, cameraGranted) {
+        val handler = HardwareKeyRouter.VolumeDownHandler { viewModel.onVolumeKey() }
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> if (cameraGranted) keyRouter?.register(handler)
+                Lifecycle.Event.ON_PAUSE -> keyRouter?.unregister(handler)
+                Lifecycle.Event.ON_STOP -> viewModel.cancelCountdown()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            keyRouter?.unregister(handler)
+        }
+    }
+
     // Back asks first whenever something would be lost. Which question is asked is
     // derived from the live state: a recording that ends on its own turns the stop
     // question into the analyzing one, the last analysis ending turns it into Save.
@@ -160,7 +186,11 @@ fun WorkoutScreen(
         if (leaveDialog == LeaveDialog.NONE) leaveRequested = false
     }
     val onBackRequested = {
-        if (leaveDialog == LeaveDialog.NONE) onNavigateBack() else leaveRequested = true
+        when {
+            uiState.countdownSecondsLeft != null -> viewModel.cancelCountdown()
+            leaveDialog == LeaveDialog.NONE -> onNavigateBack()
+            else -> leaveRequested = true
+        }
     }
     // Discards what is in flight only; completed sets still get their Save question.
     val onDiscardInFlight = {
@@ -173,6 +203,8 @@ fun WorkoutScreen(
     // The toolbar arrow and system back both prompt, otherwise gesture/hardware back
     // destroys the ViewModel and silently throws away the whole session.
     BackHandler(enabled = leaveDialog != LeaveDialog.NONE) { onBackRequested() }
+    // Declared last, so it wins: Back during the countdown cancels it and asks nothing.
+    BackHandler(enabled = uiState.countdownSecondsLeft != null) { viewModel.cancelCountdown() }
 
     if (leaveRequested) {
         when (leaveDialog) {
@@ -385,6 +417,10 @@ fun WorkoutScreen(
 
                 // The calibration pill and the rest timer chip live in the top stack below.
 
+                uiState.countdownSecondsLeft?.takeIf { !uiState.isManualEntryMode }?.let { secondsLeft ->
+                    CountdownOverlay(secondsLeft = secondsLeft, onCancel = { viewModel.cancelCountdown() })
+                }
+
                 // Camera switch button (top right) - only show when not recording
                 if (!uiState.isRecording && !uiState.isVideoRecording) {
                     FloatingActionButton(
@@ -527,7 +563,9 @@ fun WorkoutScreen(
                                 interactionSource = startInteractionSource
                             ) {
                                 Text(
-                                    if (uiState.analysisMode == AnalysisMode.POST_EXERCISE) {
+                                    if (uiState.countdownSecondsLeft != null) {
+                                        stringResource(R.string.countdown_cancel)
+                                    } else if (uiState.analysisMode == AnalysisMode.POST_EXERCISE) {
                                         stringResource(R.string.start_recording) + " \u25CF"
                                     } else {
                                         stringResource(R.string.start_recording)
@@ -727,7 +765,7 @@ fun WorkoutScreen(
     // a recording runs: a window takes the touch, and the first tap on Stop would only close
     // it. The records stay in the state, so the card shows (and its 5 s start) when the
     // recording stops.
-    if (!uiState.isRecording && !uiState.isVideoRecording) {
+    if (!uiState.isRecording && !uiState.isVideoRecording && uiState.countdownSecondsLeft == null) {
         PrCelebrationOverlay(
             records = uiState.newPersonalRecords,
             onDismiss = { viewModel.dismissPRCelebration() }

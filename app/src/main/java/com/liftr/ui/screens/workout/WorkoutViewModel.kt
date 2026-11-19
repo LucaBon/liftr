@@ -62,6 +62,7 @@ import com.liftr.domain.model.VbtZone
 import com.liftr.domain.model.Workout
 import com.liftr.domain.repository.CalibrationRepository
 import com.liftr.domain.repository.SettingsKeys
+import com.liftr.domain.repository.countdownSecondsFrom
 import com.liftr.domain.repository.SettingsRepository
 import com.liftr.domain.repository.VideoStorageRepository
 import com.liftr.domain.usecase.AnalyzeRepUseCase
@@ -128,6 +129,7 @@ class WorkoutViewModel @Inject constructor(
         // VideoCapture before giving up, and how often to poll for it.
         private const val REBIND_TIMEOUT_MS = 2500L
         private const val REBIND_POLL_MS = 100L
+        private const val COUNTDOWN_TICK_MS = 1000L
     }
 
     // IMPROVE-7: Restore user selections after process death
@@ -255,6 +257,11 @@ class WorkoutViewModel @Inject constructor(
     @Volatile private var repCounterSetting = false
     private var recordingTimerJob: Job? = null
 
+    // --- Get-ready countdown and volume key ---
+    private var countdownJob: Job? = null
+    @Volatile private var countdownSeconds = SettingsKeys.DEFAULT_GET_READY_COUNTDOWN_SECONDS
+    @Volatile private var volumeKeyEnabled = false
+
     // Above init: the collectors init launches read these.
     /**
      * Identifies this workout's analyses, so their results come back here and nowhere else.
@@ -280,6 +287,7 @@ class WorkoutViewModel @Inject constructor(
         loadRestTimerSettings()
         loadTempoSettings()
         loadAutoStopSettings()
+        loadCountdownSettings()
         loadCustomExerciseNames()
         loadAnalysisModeSettings()
         observeAnalysisService()
@@ -489,7 +497,7 @@ class WorkoutViewModel @Inject constructor(
             // recording alone (clearing its flag rebinds the camera and kills
             // it). Never pop a summary over it, nor replace one being read:
             // queue it, oldest first, to be opened from the chip.
-            val recordingNext = current.isVideoRecording || current.isRecording
+            val recordingNext = current.setRunningOrStarting
             if (recordingNext || current.isSummaryOpen || current.analysisProgressDismissed) {
                 current.copy(
                     pendingResults = current.pendingResults + result,
@@ -661,6 +669,21 @@ class WorkoutViewModel @Inject constructor(
             ).collect { enabled ->
                 autoStopOnTargetReps = enabled
             }
+        }
+    }
+
+    private fun loadCountdownSettings() {
+        viewModelScope.launch {
+            settingsRepository.getFloatSetting(
+                SettingsKeys.GET_READY_COUNTDOWN_SECONDS,
+                SettingsKeys.DEFAULT_GET_READY_COUNTDOWN_SECONDS.toFloat()
+            ).collect { seconds ->
+                countdownSeconds = countdownSecondsFrom(seconds)
+            }
+        }
+        viewModelScope.launch {
+            settingsRepository.getBooleanSetting(SettingsKeys.VOLUME_KEY_START_STOP, false)
+                .collect { enabled -> volumeKeyEnabled = enabled }
         }
     }
 
@@ -1187,6 +1210,63 @@ class WorkoutViewModel @Inject constructor(
      * based on the configured [AnalysisMode].
      */
     fun startRecording() {
+        if (_uiState.value.countdownSecondsLeft != null) {
+            cancelCountdown()
+            return
+        }
+        if (countdownSeconds > 0 && canCountDown()) {
+            startCountdown(countdownSeconds)
+            return
+        }
+        startNow()
+    }
+
+    private fun canCountDown(): Boolean = with(_uiState.value) {
+        poseDetectionAvailable && !isVideoRecording && !isRecording
+    }
+
+    /** Ends a running get-ready countdown without starting anything. */
+    fun cancelCountdown() {
+        countdownJob?.cancel()
+        countdownJob = null
+        if (_uiState.value.countdownSecondsLeft != null) {
+            _uiState.update { it.copy(countdownSecondsLeft = null) }
+        }
+    }
+
+    /**
+     * Volume-down on the workout screen: Start when idle, cancel during the countdown, Stop
+     * while recording. False (the key keeps its volume job) when the setting is off or the
+     * screen is not at a point where Start or Stop is offered.
+     */
+    fun onVolumeKey(): Boolean {
+        val current = _uiState.value
+        return when {
+            !volumeKeyEnabled -> false
+            current.countdownSecondsLeft != null -> { cancelCountdown(); true }
+            current.isRecording || current.isVideoRecording -> { stopRecording(); true }
+            current.isManualEntryMode || current.isSummaryOpen -> false
+            else -> { startRecording(); true }
+        }
+    }
+
+    private fun startCountdown(seconds: Int) {
+        countdownJob = viewModelScope.launch {
+            for (left in seconds downTo 1) {
+                _uiState.update { it.copy(countdownSecondsLeft = left) }
+                feedbackEmitter.playCountdownBeep()
+                delay(COUNTDOWN_TICK_MS)
+            }
+            countdownJob = null
+            val current = _uiState.value
+            _uiState.update { it.copy(countdownSecondsLeft = null) }
+            // The athlete may have changed the screen under the number: start only if Start
+            // would still be offered.
+            if (current.canStartSet) startNow()
+        }
+    }
+
+    private fun startNow() {
         if (!_uiState.value.poseDetectionAvailable) {
             logger.w(TAG, "startRecording ignored: pose detection unavailable")
             _uiState.update {
@@ -2233,6 +2313,7 @@ class WorkoutViewModel @Inject constructor(
     // ── Manual Entry ─────────────────────────────────────────────────
 
     fun toggleManualEntryMode() {
+        cancelCountdown()
         _uiState.update { it.copy(isManualEntryMode = !it.isManualEntryMode) }
     }
 
@@ -2400,6 +2481,7 @@ class WorkoutViewModel @Inject constructor(
         super.onCleared()
         restTimerJob?.cancel()
         recordingTimerJob?.cancel()
+        countdownJob?.cancel()
         // Must not block here: CameraX delivers Finalize on the main executor,
         // which is the thread onCleared runs on — awaiting it would deadlock
         // until the finalize timeout expires.

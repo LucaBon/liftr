@@ -30,7 +30,7 @@ import com.liftr.ui.components.ExportDialog
 import com.liftr.ui.theme.Spacing
 import kotlinx.coroutines.flow.collectLatest
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     onNavigateBack: () -> Unit,
@@ -48,6 +48,8 @@ fun SettingsScreen(
     val plateDiameterM by viewModel.plateDiameterM.collectAsState()
     val audioFeedbackEnabled by viewModel.audioFeedbackEnabled.collectAsState()
     val hapticFeedbackEnabled by viewModel.hapticFeedbackEnabled.collectAsState()
+    val getReadyCountdown by viewModel.getReadyCountdown.collectAsState()
+    val volumeKeyStartStop by viewModel.volumeKeyStartStop.collectAsState()
     val feedbackLanguage by viewModel.feedbackLanguage.collectAsState()
     val feedbackVerbosity by viewModel.feedbackVerbosity.collectAsState()
     val ttsEngine by viewModel.ttsEngine.collectAsState()
@@ -615,6 +617,74 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(Spacing.lg))
+
+            // ── Workout Section ──
+            SectionHeader(stringResource(R.string.settings_section_workout))
+
+            Spacer(modifier = Modifier.height(Spacing.sm))
+
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(Spacing.md)) {
+                    Text(
+                        text = stringResource(R.string.countdown_setting_title),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        text = stringResource(R.string.countdown_setting_desc),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                    ) {
+                        com.liftr.domain.repository.SettingsKeys.GET_READY_COUNTDOWN_CHOICES.forEach { seconds ->
+                            FilterChip(
+                                selected = getReadyCountdown == seconds,
+                                onClick = { viewModel.updateGetReadyCountdown(seconds) },
+                                label = {
+                                    Text(
+                                        if (seconds == 0) {
+                                            stringResource(R.string.countdown_option_off)
+                                        } else {
+                                            stringResource(R.string.countdown_option_seconds, seconds)
+                                        }
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(Spacing.sm + Spacing.xs))
+
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(Spacing.md),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.volume_key_setting_title),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = stringResource(R.string.volume_key_setting_desc),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = volumeKeyStartStop,
+                        onCheckedChange = { viewModel.updateVolumeKeyStartStop(it) }
+                    )
                 }
             }
 

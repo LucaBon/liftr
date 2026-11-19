@@ -27,6 +27,8 @@ class FakeFeedbackEmitter : IFeedbackEmitter {
         private set
     var isShutdown = false
         private set
+    var countdownBeeps = 0
+        private set
 
     override fun emit(event: FeedbackEvent) {
         emittedEvents.add(event)
@@ -53,6 +55,10 @@ class FakeFeedbackEmitter : IFeedbackEmitter {
     }
 
     override fun getAvailableEngines(): List<TtsEngineInfo> = emptyList()
+
+    override fun playCountdownBeep() {
+        countdownBeeps++
+    }
 
     override fun stopCurrentSpeech() {
         speechStopped = true

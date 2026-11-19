@@ -122,4 +122,38 @@ object SettingsKeys {
      * predate the flag) reads as false, so an old calibration is never called default.
      */
     const val CALIBRATION_IS_DEFAULT = "calibration_is_default"
+
+    /**
+     * Seconds of get-ready countdown between tapping Start and the recording beginning.
+     * Stored as a float (the settings have no int type); allowed 0 (off), 3, 5 and 10.
+     */
+    const val GET_READY_COUNTDOWN_SECONDS = "get_ready_countdown_seconds"
+
+    /** Default for [GET_READY_COUNTDOWN_SECONDS]. */
+    const val DEFAULT_GET_READY_COUNTDOWN_SECONDS = 5
+
+    /** The values [GET_READY_COUNTDOWN_SECONDS] may hold, in the order the settings offer them. */
+    @Suppress("MagicNumber")
+    val GET_READY_COUNTDOWN_CHOICES: List<Int> = listOf(0, 3, 5, 10)
+
+    /**
+     * Whether volume-down starts, cancels and stops a set on the workout screen.
+     * Boolean, default false: it changes what a hardware key does.
+     */
+    const val VOLUME_KEY_START_STOP = "volume_key_start_stop"
+}
+
+/**
+ * The countdown seconds a stored [stored] value means: itself, rounded, when it is one of
+ * [SettingsKeys.GET_READY_COUNTDOWN_CHOICES], else [SettingsKeys.DEFAULT_GET_READY_COUNTDOWN_SECONDS].
+ * Never throws: NaN and the infinities give the default.
+ */
+fun countdownSecondsFrom(stored: Float): Int {
+    if (!stored.isFinite()) return SettingsKeys.DEFAULT_GET_READY_COUNTDOWN_SECONDS
+    val rounded = Math.round(stored)
+    return if (rounded in SettingsKeys.GET_READY_COUNTDOWN_CHOICES) {
+        rounded
+    } else {
+        SettingsKeys.DEFAULT_GET_READY_COUNTDOWN_SECONDS
+    }
 }
