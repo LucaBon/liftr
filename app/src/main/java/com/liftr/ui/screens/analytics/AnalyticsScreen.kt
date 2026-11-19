@@ -95,7 +95,7 @@ fun AnalyticsScreen(
                 }
             }
 
-            uiState.summary == null || uiState.summary?.totalWorkouts == 0 -> {
+            uiState.summary?.hasAnyWorkout != true -> {
                 EmptyAnalytics(paddingValues)
             }
 

@@ -17,6 +17,13 @@ data class TrendDataPoint(
     val label: String = ""
 )
 
+/** Workout, set and rep counts over a time range (and exercise), not capped by any list size. */
+data class AnalyticsTotals(
+    val workouts: Int,
+    val sets: Int,
+    val reps: Int
+)
+
 data class WeeklyVolume(
     val weekStartTimestamp: Long,
     val exerciseType: ExerciseType?,
@@ -38,7 +45,10 @@ data class AnalyticsSummary(
     val scoreBreakdown: ScoreBreakdown? = null,
     /** Jump force-velocity profile over the range; only for loaded jumps, null otherwise. */
     val forceVelocityProfile: ForceVelocityProfileResult? = null
-)
+) {
+    /** Whether any workout exists at all; the totals above only cover the selected range and exercise. */
+    val hasAnyWorkout: Boolean get() = recentWorkouts.isNotEmpty()
+}
 
 /**
  * One measured jump, in time order, for the jump trends and the latest set's paths.

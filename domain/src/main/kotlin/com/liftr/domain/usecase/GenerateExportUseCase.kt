@@ -7,7 +7,9 @@ import com.liftr.domain.model.Rep
 import com.liftr.domain.model.Set
 import com.liftr.domain.model.Workout
 import com.liftr.domain.repository.WorkoutRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -35,7 +37,7 @@ class GenerateExportUseCase @Inject constructor(
     private val workoutRepository: WorkoutRepository
 ) : UseCase<ExportConfig, ExportResult>() {
 
-    override suspend fun invoke(params: ExportConfig): ExportResult {
+    override suspend fun invoke(params: ExportConfig): ExportResult = withContext(Dispatchers.IO) {
         val workouts = workoutRepository.getWorkouts().first()
             .filter { it.matches(params) }
             .map { it.filterSets(params) }
@@ -48,7 +50,7 @@ class GenerateExportUseCase @Inject constructor(
         }
 
         val timestamp = FILE_TIMESTAMP_FORMAT.format(Date())
-        return ExportResult(
+        ExportResult(
             content = content,
             fileName = "liftr_export_$timestamp.${params.format.extension}",
             mimeType = params.format.mimeType,
@@ -100,8 +102,8 @@ class GenerateExportUseCase @Inject constructor(
             "date,exercise,weight_kg,set_number,rep_number,avg_velocity_ms," +
                 "peak_velocity_ms,eccentric_s,concentric_s,rom_m,quality_score"
         )
-        var setNumber = 0
         for (workout in workouts) {
+            var setNumber = 0
             val date = DATE_FORMAT.format(workout.date)
             for (set in workout.sets) {
                 setNumber++
@@ -177,7 +179,7 @@ class GenerateExportUseCase @Inject constructor(
     private fun averageQualityScore(set: Set): String {
         val scored = set.reps.filter { it.qualityScore > 0 }
         if (scored.isEmpty()) return ""
-        return (scored.sumOf { it.qualityScore } / scored.size).toString()
+        return "%.1f".format(Locale.US, scored.sumOf { it.qualityScore }.toFloat() / scored.size)
     }
 
     private fun formatFloat(value: Float): String = "%.4f".format(Locale.US, value)

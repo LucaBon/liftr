@@ -7,7 +7,9 @@ import com.liftr.data.local.database.entities.SetEntity
 import com.liftr.data.mapper.RepMapper
 import com.liftr.data.mapper.SetMapper
 import com.liftr.data.mapper.WorkoutMapper
+import com.liftr.domain.model.AnalyticsTotals
 import com.liftr.domain.model.ExerciseType
+import com.liftr.domain.model.JumpQuality
 import com.liftr.domain.model.JumpRepRecord
 import com.liftr.domain.model.RepJumpData
 import com.liftr.domain.model.LoadVelocityPoint
@@ -15,6 +17,7 @@ import com.liftr.domain.model.LoadVelocityProfile
 import com.liftr.domain.model.PersonalRecord
 import com.liftr.domain.model.PersonalRecordType
 import com.liftr.domain.model.ScoreBreakdown
+import com.liftr.domain.model.jumpsThatCount
 import com.liftr.domain.model.TimeRange
 import com.liftr.domain.model.TrendDataPoint
 import com.liftr.domain.model.WeeklyVolume
@@ -24,6 +27,10 @@ import com.liftr.domain.value.Kilograms
 import com.liftr.domain.value.MetersPerSecond
 import com.liftr.ui.common.formatEstimatedKg
 import com.liftr.ui.common.formatKg
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.ZoneId
+import java.time.temporal.TemporalAdjusters
 import java.util.Calendar
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -59,7 +66,14 @@ class AnalyticsRepositoryImpl @Inject constructor(
                     value = "%.0f cm".format(height * 100),
                     numericValue = height,
                     date = bestJump.timestamp,
-                    workoutId = bestJump.workoutId
+                    workoutId = bestJump.workoutId,
+                    detail = if (et.showsTakeoffWithBestJump()) {
+                        takeoffDetail(
+                            repDao.getRepsForSetSync(bestJump.id)
+                                .mapNotNull { r -> r.jumpData?.let { r.peakVelocity to it } },
+                            height
+                        )
+                    } else null
                 ))
             }
 
@@ -75,8 +89,8 @@ class AnalyticsRepositoryImpl @Inject constructor(
                 ))
             }
 
-            // Fastest rep
-            repDao.getFastestRep(et)?.let { entity ->
+            // Fastest rep (plain jumps keep their takeoff speed with the best height instead)
+            if (!et.showsTakeoffWithBestJump()) repDao.getFastestRep(et)?.let { entity ->
                 records.add(PersonalRecord(
                     type = PersonalRecordType.FASTEST_REP,
                     exerciseType = et,
@@ -127,7 +141,7 @@ class AnalyticsRepositoryImpl @Inject constructor(
                     meanVelocity = MetersPerSecond(it.avgVelocity),
                     timestamp = it.timestamp
                 ) }
-            if (!isJump && et.hasExternalLoad() && lvPoints.size >= LoadVelocityProfile.MIN_DATA_POINTS) {
+            if (LoadVelocityProfile.estimatesOneRepMax(et) && lvPoints.size >= LoadVelocityProfile.MIN_DATA_POINTS) {
                 val profile = LoadVelocityProfile(
                     exerciseType = et,
                     dataPoints = lvPoints,
@@ -195,10 +209,12 @@ class AnalyticsRepositoryImpl @Inject constructor(
         exerciseType: ExerciseType,
         timeRange: TimeRange
     ): List<TrendDataPoint> {
-        if (!exerciseType.hasExternalLoad()) return emptyList()
+        if (!LoadVelocityProfile.estimatesOneRepMax(exerciseType)) return emptyList()
         val fromTimestamp = getFromTimestamp(timeRange)
         val sets = setDao.getSetsForExerciseInRange(exerciseType, fromTimestamp)
             .filter { it.completedReps > 0 }
+            // A zero mean velocity is no measurement; the PR path drops those sets too.
+            .filter { it.avgVelocity > 0f }
 
         if (sets.size < LoadVelocityProfile.MIN_DATA_POINTS) return emptyList()
 
@@ -263,6 +279,12 @@ class AnalyticsRepositoryImpl @Inject constructor(
         return ScoreBreakdown.of(parts)
     }
 
+    override suspend fun getTotals(exerciseType: ExerciseType?, timeRange: TimeRange): AnalyticsTotals {
+        val from = getFromTimestamp(timeRange)
+        val row = if (exerciseType == null) setDao.getTotals(from) else setDao.getTotalsForExercise(exerciseType, from)
+        return AnalyticsTotals(row.workouts, row.sets, row.reps)
+    }
+
     override suspend fun getRecentWorkouts(limit: Int): List<Workout> {
         val workoutEntities = workoutDao.getRecentWorkouts(limit)
         return workoutEntities.map { workoutEntity ->
@@ -306,21 +328,7 @@ class AnalyticsRepositoryImpl @Inject constructor(
         val isJump = exerciseType.isJumpExercise()
         val hasLoad = exerciseType.hasExternalLoad()
 
-        // Check best jump
-        val jumpHeight = set.jumpHeight?.value
-        if (isJump && jumpHeight != null) {
-            val currentBest = setDao.getHighestJumpSet(exerciseType)?.jumpHeight
-            if (currentBest == null || jumpHeight > currentBest) {
-                newPRs.add(PersonalRecord(
-                    type = PersonalRecordType.BEST_JUMP_HEIGHT,
-                    exerciseType = exerciseType,
-                    value = "%.0f cm".format(jumpHeight * 100),
-                    numericValue = jumpHeight,
-                    date = now,
-                    workoutId = 0
-                ))
-            }
-        }
+        if (isJump) newBestJump(exerciseType, set, now)?.let { newPRs.add(it) }
 
         // Check heaviest set
         val currentHeaviest = setDao.getHeaviestSet(exerciseType)
@@ -337,8 +345,7 @@ class AnalyticsRepositoryImpl @Inject constructor(
 
         // Check fastest rep
         val peakVelocity = set.peakVelocity.value
-        val currentFastest = repDao.getFastestRep(exerciseType)
-        if (peakVelocity > 0 && (currentFastest == null || peakVelocity > currentFastest.peakVelocity)) {
+        if (isNewFastestRep(exerciseType, peakVelocity)) {
             newPRs.add(PersonalRecord(
                 type = PersonalRecordType.FASTEST_REP,
                 exerciseType = exerciseType,
@@ -369,6 +376,55 @@ class AnalyticsRepositoryImpl @Inject constructor(
         return newPRs
     }
 
+    private suspend fun newBestJump(
+        exerciseType: ExerciseType,
+        set: com.liftr.domain.model.Set,
+        now: Long
+    ): PersonalRecord? {
+        val jumpHeight = set.jumpHeight?.value
+        val currentBest = setDao.getHighestJumpSet(exerciseType)?.jumpHeight
+        if (jumpHeight == null || (currentBest != null && jumpHeight <= currentBest)) return null
+        return PersonalRecord(
+            type = PersonalRecordType.BEST_JUMP_HEIGHT,
+            exerciseType = exerciseType,
+            value = "%.0f cm".format(jumpHeight * 100),
+            numericValue = jumpHeight,
+            date = now,
+            workoutId = 0,
+            detail = if (exerciseType.showsTakeoffWithBestJump()) {
+                takeoffDetail(
+                    set.reps.mapNotNull { r -> r.jump?.let { r.peakVelocity.value to it } },
+                    jumpHeight
+                )
+            } else null
+        )
+    }
+
+    private suspend fun isNewFastestRep(exerciseType: ExerciseType, peakVelocity: Float): Boolean {
+        if (exerciseType.showsTakeoffWithBestJump() || peakVelocity <= 0f) return false
+        val currentFastest = repDao.getFastestRep(exerciseType)
+        return currentFastest == null || peakVelocity > currentFastest.peakVelocity
+    }
+
+    /** Plain jumps have no fastest-rep record: their best height carries the takeoff speed instead. */
+    private fun ExerciseType.showsTakeoffWithBestJump() =
+        this == ExerciseType.VERTICAL_JUMP || this == ExerciseType.APPROACH_JUMP
+
+    /**
+     * Takeoff speed of the jump that gave [heightM]: a set's jump height is its best
+     * counted jump's flight height, so the jump is the counted one whose height matches it
+     * (within [HEIGHT_MATCH_TOLERANCE_CM]; none matching means no detail, never another jump's
+     * speed), preferring one with a measured speed. Null when none was measured.
+     */
+    private fun takeoffDetail(jumps: List<Pair<Float, RepJumpData>>, heightM: Float): String? {
+        val matching = jumps.jumpsThatCount { JumpQuality.of(it.second.fitCheck) }
+            .filter { kotlin.math.abs(it.second.flightHeightCm - heightM * 100f) <= HEIGHT_MATCH_TOLERANCE_CM }
+        // The rep's peak velocity is the flight-time takeoff speed for every jump type
+        // (the path-based RepJumpData.takeoffVelocity is never set for an approach jump).
+        val speed = matching.map { it.first }.firstOrNull { it > 0f } ?: return null
+        return "%.2f m/s".format(speed)
+    }
+
     private fun getFromTimestamp(timeRange: TimeRange): Long {
         if (timeRange == TimeRange.ALL) return 0L
         val calendar = Calendar.getInstance()
@@ -376,14 +432,16 @@ class AnalyticsRepositoryImpl @Inject constructor(
         return calendar.timeInMillis
     }
 
+    /** Monday 00:00 of the week [timestamp] falls in, whatever the locale's first day of the week. */
     private fun getWeekStart(timestamp: Long): Long {
-        val calendar = Calendar.getInstance()
-        calendar.timeInMillis = timestamp
-        calendar.set(Calendar.DAY_OF_WEEK, Calendar.MONDAY)
-        calendar.set(Calendar.HOUR_OF_DAY, 0)
-        calendar.set(Calendar.MINUTE, 0)
-        calendar.set(Calendar.SECOND, 0)
-        calendar.set(Calendar.MILLISECOND, 0)
-        return calendar.timeInMillis
+        val zone = ZoneId.systemDefault()
+        return Instant.ofEpochMilli(timestamp).atZone(zone).toLocalDate()
+            .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+            .atStartOfDay(zone).toInstant().toEpochMilli()
+    }
+
+    private companion object {
+        /** How far a rep's flight height may differ from the set's stored best height, in cm. */
+        const val HEIGHT_MATCH_TOLERANCE_CM = 0.05f
     }
 }

@@ -8,8 +8,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.liftr.R
+import com.liftr.domain.model.ExerciseType
 import com.liftr.domain.model.PersonalRecord
+import com.liftr.domain.model.PersonalRecordType
 import com.liftr.ui.theme.PrGold
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -45,7 +49,7 @@ fun PersonalRecordsCard(
                         Spacer(modifier = Modifier.width(8.dp))
                         Column {
                             Text(
-                                text = record.type.displayName,
+                                text = recordLabel(record),
                                 style = MaterialTheme.typography.bodyMedium
                             )
                             Text(
@@ -55,11 +59,20 @@ fun PersonalRecordsCard(
                             )
                         }
                     }
-                    Text(
-                        text = record.value,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = record.value,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        record.detail?.let { detail ->
+                            Text(
+                                text = stringResource(R.string.pr_detail_takeoff, detail),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
                 if (index < records.lastIndex) {
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
@@ -68,3 +81,12 @@ fun PersonalRecordsCard(
         }
     }
 }
+
+/** Name of a record; a loaded jump's speed record is its takeoff speed, though stored as FASTEST_REP. */
+@Composable
+fun recordLabel(record: PersonalRecord): String =
+    if (record.type == PersonalRecordType.FASTEST_REP && record.exerciseType == ExerciseType.LOADED_JUMP) {
+        stringResource(R.string.pr_label_fastest_takeoff)
+    } else {
+        record.type.displayName
+    }

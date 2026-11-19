@@ -6,7 +6,9 @@ data class PersonalRecord(
     val value: String,
     val numericValue: Float,
     val date: Long,
-    val workoutId: Long
+    val workoutId: Long,
+    /** Secondary text shown smaller under [value], e.g. the takeoff speed of a best jump; null if none. */
+    val detail: String? = null
 )
 
 enum class PersonalRecordType(val displayName: String) {

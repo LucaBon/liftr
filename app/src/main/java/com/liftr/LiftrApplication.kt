@@ -1,6 +1,7 @@
 package com.liftr
 
 import android.app.Application
+import com.liftr.data.export.FileExporter
 import com.liftr.domain.repository.VideoStorageRepository
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -19,6 +20,7 @@ class LiftrApplication : Application() {
      * touched before that point.
      */
     @Inject lateinit var videoStorageRepository: VideoStorageRepository
+    @Inject lateinit var fileExporter: FileExporter
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -33,6 +35,7 @@ class LiftrApplication : Application() {
         Timber.d("Liftr Application started")
 
         purgeStaleRecordings()
+        purgeStaleExports()
     }
 
     /**
@@ -55,7 +58,18 @@ class LiftrApplication : Application() {
         }
     }
 
+    /** Exports hold workout notes and are only needed until shared, so a day is plenty. */
+    private fun purgeStaleExports() {
+        applicationScope.launch {
+            runCatching {
+                fileExporter.purgeStaleExports(EXPORT_RETENTION_MS)
+            }.onFailure { Timber.w(it, "Export retention pass failed") }
+        }
+    }
+
     companion object {
+        private val EXPORT_RETENTION_MS = TimeUnit.DAYS.toMillis(1)
+
         /**
          * How long a workout recording is kept before it is reclaimed.
          *

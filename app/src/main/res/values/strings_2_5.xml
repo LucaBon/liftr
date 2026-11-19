@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Personal records: jump labels -->
+    <string name="pr_label_fastest_takeoff">Fastest takeoff</string>
+    <string name="pr_detail_takeoff">%1$s takeoff</string>
+</resources>

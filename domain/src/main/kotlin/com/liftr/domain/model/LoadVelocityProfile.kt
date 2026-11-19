@@ -111,6 +111,16 @@ data class LoadVelocityProfile(
     }
 
     companion object {
+        /**
+         * Lifts with a literature threshold for the velocity at 1RM. The cleans, the snatch
+         * and the loaded jump only have a placeholder, so they get no 1RM estimate.
+         */
+        fun estimatesOneRepMax(exerciseType: ExerciseType): Boolean = when (exerciseType) {
+            ExerciseType.BACK_SQUAT, ExerciseType.FRONT_SQUAT,
+            ExerciseType.BENCH_PRESS, ExerciseType.DEADLIFT -> true
+            else -> false
+        }
+
         const val MIN_DATA_POINTS = 3
         const val MIN_R_SQUARED = 0.80
 

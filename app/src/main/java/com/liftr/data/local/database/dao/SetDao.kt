@@ -5,6 +5,9 @@ import com.liftr.data.local.database.entities.SetEntity
 import com.liftr.domain.model.ExerciseType
 import kotlinx.coroutines.flow.Flow
 
+/** Counts over a range of tracked sets: distinct workouts, sets, and completed reps. */
+data class SetTotals(val workouts: Int, val sets: Int, val reps: Int)
+
 @Dao
 interface SetDao {
     @Insert
@@ -44,6 +47,20 @@ interface SetDao {
         ORDER BY timestamp ASC
     """)
     suspend fun getSetsForExerciseInRange(exerciseType: ExerciseType, fromTimestamp: Long): List<SetEntity>
+
+    @Query("""
+        SELECT COUNT(DISTINCT workoutId) AS workouts, COUNT(*) AS sets,
+               COALESCE(SUM(completedReps), 0) AS reps
+        FROM sets WHERE isManual = 0 AND completedReps > 0 AND timestamp >= :fromTimestamp
+    """)
+    suspend fun getTotals(fromTimestamp: Long): SetTotals
+
+    @Query("""
+        SELECT COUNT(DISTINCT workoutId) AS workouts, COUNT(*) AS sets,
+               COALESCE(SUM(completedReps), 0) AS reps
+        FROM sets WHERE exerciseType = :exerciseType AND isManual = 0 AND completedReps > 0 AND timestamp >= :fromTimestamp
+    """)
+    suspend fun getTotalsForExercise(exerciseType: ExerciseType, fromTimestamp: Long): SetTotals
 
     @Query("SELECT * FROM sets WHERE isManual = 0 AND timestamp >= :fromTimestamp ORDER BY timestamp ASC")
     suspend fun getAllSetsInRange(fromTimestamp: Long): List<SetEntity>

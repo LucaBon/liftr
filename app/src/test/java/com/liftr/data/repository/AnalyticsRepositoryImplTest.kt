@@ -10,7 +10,10 @@ import com.liftr.data.mapper.SetMapper
 import com.liftr.data.mapper.WorkoutMapper
 import com.liftr.domain.model.ExerciseType
 import com.liftr.domain.model.PersonalRecordType
+import com.liftr.domain.model.JumpFitCheck
+import com.liftr.domain.model.Rep
 import com.liftr.domain.model.RepJumpData
+import com.liftr.domain.model.TimeRange
 import com.liftr.domain.model.Set
 import com.liftr.domain.value.Kilograms
 import com.liftr.domain.value.Meters
@@ -18,11 +21,17 @@ import com.liftr.domain.value.MetersPerSecond
 import com.liftr.domain.value.RepCount
 import io.mockk.coEvery
 import io.mockk.mockk
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.Locale
 
 /** Which personal records a finished set earns against what the DAOs already hold. */
 class AnalyticsRepositoryImplTest {
@@ -87,28 +96,124 @@ class AnalyticsRepositoryImplTest {
         positionProfile = emptyList(), timestamp = 0L, jumpData = RepJumpData(30f)
     )
 
-    // Open product question (owner): should jumps compete for FASTEST_REP on takeoff velocity?
-    // If not, the check and the PR listing must change together.
+    /** [takeoff] is the flight-time takeoff speed (the rep's peak velocity); the path-based one stays null. */
+    private fun jumpRep(number: Int, heightCm: Float, takeoff: Float, fit: JumpFitCheck? = null) = Rep(
+        setId = 0, repNumber = number, peakVelocity = MetersPerSecond(takeoff),
+        avgVelocity = MetersPerSecond(takeoff), timeUnderTension = 0f,
+        rangeOfMotion = Meters(0f), startPosition = Meters(0f), endPosition = Meters(0f),
+        eccentricDuration = 0f, concentricDuration = 0f, velocityProfile = emptyList(),
+        positionProfile = emptyList(), timestamp = 0L,
+        jump = RepJumpData(heightCm, fitCheck = fit)
+    )
+
+    private fun storedJumpRep(number: Int, heightCm: Float, takeoff: Float) = RepEntity(
+        setId = 1, repNumber = number, peakVelocity = takeoff, avgVelocity = takeoff,
+        timeUnderTension = 0f, rangeOfMotion = 0f, startPosition = 0f, endPosition = 0f,
+        eccentricDuration = 0f, concentricDuration = 0f, velocityProfile = emptyList(),
+        positionProfile = emptyList(), timestamp = 0L,
+        jumpData = RepJumpData(heightCm)
+    )
+
+    private fun jumpSet(type: ExerciseType, weight: Float, reps: List<Rep>) =
+        set(type, weight = weight, reps = reps.size, peakVelocity = 2.5f, jumpHeight = 0.32f)
+            .copy(reps = reps)
+
+    private suspend fun assertBestJumpOnly(type: ExerciseType) {
+        nothingStored(type)
+        coEvery { setDao.getHighestJumpSet(type) } returns stored(type, 0f, 3, jumpHeight = 0.30f)
+        coEvery { repDao.getFastestRep(type) } returns storedFastestJump(2.4f)
+
+        // The best height (32 cm) is the second jump, not the fastest one.
+        val reps = listOf(jumpRep(1, 28f, 2.9f), jumpRep(2, 32f, 2.87f), jumpRep(3, 30f, 2.6f))
+        val records = repository.checkForNewPRs(type, jumpSet(type, 0f, reps), 0f)
+
+        assertEquals(listOf(PersonalRecordType.BEST_JUMP_HEIGHT), records.map { it.type })
+        assertEquals(0.32f, records.single().numericValue, 1e-4f)
+        assertEquals("2.87 m/s", records.single().detail)
+    }
+
     @Test
-    fun `a vertical jump set earns best jump and fastest rep`() = runTest {
-        // A real jump set carries its best takeoff velocity as the set's peak velocity.
+    fun `a vertical jump set earns best jump only, with the takeoff speed of that jump`() =
+        runTest { assertBestJumpOnly(ExerciseType.VERTICAL_JUMP) }
+
+    @Test
+    fun `an approach jump set earns best jump only, with the takeoff speed of that jump`() =
+        runTest { assertBestJumpOnly(ExerciseType.APPROACH_JUMP) }
+
+    @Test
+    fun `a best jump without a measured takeoff speed has no detail`() = runTest {
         nothingStored(ExerciseType.VERTICAL_JUMP)
-        coEvery { setDao.getHighestJumpSet(ExerciseType.VERTICAL_JUMP) } returns
-            stored(ExerciseType.VERTICAL_JUMP, 0f, 3, jumpHeight = 0.30f)
-        coEvery { repDao.getFastestRep(ExerciseType.VERTICAL_JUMP) } returns storedFastestJump(2.4f)
+        val reps = listOf(jumpRep(1, 32f, 0f), jumpRep(2, 25f, 3.1f))
 
         val records = repository.checkForNewPRs(
-            ExerciseType.VERTICAL_JUMP,
-            set(ExerciseType.VERTICAL_JUMP, weight = 0f, reps = 3, peakVelocity = 2.5f, jumpHeight = 0.32f), 0f
+            ExerciseType.VERTICAL_JUMP, jumpSet(ExerciseType.VERTICAL_JUMP, 0f, reps), 0f
         )
 
-        assertEquals(
-            setOf(PersonalRecordType.BEST_JUMP_HEIGHT, PersonalRecordType.FASTEST_REP),
-            records.map { it.type }.toSet()
+        assertEquals(listOf(PersonalRecordType.BEST_JUMP_HEIGHT), records.map { it.type })
+        assertNull(records.single().detail)
+    }
+
+    private val badFit = JumpFitCheck(
+        gravityEstimate = 4f, gravityTStat = 9f, gravityOk = false, durbinWatson = 2f,
+        lag1Autocorrelation = 0f, residualStep = false, residualsOk = true, rmsCm = 1f, samples = 20
+    )
+
+    @Test
+    fun `a suspect jump of the same height is not the one whose speed is shown`() = runTest {
+        nothingStored(ExerciseType.VERTICAL_JUMP)
+        val reps = listOf(jumpRep(1, 32f, 3.5f, fit = badFit), jumpRep(2, 32f, 2.87f), jumpRep(3, 20f, 2.0f))
+
+        val records = repository.checkForNewPRs(
+            ExerciseType.VERTICAL_JUMP, jumpSet(ExerciseType.VERTICAL_JUMP, 0f, reps), 0f
         )
-        assertEquals(2, records.size)
-        assertEquals(0.32f, records.first { it.type == PersonalRecordType.BEST_JUMP_HEIGHT }.numericValue, 1e-4f)
-        assertEquals(2.5f, records.first { it.type == PersonalRecordType.FASTEST_REP }.numericValue, 1e-4f)
+
+        assertEquals("2.87 m/s", records.single().detail)
+    }
+
+    @Test
+    fun `a set height that matches no rep has no detail`() = runTest {
+        nothingStored(ExerciseType.VERTICAL_JUMP)
+        // The stored height is 32 cm; the reps say 31 and 33.
+        val reps = listOf(jumpRep(1, 31f, 2.5f), jumpRep(2, 33f, 3.0f))
+
+        val records = repository.checkForNewPRs(
+            ExerciseType.VERTICAL_JUMP, jumpSet(ExerciseType.VERTICAL_JUMP, 0f, reps), 0f
+        )
+
+        assertEquals(listOf(PersonalRecordType.BEST_JUMP_HEIGHT), records.map { it.type })
+        assertNull(records.single().detail)
+    }
+
+    @Test
+    fun `of two jumps at the best height the one with a measured speed is used`() = runTest {
+        nothingStored(ExerciseType.APPROACH_JUMP)
+        val reps = listOf(jumpRep(1, 32f, 0f), jumpRep(2, 32f, 2.9f))
+
+        val records = repository.checkForNewPRs(
+            ExerciseType.APPROACH_JUMP, jumpSet(ExerciseType.APPROACH_JUMP, 0f, reps), 0f
+        )
+
+        assertEquals("2.90 m/s", records.single().detail)
+    }
+
+    @Test
+    fun `the jump record listing has no fastest rep and carries the takeoff of the best jump`() = runTest {
+        for (type in listOf(ExerciseType.VERTICAL_JUMP, ExerciseType.APPROACH_JUMP)) {
+            nothingStored(type)
+            coEvery { setDao.getHighestJumpSet(type) } returns
+                stored(type, 0f, 3, jumpHeight = 0.32f).copy(id = 7)
+            coEvery { repDao.getFastestRep(type) } returns storedFastestJump(3.0f)
+            coEvery { setDao.getSetsForExerciseInRange(type, 0L) } returns emptyList()
+            coEvery { repDao.getRepsForSetSync(7) } returns listOf(
+                storedJumpRep(1, 28f, 2.9f), storedJumpRep(2, 32f, 2.87f)
+            )
+        }
+
+        val records = repository.getPersonalRecords(ExerciseType.VERTICAL_JUMP) +
+            repository.getPersonalRecords(ExerciseType.APPROACH_JUMP)
+
+        assertTrue(records.none { it.type == PersonalRecordType.FASTEST_REP })
+        assertEquals(listOf("2.87 m/s", "2.87 m/s"), records.map { it.detail })
     }
 
     @Test
@@ -127,7 +232,7 @@ class AnalyticsRepositoryImplTest {
     }
 
     @Test
-    fun `a loaded jump set earns best jump, heaviest set and fastest rep`() = runTest {
+    fun `a loaded jump set earns best jump, heaviest set and the speed record under its stored type`() = runTest {
         nothingStored(ExerciseType.LOADED_JUMP)
         coEvery { setDao.getHeaviestSet(ExerciseType.LOADED_JUMP) } returns
             stored(ExerciseType.LOADED_JUMP, 20f, 3, jumpHeight = 0.22f)
@@ -162,5 +267,81 @@ class AnalyticsRepositoryImplTest {
         assertFalse(records.any { it.type == PersonalRecordType.HEAVIEST_SET })
         assertFalse(records.any { it.type == PersonalRecordType.HIGHEST_VOLUME_SET })
         assertEquals(listOf(PersonalRecordType.FASTEST_REP), records.map { it.type })
+    }
+
+    private fun velocitySet(weight: Float, velocity: Float, timestamp: Long) = SetEntity(
+        workoutId = 1, exerciseType = ExerciseType.BACK_SQUAT, weight = weight, targetReps = 5,
+        completedReps = 5, avgVelocity = velocity, peakVelocity = velocity, timestamp = timestamp
+    )
+
+    /** Four clean points on v = 1.4 - 0.01 * load, which puts the 0.30 m/s threshold at 110 kg. */
+    private fun cleanLine(type: ExerciseType) = listOf(60f to 0.8f, 80f to 0.6f, 100f to 0.4f).mapIndexed { i, (w, v) ->
+        velocitySet(w, v, i * 1_000L).copy(exerciseType = type)
+    }
+
+    @Test
+    fun `no e1RM for clean, snatch or loaded jump`() = runTest {
+        for (type in listOf(ExerciseType.CLEAN, ExerciseType.SNATCH, ExerciseType.LOADED_JUMP)) {
+            nothingStored(type)
+            coEvery { repDao.getBestQualityRep(type) } returns null
+            coEvery { setDao.getSetsForExerciseInRange(type, any()) } returns cleanLine(type)
+
+            val records = repository.getPersonalRecords(type)
+            val trend = repository.getEstimated1RMTrend(type, TimeRange.ALL)
+
+            assertFalse("$type: $records", records.any { it.type == PersonalRecordType.ESTIMATED_1RM })
+            assertTrue("$type: $trend", trend.isEmpty())
+        }
+    }
+
+    @Test
+    fun `the squat keeps its e1RM`() = runTest {
+        val type = ExerciseType.BACK_SQUAT
+        nothingStored(type)
+        coEvery { repDao.getBestQualityRep(type) } returns null
+        coEvery { setDao.getSetsForExerciseInRange(type, any()) } returns cleanLine(type)
+
+        val record = repository.getPersonalRecords(type).single { it.type == PersonalRecordType.ESTIMATED_1RM }
+
+        assertEquals(110f, record.numericValue, 0.5f)
+        assertEquals(1, repository.getEstimated1RMTrend(type, TimeRange.ALL).size)
+    }
+
+    @Test
+    fun `zero-velocity sets do not enter the trend fit`() = runTest {
+        val type = ExerciseType.BACK_SQUAT
+        coEvery { setDao.getSetsForExerciseInRange(type, any()) } returns
+            cleanLine(type) + velocitySet(120f, 0f, 9_000L)
+
+        val trend = repository.getEstimated1RMTrend(type, TimeRange.ALL)
+
+        // Three usable sets make one fit; the set with no velocity adds neither a point nor a fit.
+        assertEquals(1, trend.size)
+        assertEquals(110f, trend.single().value, 0.5f)
+    }
+
+    private fun weekStartOf(sunday: LocalDate): Long {
+        val zone = ZoneId.systemDefault()
+        val timestamp = sunday.atTime(12, 0).atZone(zone).toInstant().toEpochMilli()
+        coEvery { setDao.getAllSetsInRange(any()) } returns
+            listOf(velocitySet(100f, 0.5f, timestamp))
+        val volumes = runBlocking { repository.getWeeklyVolumes(ExerciseType.BACK_SQUAT, TimeRange.ALL) }
+        return volumes.single().weekStartTimestamp
+    }
+
+    @Test
+    fun `sunday belongs to the week that started the previous monday`() {
+        val sunday = LocalDate.of(2026, 11, 15)
+        assertEquals(DayOfWeek.SUNDAY, sunday.dayOfWeek)
+        val expected = sunday.minusDays(6).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val saved = Locale.getDefault()
+        try {
+            for (locale in listOf(Locale.US, Locale.ITALY)) {
+                Locale.setDefault(locale)
+                assertEquals(locale.toString(), expected, weekStartOf(sunday))
+            }
+        } finally {
+            Locale.setDefault(saved)
+        }
     }
 }

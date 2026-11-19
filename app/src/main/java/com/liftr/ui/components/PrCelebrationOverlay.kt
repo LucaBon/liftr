@@ -98,10 +98,18 @@ fun PrCelebrationOverlay(
 
                 records.forEach { record ->
                     Text(
-                        text = "${record.type.displayName}: ${record.value}",
+                        text = "${recordLabel(record)}: ${record.value}",
                         style = MaterialTheme.typography.titleMedium,
                         textAlign = TextAlign.Center
                     )
+                    record.detail?.let { detail ->
+                        Text(
+                            text = stringResource(R.string.pr_detail_takeoff, detail),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                     Spacer(modifier = Modifier.height(4.dp))
                 }
 

@@ -62,6 +62,7 @@ fun SettingsScreen(
     val repCounterDuringRecording by viewModel.repCounterDuringRecording.collectAsState()
     val saveAnnotatedVideo by viewModel.saveAnnotatedVideo.collectAsState()
 
+    val isExporting by viewModel.isExporting.collectAsState()
     var showExportDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val exportChooserTitle = stringResource(R.string.export_chooser_title)
@@ -592,7 +593,8 @@ fun SettingsScreen(
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                onClick = { showExportDialog = true }
+                onClick = { showExportDialog = true },
+                enabled = !isExporting
             ) {
                 Row(
                     modifier = Modifier

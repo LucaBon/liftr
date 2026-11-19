@@ -12,6 +12,7 @@ import com.liftr.domain.value.Meters
 import com.liftr.domain.value.MetersPerSecond
 import com.liftr.domain.value.RepCount
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -79,6 +80,44 @@ class GenerateExportUseCaseTest {
         val lines = result.content.trim().lines()
         assertEquals(6, lines.size) // header + 5 reps total
         assertTrue(lines[0].startsWith("date,exercise,weight_kg,set_number,rep_number"))
+    }
+
+    @Test
+    fun `set numbers restart per workout`() = runTest {
+        repository.workouts = listOf(
+            workout(Date(1_700_000_000_000L), listOf(squatSet(100f, 1), squatSet(100f, 1), squatSet(100f, 1))),
+            workout(Date(1_700_100_000_000L), listOf(squatSet(100f, 1), squatSet(100f, 1)))
+        )
+
+        val result = useCase(ExportConfig(format = ExportFormat.CSV_REPS))
+
+        val setNumbers = result.content.trim().lines().drop(1).map { it.split(',')[3].toInt() }
+        assertEquals(listOf(1, 2, 3, 1, 2), setNumbers)
+    }
+
+    @Test
+    fun `average quality keeps decimals`() = runTest {
+        val set = squatSet(100f, 2)
+        repository.workouts = listOf(
+            workout(
+                Date(1_700_000_000_000L),
+                listOf(set.copy(reps = listOf(repOf(1, quality = 80), repOf(2, quality = 81))))
+            )
+        )
+
+        val result = useCase(ExportConfig(format = ExportFormat.CSV_SETS))
+
+        val quality = result.content.trim().lines()[1].split(',')[7]
+        assertEquals("80.5", quality)
+    }
+
+    @Test
+    fun `the export is generated off the caller's thread`() = runTest {
+        val caller = Thread.currentThread()
+
+        useCase(ExportConfig(format = ExportFormat.CSV_SETS))
+
+        assertTrue(repository.readOn != null && repository.readOn !== caller)
     }
 
     @Test
@@ -271,7 +310,7 @@ class GenerateExportUseCaseTest {
             reps = (1..reps).map { repOf(it) }
         )
 
-    private fun repOf(n: Int): Rep = Rep(
+    private fun repOf(n: Int, quality: Int = 80): Rep = Rep(
         setId = 0,
         repNumber = n,
         peakVelocity = MetersPerSecond(1.0f),
@@ -285,7 +324,7 @@ class GenerateExportUseCaseTest {
         velocityProfile = emptyList(),
         positionProfile = emptyList(),
         timestamp = System.currentTimeMillis(),
-        qualityScore = 80
+        qualityScore = quality
     )
 
     private class FakeWorkoutRepository : WorkoutRepository {
@@ -294,7 +333,12 @@ class GenerateExportUseCaseTest {
         override suspend fun saveWorkout(workout: Workout): Result<Long> =
             Result.success(workout.id)
 
-        override fun getWorkouts(): Flow<List<Workout>> = flowOf(workouts)
+        var readOn: Thread? = null
+
+        override fun getWorkouts(): Flow<List<Workout>> = flow {
+            readOn = Thread.currentThread()
+            emit(workouts)
+        }
 
         override fun getWorkoutSummaries(): Flow<List<Workout>> = flowOf(workouts)
 

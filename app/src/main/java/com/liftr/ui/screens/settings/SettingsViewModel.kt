@@ -15,6 +15,7 @@ import com.liftr.domain.repository.SettingsRepository
 import com.liftr.domain.repository.countdownSecondsFrom
 import com.liftr.domain.usecase.GenerateExportUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -40,6 +41,9 @@ class SettingsViewModel @Inject constructor(
 
     private val _exportEvents = MutableSharedFlow<ExportEvent>(extraBufferCapacity = 4)
     val exportEvents: SharedFlow<ExportEvent> = _exportEvents.asSharedFlow()
+
+    private val _isExporting = MutableStateFlow(false)
+    val isExporting: StateFlow<Boolean> = _isExporting.asStateFlow()
 
     private val _backSquatDepthType = MutableStateFlow(SquatDepthType.DEFAULT)
     val backSquatDepthType: StateFlow<SquatDepthType> = _backSquatDepthType.asStateFlow()
@@ -526,19 +530,23 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun exportWorkoutData(config: ExportConfig, chooserTitle: String) {
+        if (!_isExporting.compareAndSet(expect = false, update = true)) return
         viewModelScope.launch {
-            val event = runCatching { generateExportUseCase(config) }
-                .fold(
-                    onSuccess = { result ->
-                        if (result.setCount == 0) {
-                            ExportEvent.Empty
-                        } else {
-                            fileExporter.exportAndShare(result, chooserTitle)
-                            ExportEvent.Success(result.workoutCount, result.setCount)
-                        }
-                    },
-                    onFailure = { ExportEvent.Failure(it.message ?: it::class.simpleName.orEmpty()) }
-                )
+            // Generation and the file write run on IO inside the use case and the exporter;
+            // the share sheet starts here, on Main. A write failure is a Failure event too.
+            val outcome = runCatching {
+                val result = generateExportUseCase(config)
+                if (result.setCount == 0) {
+                    ExportEvent.Empty
+                } else {
+                    fileExporter.exportAndShare(result, chooserTitle)
+                    ExportEvent.Success(result.workoutCount, result.setCount)
+                }
+            }
+            _isExporting.value = false
+            // Cancellation is the scope ending, not an export failure.
+            outcome.exceptionOrNull()?.let { if (it is CancellationException) throw it }
+            val event = outcome.getOrElse { ExportEvent.Failure(it.message ?: it::class.simpleName.orEmpty()) }
             _exportEvents.emit(event)
         }
     }

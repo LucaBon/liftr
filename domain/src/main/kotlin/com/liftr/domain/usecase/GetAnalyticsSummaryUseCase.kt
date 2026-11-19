@@ -52,6 +52,7 @@ class GetAnalyticsSummaryUseCase @Inject constructor(
         } else null
 
         val recentWorkouts = analyticsRepository.getRecentWorkouts()
+        val totals = analyticsRepository.getTotals(params.exerciseType, params.timeRange)
 
         return AnalyticsSummary(
             personalRecords = prs,
@@ -60,9 +61,9 @@ class GetAnalyticsSummaryUseCase @Inject constructor(
             estimated1RMTrend = e1rmTrend,
             qualityScoreTrend = qualityTrend,
             recentWorkouts = recentWorkouts,
-            totalWorkouts = recentWorkouts.size,
-            totalSets = recentWorkouts.sumOf { it.sets.size },
-            totalReps = recentWorkouts.sumOf { it.getTotalReps() },
+            totalWorkouts = totals.workouts,
+            totalSets = totals.sets,
+            totalReps = totals.reps,
             jumpReps = jumpReps,
             scoreBreakdown = scoreBreakdown,
             forceVelocityProfile = forceVelocityProfile

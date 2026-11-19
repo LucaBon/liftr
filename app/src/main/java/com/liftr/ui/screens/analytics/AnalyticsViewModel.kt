@@ -7,6 +7,8 @@ import com.liftr.domain.model.ExerciseType
 import com.liftr.domain.model.TimeRange
 import com.liftr.domain.usecase.GetAnalyticsSummaryUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,9 +38,13 @@ class AnalyticsViewModel @Inject constructor(
         loadAnalytics()
     }
 
+    private var loadJob: Job? = null
+
     private fun loadAnalytics() {
         val state = _uiState.value
-        viewModelScope.launch {
+        // A slower earlier load must not overwrite the newer selection's result.
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             try {
                 val summary = getAnalyticsSummaryUseCase(
@@ -53,6 +59,8 @@ class AnalyticsViewModel @Inject constructor(
                         summary = summary
                     )
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(isLoading = false, error = e.message ?: "Unknown error")

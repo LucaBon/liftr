@@ -3,6 +3,7 @@ package com.liftr.data.local.database
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.liftr.data.local.database.dao.SetTotals
 import com.liftr.data.local.database.entities.SetEntity
 import com.liftr.data.local.database.entities.WorkoutEntity
 import com.liftr.domain.model.ExerciseType
@@ -84,6 +85,31 @@ class SetDaoTest {
             assertEquals(expected, setDao.getSetsForWorkoutSync(workoutId).map { it.id })
             assertEquals(expected, all.filter { it.workoutId == workoutId }.map { it.id })
         }
+    }
+
+    @Test
+    fun `totals count workouts, sets and reps of the range and exercise, skipping manual sets`() = runBlocking {
+        val setDao = db.setDao()
+        val workouts = (1L..12L).map { db.workoutDao().insertWorkout(WorkoutEntity(date = it, duration = 1L)) }
+        // Twelve workouts of two squat sets each, a bench set in the first, and a manual set.
+        workouts.forEachIndexed { i, id ->
+            setDao.insertSet(set(id, ExerciseType.BACK_SQUAT, 100f, timestamp = 1_000L + i))
+            setDao.insertSet(set(id, ExerciseType.BACK_SQUAT, 100f, timestamp = 1_000L + i))
+        }
+        setDao.insertSet(set(workouts[0], ExerciseType.BENCH_PRESS, 60f, timestamp = 1_000L))
+        setDao.insertSet(set(workouts[0], ExerciseType.BACK_SQUAT, 20f, timestamp = 1_000L, isManual = true))
+
+        setDao.insertSet(set(workouts[0], ExerciseType.BACK_SQUAT, 100f, timestamp = 1_000L).copy(completedReps = 0))
+
+        val all = setDao.getTotals(0L)
+        assertEquals(SetTotals(workouts = 12, sets = 25, reps = 125), all)
+        val squat = ExerciseType.BACK_SQUAT
+        assertEquals(SetTotals(workouts = 12, sets = 24, reps = 120), setDao.getTotalsForExercise(squat, 0L))
+        val bench = setDao.getTotalsForExercise(ExerciseType.BENCH_PRESS, 0L)
+        assertEquals(SetTotals(workouts = 1, sets = 1, reps = 5), bench)
+        // Sets before the range start are not counted.
+        assertEquals(SetTotals(workouts = 2, sets = 4, reps = 20), setDao.getTotalsForExercise(squat, 1_010L))
+        assertEquals(SetTotals(0, 0, 0), setDao.getTotals(9_999L))
     }
 
     private fun set(
