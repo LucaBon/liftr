@@ -213,16 +213,19 @@ fun CalibrationInstructionOverlay(
     isFrontCamera: Boolean,
     modifier: Modifier = Modifier
 ) {
+    // Opaque fills with text that meets WCAG AA (4.5:1): white on dark green 5.1:1, dark on
+    // orange 8.7:1, white on red 5.0:1. A translucent fill over the camera picture cannot promise that.
+    val (bannerFill, bannerText) = when (calibrationQuality) {
+        CalibrationQuality.OPTIMAL -> Color(0xFF2E7D32) to Color.White
+        CalibrationQuality.ESTIMATED -> Color(0xFFFF9800) to Color(0xFF1A1100)
+        else -> Color(0xFFD32F2F) to Color.White
+    }
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .padding(16.dp),
         shape = MaterialTheme.shapes.medium,
-        color = when (calibrationQuality) {
-            CalibrationQuality.OPTIMAL -> Color(0xFF4CAF50).copy(alpha = 0.9f) // Green
-            CalibrationQuality.ESTIMATED -> Color(0xFFFF9800).copy(alpha = 0.9f) // Orange
-            else -> Color(0xFFD32F2F).copy(alpha = 0.9f) // Red
-        },
+        color = bannerFill,
         shadowElevation = 4.dp
     ) {
         Column(
@@ -234,7 +237,7 @@ fun CalibrationInstructionOverlay(
                 imageVector = if (calibrationQuality == CalibrationQuality.OPTIMAL)
                     Icons.Default.Check else Icons.Default.Close,
                 contentDescription = null,
-                tint = Color.White,
+                tint = bannerText,
                 modifier = Modifier.size(32.dp)
             )
 
@@ -251,7 +254,7 @@ fun CalibrationInstructionOverlay(
                     else -> "Step back until full body is visible\nStand facing the camera"
                 },
                 style = MaterialTheme.typography.titleMedium,
-                color = Color.White,
+                color = bannerText,
                 textAlign = TextAlign.Center
             )
 
@@ -259,7 +262,7 @@ fun CalibrationInstructionOverlay(
                 Text(
                     text = "Make sure your head and feet are visible",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.9f),
+                    color = bannerText,
                     textAlign = TextAlign.Center
                 )
             }

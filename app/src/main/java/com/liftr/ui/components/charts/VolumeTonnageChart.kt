@@ -6,7 +6,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.liftr.R
 import androidx.compose.ui.viewinterop.AndroidView
 import com.github.mikephil.charting.charts.BarChart
 import com.github.mikephil.charting.components.XAxis
@@ -28,10 +32,17 @@ fun VolumeTonnageChart(
 ) {
     if (weeklyVolumes.isEmpty()) return
 
+    val summary = chartSummary(
+        listOf(stringResource(R.string.analytics_volume) to weeklyTotals(weeklyVolumes)),
+        chartSummaryText(),
+        ::formatChartKg
+    )
+
     AndroidView(
         modifier = modifier
             .fillMaxWidth()
-            .height(220.dp),
+            .height(220.dp)
+            .clearAndSetSemantics { contentDescription = summary },
         factory = { context ->
             BarChart(context).apply {
                 description.isEnabled = false

@@ -154,7 +154,7 @@ class FeedbackManager internal constructor(
 
     /** True once a TTS engine initialised and a usable voice language is set. */
     private val _voiceAvailable = MutableStateFlow(false)
-    val voiceAvailable: StateFlow<Boolean> = _voiceAvailable.asStateFlow()
+    override val voiceAvailable: StateFlow<Boolean> = _voiceAvailable.asStateFlow()
 
     // Audio focus is held from the first spoken cue until the speech has been idle for
     // FOCUS_IDLE_RELEASE_MS. All of this state is guarded by focusLock: TTS and audio-focus
@@ -261,6 +261,7 @@ class FeedbackManager internal constructor(
                     TextToSpeech.QUEUE_FLUSH
                 )
             }
+            is FeedbackEvent.VoiceTest -> speakRes(R.string.tts_voice_test, TextToSpeech.QUEUE_FLUSH)
             is FeedbackEvent.TempoSpeedCue -> {
                 if (!throttleCategory("tempo_speed")) return
                 val resId = if (event.isTooFast) R.string.tts_tempo_slower else R.string.tts_tempo_faster

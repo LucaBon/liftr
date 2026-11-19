@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_voice_test">Test voice</string>
+    <string name="settings_voice_test_desc">Speaks a sample cue in the feedback language.</string>
+    <string name="settings_voice_test_spoken">Sample cue sent to the voice.</string>
+    <string name="settings_voice_test_audio_off">Audio feedback is off. Turn it on to hear the voice.</string>
+    <string name="settings_voice_test_missing">Voice data missing</string>
+    <string name="tts_voice_test">Voice test. Your cues will sound like this.</string>
+
+    <string name="chart_summary_series">%1$s: latest %2$s, %3$s, %4$d measurements</string>
+    <string name="chart_summary_single">%1$s: %2$s, one measurement</string>
+    <string name="chart_trend_up">going up</string>
+    <string name="chart_trend_down">going down</string>
+    <string name="chart_trend_flat">steady</string>
+    <string name="chart_value_velocity">%.2f m/s</string>
+</resources>

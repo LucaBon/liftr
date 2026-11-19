@@ -51,4 +51,7 @@ sealed class FeedbackEvent {
 
     /** Tempo speed correction cue. */
     data class TempoSpeedCue(val isTooFast: Boolean) : FeedbackEvent()
+
+    /** Settings "Test voice": speaks a sample cue so the athlete can hear the voice. */
+    data object VoiceTest : FeedbackEvent()
 }

@@ -73,6 +73,7 @@ class FeedbackEventTest {
                 is FeedbackEvent.TempoCountdown -> "tempo_countdown"
                 is FeedbackEvent.TempoHold -> "tempo_hold"
                 is FeedbackEvent.TempoSpeedCue -> "tempo_speed"
+                is FeedbackEvent.VoiceTest -> "voice_test"
             }
             assertTrue(label.isNotEmpty())
         }

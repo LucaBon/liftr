@@ -1,6 +1,7 @@
 package com.liftr.domain.feedback
 
 import com.liftr.domain.model.FeedbackEvent
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Emits audio and haptic feedback in response to workout events.
@@ -9,6 +10,9 @@ import com.liftr.domain.model.FeedbackEvent
  * lives in the `feedback` package outside domain.
  */
 interface IFeedbackEmitter {
+    /** True once a TTS engine initialised and a usable voice for the chosen language is set. */
+    val voiceAvailable: StateFlow<Boolean>
+
     /** Emit feedback for the given event (audio + haptic, subject to debouncing). */
     fun emit(event: FeedbackEvent)
 

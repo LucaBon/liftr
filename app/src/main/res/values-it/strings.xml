@@ -88,5 +88,6 @@
     <string name="settings_plate_diameter_standard">%1$d cm (bumper standard / 20–25 kg)</string>
     <string name="settings_plate_diameter_custom">Personalizzato…</string>
     <string name="settings_plate_diameter_custom_label">Diametro (cm)</string>
+    <string name="tts_voice_test">Prova della voce. Gli avvisi suoneranno così.</string>
     <string name="settings_plate_diameter_error">Inserisci un valore tra %1$d e %2$d cm</string>
 </resources>

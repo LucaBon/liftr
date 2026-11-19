@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -13,12 +14,17 @@ import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.liftr.R
@@ -63,6 +69,7 @@ fun SettingsScreen(
     val postExerciseAnalysisEnabled by viewModel.postExerciseAnalysisEnabled.collectAsState()
     val repCounterDuringRecording by viewModel.repCounterDuringRecording.collectAsState()
     val saveAnnotatedVideo by viewModel.saveAnnotatedVideo.collectAsState()
+    val voiceTest by viewModel.voiceTest.collectAsState()
 
     val isExporting by viewModel.isExporting.collectAsState()
     var showExportDialog by remember { mutableStateOf(false) }
@@ -121,7 +128,7 @@ fun SettingsScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Person,
-                        contentDescription = stringResource(R.string.settings_recalibrate),
+                        contentDescription = null,
                         modifier = Modifier.size(Spacing.xl)
                     )
                     Spacer(modifier = Modifier.width(Spacing.md))
@@ -154,7 +161,7 @@ fun SettingsScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.FitnessCenter,
-                        contentDescription = stringResource(R.string.settings_capture_body),
+                        contentDescription = null,
                         modifier = Modifier.size(Spacing.xl)
                     )
                     Spacer(modifier = Modifier.width(Spacing.md))
@@ -187,7 +194,7 @@ fun SettingsScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Person,
-                        contentDescription = stringResource(R.string.settings_view_measurements),
+                        contentDescription = null,
                         modifier = Modifier.size(Spacing.xl)
                     )
                     Spacer(modifier = Modifier.width(Spacing.md))
@@ -256,6 +263,11 @@ fun SettingsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .toggleable(
+                            value = !postExerciseAnalysisEnabled,
+                            role = Role.Switch,
+                            onValueChange = { viewModel.updatePostExerciseAnalysisEnabled(!it) }
+                        )
                         .padding(Spacing.md),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -272,7 +284,7 @@ fun SettingsScreen(
                     }
                     Switch(
                         checked = !postExerciseAnalysisEnabled,
-                        onCheckedChange = { viewModel.updatePostExerciseAnalysisEnabled(!it) }
+                        onCheckedChange = null
                     )
                 }
             }
@@ -290,6 +302,11 @@ fun SettingsScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .toggleable(
+                                    value = repCounterDuringRecording,
+                                    role = Role.Switch,
+                                    onValueChange = { viewModel.updateRepCounterDuringRecording(it) }
+                                )
                                 .padding(Spacing.md),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -306,7 +323,7 @@ fun SettingsScreen(
                             }
                             Switch(
                                 checked = repCounterDuringRecording,
-                                onCheckedChange = { viewModel.updateRepCounterDuringRecording(it) }
+                                onCheckedChange = null
                             )
                         }
                     }
@@ -318,6 +335,11 @@ fun SettingsScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .toggleable(
+                                    value = saveAnnotatedVideo,
+                                    role = Role.Switch,
+                                    onValueChange = { viewModel.updateSaveAnnotatedVideo(it) }
+                                )
                                 .padding(Spacing.md),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -334,7 +356,7 @@ fun SettingsScreen(
                             }
                             Switch(
                                 checked = saveAnnotatedVideo,
-                                onCheckedChange = { viewModel.updateSaveAnnotatedVideo(it) }
+                                onCheckedChange = null
                             )
                         }
                     }
@@ -353,6 +375,11 @@ fun SettingsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .toggleable(
+                            value = vbtZonesEnabled,
+                            role = Role.Switch,
+                            onValueChange = { viewModel.updateVbtZonesEnabled(it) }
+                        )
                         .padding(Spacing.md),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -369,7 +396,7 @@ fun SettingsScreen(
                     }
                     Switch(
                         checked = vbtZonesEnabled,
-                        onCheckedChange = { viewModel.updateVbtZonesEnabled(it) }
+                        onCheckedChange = null
                     )
                 }
             }
@@ -402,6 +429,11 @@ fun SettingsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .toggleable(
+                            value = audioFeedbackEnabled,
+                            role = Role.Switch,
+                            onValueChange = { viewModel.updateAudioFeedbackEnabled(it) }
+                        )
                         .padding(Spacing.md),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -418,7 +450,7 @@ fun SettingsScreen(
                     }
                     Switch(
                         checked = audioFeedbackEnabled,
-                        onCheckedChange = { viewModel.updateAudioFeedbackEnabled(it) }
+                        onCheckedChange = null
                     )
                 }
             }
@@ -430,6 +462,11 @@ fun SettingsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .toggleable(
+                            value = hapticFeedbackEnabled,
+                            role = Role.Switch,
+                            onValueChange = { viewModel.updateHapticFeedbackEnabled(it) }
+                        )
                         .padding(Spacing.md),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -446,7 +483,7 @@ fun SettingsScreen(
                     }
                     Switch(
                         checked = hapticFeedbackEnabled,
-                        onCheckedChange = { viewModel.updateHapticFeedbackEnabled(it) }
+                        onCheckedChange = null
                     )
                 }
             }
@@ -473,6 +510,10 @@ fun SettingsScreen(
                 onSelected = { viewModel.updateTtsEngine(it) }
             )
 
+            Spacer(modifier = Modifier.height(Spacing.sm + Spacing.xs))
+
+            VoiceTestRow(state = voiceTest, onClick = { viewModel.testVoice() })
+
             Spacer(modifier = Modifier.height(Spacing.lg))
 
             // ── Tempo Training Settings Section ──
@@ -484,6 +525,11 @@ fun SettingsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .toggleable(
+                            value = tempoModeEnabled,
+                            role = Role.Switch,
+                            onValueChange = { viewModel.updateTempoModeEnabled(it) }
+                        )
                         .padding(Spacing.md),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -500,7 +546,7 @@ fun SettingsScreen(
                     }
                     Switch(
                         checked = tempoModeEnabled,
-                        onCheckedChange = { viewModel.updateTempoModeEnabled(it) }
+                        onCheckedChange = null
                     )
                 }
             }
@@ -516,6 +562,11 @@ fun SettingsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .toggleable(
+                            value = autoStopOnTargetReps,
+                            role = Role.Switch,
+                            onValueChange = { viewModel.updateAutoStopOnTargetReps(it) }
+                        )
                         .padding(Spacing.md),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -532,7 +583,7 @@ fun SettingsScreen(
                     }
                     Switch(
                         checked = autoStopOnTargetReps,
-                        onCheckedChange = { viewModel.updateAutoStopOnTargetReps(it) }
+                        onCheckedChange = null
                     )
                 }
             }
@@ -549,6 +600,11 @@ fun SettingsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .toggleable(
+                            value = restTimerEnabled,
+                            role = Role.Switch,
+                            onValueChange = { viewModel.updateRestTimerEnabled(it) }
+                        )
                         .padding(Spacing.md),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -565,7 +621,7 @@ fun SettingsScreen(
                     }
                     Switch(
                         checked = restTimerEnabled,
-                        onCheckedChange = { viewModel.updateRestTimerEnabled(it) }
+                        onCheckedChange = null
                     )
                 }
             }
@@ -606,7 +662,7 @@ fun SettingsScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.FileDownload,
-                        contentDescription = stringResource(R.string.settings_export_data),
+                        contentDescription = null,
                         modifier = Modifier.size(Spacing.xl)
                     )
                     Spacer(modifier = Modifier.width(Spacing.md))
@@ -671,6 +727,11 @@ fun SettingsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .toggleable(
+                            value = volumeKeyStartStop,
+                            role = Role.Switch,
+                            onValueChange = { viewModel.updateVolumeKeyStartStop(it) }
+                        )
                         .padding(Spacing.md),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -687,7 +748,7 @@ fun SettingsScreen(
                     }
                     Switch(
                         checked = volumeKeyStartStop,
-                        onCheckedChange = { viewModel.updateVolumeKeyStartStop(it) }
+                        onCheckedChange = null
                     )
                 }
             }
@@ -714,7 +775,7 @@ fun SettingsScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.School,
-                        contentDescription = stringResource(R.string.settings_replay_tutorial),
+                        contentDescription = null,
                         modifier = Modifier.size(Spacing.xl)
                     )
                     Spacer(modifier = Modifier.width(Spacing.md))
@@ -777,6 +838,54 @@ fun SettingsScreen(
                 viewModel.exportWorkoutData(config, exportChooserTitle)
             }
         )
+    }
+}
+
+@Composable
+private fun VoiceTestRow(state: VoiceTestState, onClick: () -> Unit) {
+    val status = when (state) {
+        VoiceTestState.IDLE -> null
+        VoiceTestState.SPOKEN -> stringResource(R.string.settings_voice_test_spoken)
+        VoiceTestState.AUDIO_OFF -> stringResource(R.string.settings_voice_test_audio_off)
+        VoiceTestState.VOICE_MISSING -> stringResource(R.string.settings_voice_test_missing)
+    }
+    Card(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Spacing.md),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.RecordVoiceOver,
+                contentDescription = null,
+                modifier = Modifier.size(Spacing.xl)
+            )
+            Spacer(modifier = Modifier.width(Spacing.md))
+            Column {
+                Text(
+                    text = stringResource(R.string.settings_voice_test),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = stringResource(R.string.settings_voice_test_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (status != null) {
+                    Text(
+                        text = status,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (state == VoiceTestState.SPOKEN) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        }
+                    )
+                }
+            }
+        }
     }
 }
 

@@ -5,6 +5,8 @@ import com.liftr.domain.feedback.FeedbackVerbosity
 import com.liftr.domain.feedback.IFeedbackEmitter
 import com.liftr.domain.feedback.TtsEngineInfo
 import com.liftr.domain.model.FeedbackEvent
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Test double for [IFeedbackEmitter] that records all emitted events
@@ -29,6 +31,10 @@ class FakeFeedbackEmitter : IFeedbackEmitter {
         private set
     var countdownBeeps = 0
         private set
+
+    val voiceAvailableFlow = MutableStateFlow(true)
+    override val voiceAvailable: StateFlow<Boolean> = voiceAvailableFlow
+    val samplesSpoken: Int get() = eventsOfType<FeedbackEvent.VoiceTest>().size
 
     override fun emit(event: FeedbackEvent) {
         emittedEvents.add(event)

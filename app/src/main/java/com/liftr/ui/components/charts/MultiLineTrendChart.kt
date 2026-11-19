@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.github.mikephil.charting.charts.LineChart
@@ -17,6 +19,7 @@ import com.github.mikephil.charting.data.Entry
 import com.github.mikephil.charting.data.LineData
 import com.github.mikephil.charting.data.LineDataSet
 import com.github.mikephil.charting.formatter.ValueFormatter
+import java.util.Locale
 
 /** One line of a [MultiLineTrendChart]: a value per x index, null where it wasn't measured. */
 data class ChartSeries(val label: String, val color: Color, val values: List<Float?>)
@@ -35,11 +38,21 @@ fun MultiLineTrendChart(
 ) {
     if (series.all { s -> s.values.all { it == null } }) return
     val legendColor = MaterialTheme.colorScheme.onSurfaceVariant.toArgb()
+    val summary = chartSummary(
+        series.map { it.label to it.values },
+        chartSummaryText()
+    ) { value ->
+        when (unit) {
+            "cm" -> formatChartCm(value)
+            else -> String.format(Locale.getDefault(), "%.${decimals}f %s", value, unit).trim()
+        }
+    }
 
     AndroidView(
         modifier = modifier
             .fillMaxWidth()
-            .height(240.dp),
+            .height(240.dp)
+            .clearAndSetSemantics { contentDescription = summary },
         factory = { context ->
             LineChart(context).apply {
                 description.isEnabled = false

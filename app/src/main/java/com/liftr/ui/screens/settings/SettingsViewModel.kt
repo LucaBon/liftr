@@ -9,6 +9,7 @@ import com.liftr.domain.feedback.FeedbackVerbosity
 import com.liftr.domain.feedback.IFeedbackEmitter
 import com.liftr.domain.feedback.TtsEngineInfo
 import com.liftr.domain.model.ExportConfig
+import com.liftr.domain.model.FeedbackEvent
 import com.liftr.domain.model.SquatDepthType
 import com.liftr.domain.repository.SettingsKeys
 import com.liftr.domain.repository.SettingsRepository
@@ -25,6 +26,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import com.liftr.ui.screens.workout.RealTimeModeGate
 import javax.inject.Inject
+
+/** What the "Test voice" row shows after the last tap. */
+enum class VoiceTestState { IDLE, SPOKEN, AUDIO_OFF, VOICE_MISSING }
 
 /**
  * ViewModel for the Settings screen.
@@ -83,6 +87,21 @@ class SettingsViewModel @Inject constructor(
 
     private val _ttsEngine = MutableStateFlow<String?>(null)
     val ttsEngine: StateFlow<String?> = _ttsEngine.asStateFlow()
+
+    private val _voiceTest = MutableStateFlow(VoiceTestState.IDLE)
+    val voiceTest: StateFlow<VoiceTestState> = _voiceTest.asStateFlow()
+
+    /** Speaks the sample cue through the feedback emitter, or says why it cannot. */
+    fun testVoice() {
+        _voiceTest.value = when {
+            !feedbackEmitter.voiceAvailable.value -> VoiceTestState.VOICE_MISSING
+            !_audioFeedbackEnabled.value -> VoiceTestState.AUDIO_OFF
+            else -> {
+                feedbackEmitter.emit(FeedbackEvent.VoiceTest)
+                VoiceTestState.SPOKEN
+            }
+        }
+    }
 
     val availableTtsEngines: List<TtsEngineInfo>
         get() = feedbackEmitter.getAvailableEngines()
