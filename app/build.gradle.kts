@@ -352,21 +352,22 @@ tasks.register<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
     // on the JVM.
     // Measured 2026-11-18 on develop cf32e54: LINE 495/3222 = 15.36 %, BRANCH 102/1413 = 7.22 %.
     // Re-measured when Robolectric tests were counted (block 0.9): LINE 589/3231 = 18.23 %,
-    // BRANCH 137/1415 = 9.68 %. Minimums are about 2 points below (16 %, 7 %). Raise them as
-    // tests are added, never lower them to make a build pass.
+    // BRANCH 137/1415 = 9.68 %. Re-measured after block 2.22 (plain Application in Robolectric tests):
+    // LINE 919/3436 = 26.75 %, BRANCH 274/1505 = 18.21 %. Minimums are about 2 points below
+    // (24 %, 16 %). Raise them as tests are added, never lower them to make a build pass.
     violationRules {
         rule {
             limit {
                 counter = "LINE"
                 value = "COVEREDRATIO"
-                minimum = "0.16".toBigDecimal()
+                minimum = "0.24".toBigDecimal()
             }
         }
         rule {
             limit {
                 counter = "BRANCH"
                 value = "COVEREDRATIO"
-                minimum = "0.07".toBigDecimal()
+                minimum = "0.16".toBigDecimal()
             }
         }
     }
