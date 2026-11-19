@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.*
@@ -38,6 +39,7 @@ fun SettingsScreen(
     onAnthropometricCalibration: () -> Unit = {},
     onAnthropometricDetails: () -> Unit = {},
     onReplayTutorial: () -> Unit = {},
+    onAbout: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val backSquatDepthType by viewModel.backSquatDepthType.collectAsState()
@@ -723,6 +725,38 @@ fun SettingsScreen(
                         )
                         Text(
                             text = stringResource(R.string.settings_replay_tutorial_desc),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(Spacing.sm))
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onAbout
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(Spacing.md),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Info,
+                        contentDescription = null,
+                        modifier = Modifier.size(Spacing.xl)
+                    )
+                    Spacer(modifier = Modifier.width(Spacing.md))
+                    Column {
+                        Text(
+                            text = stringResource(R.string.settings_about),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_about_desc),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

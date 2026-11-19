@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_about">About, licences and privacy</string>
+    <string name="settings_about_desc">Version, source code, third-party licences, privacy policy</string>
+
+    <string name="about_title">About</string>
+    <string name="about_back">Back</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_license_title">Licence</string>
+    <string name="about_license_summary">Liftr is free software under the GNU Affero General Public License v3.0 (AGPL-3.0). You may use, study, change and share it under that licence.</string>
+    <string name="about_source_title">Source code</string>
+    <string name="about_source_url" translatable="false">https://github.com/LucaBon/liftr</string>
+    <string name="about_source_open">Open in browser</string>
+    <string name="about_source_no_browser">No browser found on this phone. The address is shown above.</string>
+    <string name="about_privacy_title">Privacy policy</string>
+    <string name="about_notices_title">Third-party licences</string>
+    <string name="about_agpl_title">GNU Affero General Public License v3.0</string>
+    <string name="about_apache_title">Apache License 2.0</string>
+    <string name="about_bsd_3_title">BSD 3-Clause License</string>
+    <string name="about_bsd_2_title">BSD 2-Clause License</string>
+    <string name="about_section_expanded">Expanded</string>
+    <string name="about_section_collapsed">Collapsed</string>
+    <string name="about_section_expand">Expand</string>
+    <string name="about_section_collapse">Collapse</string>
+    <string name="about_mit_title">MIT License</string>
+    <string name="about_text_unavailable">This text could not be loaded.</string>
+</resources>

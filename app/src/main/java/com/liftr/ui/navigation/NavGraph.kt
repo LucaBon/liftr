@@ -33,6 +33,7 @@ import com.liftr.ui.screens.home.HomeViewModel
 import com.liftr.ui.screens.onboarding.OnboardingScreen
 import com.liftr.ui.screens.workout.WorkoutScreen
 import com.liftr.ui.screens.settings.SettingsScreen
+import com.liftr.ui.screens.about.AboutScreen
 import com.liftr.ui.screens.analytics.AnalyticsScreen
 import com.liftr.ui.screens.history.HistoryScreen
 
@@ -186,8 +187,17 @@ fun NavGraph(
                     navController.navigate(Screen.Onboarding.route) {
                         launchSingleTop = true
                     }
+                },
+                onAbout = {
+                    navController.navigate(Screen.About.route) {
+                        launchSingleTop = true
+                    }
                 }
             )
+        }
+
+        composable(Screen.About.route) {
+            AboutScreen(onNavigateBack = { navController.popBackStack() })
         }
 
         composable(Screen.Analytics.route) {

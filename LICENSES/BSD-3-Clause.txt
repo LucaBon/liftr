@@ -1,0 +1,62 @@
+BSD 3-Clause License
+
+Components in the Liftr APK that are distributed under this licence, with the
+copyright lines quoted from each project's own LICENSE file. The licence text
+below is the generic BSD 3-Clause text. In each project's own LICENSE, clause 3
+names the organisation given for it here instead of "the copyright holder".
+
+protobuf-javalite (com.google.protobuf:protobuf-javalite) and the Protocol
+Buffers code inside libmediapipe_tasks_vision_jni.so
+  Source: https://github.com/protocolbuffers/protobuf (LICENSE, v26.1)
+  Copyright 2008 Google Inc.  All rights reserved.
+  Clause 3 names: Google Inc.
+
+libyuv, inside libimage_processing_util_jni.so of androidx.camera:camera-core
+  (the camera-core POM declares "BSD License" for it)
+  Source: https://chromium.googlesource.com/libyuv/libyuv (LICENSE)
+  Copyright 2011 The LibYuv Project Authors. All rights reserved.
+  Clause 3 names: Google
+
+glog, inside libmediapipe_tasks_vision_jni.so
+  Source: https://github.com/google/glog (COPYING, v0.6.0). It has two notices.
+  Main notice:
+    Copyright (c) 2008, Google Inc.
+    All rights reserved.
+    Clause 3 names: Google Inc.
+  Second notice, for a gettimeofday function:
+    Copyright (c) 2003-2008, Jouni Malinen <j@w1.fi> and contributors
+    All Rights Reserved.
+    Clause 3 names: the above-listed copyright holder(s)
+
+XNNPACK, inside libmediapipe_tasks_vision_jni.so
+  Source: https://github.com/google/XNNPACK (LICENSE; its first line says "BSD License")
+  Copyright (c) Facebook, Inc. and its affiliates. All rights reserved.
+  Copyright 2019 Google LLC
+  Clause 3 names: Facebook
+
+--------------------------------------------------------------------------------
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors
+   may be used to endorse or promote products derived from this software
+   without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

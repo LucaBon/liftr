@@ -8,74 +8,201 @@ See the LICENSE file at the root of the repository for the full license text.
 Third-party software
 ================================================================================
 
-This product includes, depends on, or otherwise interacts with the following
-third-party software. Each component is distributed under its own license;
-consult each project for the full license text and attribution requirements.
+This product includes the following third-party software. Each component is
+distributed under its own license. The list was built from the release runtime
+classpath (./gradlew :app:dependencies --configuration releaseRuntimeClasspath)
+and the license of each artifact was read from its published POM (or the POM of
+its parent). One line per Maven group, written "group:artifacts". Version
+numbers are left out on purpose: they change with every dependency update.
+scripts/checks.d/notice-groups.sh fails when a group on that classpath is
+missing here, or when a group listed here is no longer on it.
+The license texts are in LICENSES/ (Apache-2.0, BSD-3-Clause, BSD-2-Clause, MIT) and the AGPL
+text is in LICENSE; the app shows all of them under Settings > About.
 
 --------------------------------------------------------------------------------
-Google MediaPipe Tasks Vision (Pose Landmarker)
-https://github.com/google/mediapipe
-License: Apache License 2.0
+Apache License 2.0
+--------------------------------------------------------------------------------
+
+Google MediaPipe Tasks (Pose Landmarker), https://github.com/google/mediapipe
+  com.google.mediapipe:tasks-core, tasks-vision
+
+AndroidX (Jetpack, CameraX, Compose, Room, DataStore, Navigation, Lifecycle,
+Hilt navigation, and their support libraries), https://developer.android.com/jetpack
+  androidx.activity:activity, activity-compose, activity-ktx
+  androidx.annotation:annotation, annotation-experimental, annotation-jvm
+  androidx.appcompat:appcompat, appcompat-resources
+  androidx.arch.core:core-common, core-runtime
+  androidx.autofill:autofill
+  androidx.camera:camera-core, camera-camera2, camera-lifecycle, camera-video, camera-view
+  androidx.camera.featurecombinationquery:featurecombinationquery
+  androidx.collection:collection, collection-jvm, collection-ktx
+  androidx.compose:compose-bom
+  androidx.compose.animation:animation, animation-core and their -android variants
+  androidx.compose.foundation:foundation, foundation-layout and their -android variants
+  androidx.compose.material:material-icons-core, material-icons-extended, material-ripple
+  androidx.compose.material3:material3
+  androidx.compose.runtime:runtime, runtime-saveable and their -android variants
+  androidx.compose.ui:ui, ui-graphics, ui-text, ui-unit, ui-util, ui-geometry, ui-tooling-preview and their -android variants
+  androidx.concurrent:concurrent-futures, concurrent-futures-ktx
+  androidx.core:core, core-ktx, core-splashscreen
+  androidx.cursoradapter:cursoradapter
+  androidx.customview:customview, customview-poolingcontainer
+  androidx.datastore:datastore, datastore-core, datastore-preferences, datastore-preferences-core
+  androidx.drawerlayout:drawerlayout
+  androidx.emoji2:emoji2
+  androidx.exifinterface:exifinterface
+  androidx.fragment:fragment
+  androidx.hilt:hilt-navigation, hilt-navigation-compose
+  androidx.interpolator:interpolator
+  androidx.lifecycle:lifecycle-runtime, lifecycle-viewmodel, lifecycle-service, lifecycle-livedata, lifecycle-process and their compose and ktx variants
+  androidx.loader:loader
+  androidx.navigation:navigation-runtime, navigation-common, navigation-compose
+  androidx.profileinstaller:profileinstaller
+  androidx.room:room-runtime, room-common, room-ktx
+  androidx.savedstate:savedstate, savedstate-ktx
+  androidx.sqlite:sqlite, sqlite-framework
+  androidx.startup:startup-runtime
+  androidx.tracing:tracing, tracing-ktx
+  androidx.vectordrawable:vectordrawable, vectordrawable-animated
+  androidx.versionedparcelable:versionedparcelable
+  androidx.viewpager:viewpager
+
+Dagger and Hilt, https://github.com/google/dagger
+  com.google.dagger:dagger, dagger-lint-aar, hilt-android, hilt-core
+  javax.inject:javax.inject
+
+Guava, https://github.com/google/guava
+  com.google.guava:guava, failureaccess, listenablefuture
+
+Flogger, https://github.com/google/flogger
+  com.google.flogger:flogger, flogger-system-backend
+
+AutoValue, https://github.com/google/auto
+  com.google.auto.value:auto-value, auto-value-annotations
+
+Google Android datatransport (used by MediaPipe; its backend is disabled in this app, see PRIVACY.md)
+  com.google.android.datatransport:transport-api, transport-backend-cct, transport-runtime
+  com.google.firebase:firebase-encoders, firebase-encoders-json, firebase-encoders-proto
+
+Google annotation libraries
+  com.google.errorprone:error_prone_annotations
+  com.google.code.findbugs:jsr305
+  com.google.j2objc:j2objc-annotations
+
+Accompanist Permissions, https://github.com/google/accompanist
+  com.google.accompanist:accompanist-permissions
+
+Kotlin, https://kotlinlang.org
+  org.jetbrains.kotlin:kotlin-stdlib, kotlin-stdlib-common, kotlin-stdlib-jdk7, kotlin-stdlib-jdk8
+  org.jetbrains:annotations
+
+Kotlin libraries, https://github.com/Kotlin
+  org.jetbrains.kotlinx:kotlinx-coroutines-core, kotlinx-coroutines-android, kotlinx-coroutines-bom
+  org.jetbrains.kotlinx:kotlinx-serialization-core, kotlinx-serialization-json, kotlinx-serialization-bom
+
+JSpecify, https://jspecify.dev
+  org.jspecify:jspecify
+
+Timber, https://github.com/JakeWharton/timber
+  com.jakewharton.timber:timber
+
+MPAndroidChart, https://github.com/PhilJay/MPAndroidChart
+  com.github.PhilJay:MPAndroidChart
+  Apache License 2.0 (the project's LICENSE file). Copyright 2018 Philipp Jahoda
+  (the License section of the project's README).
 
 --------------------------------------------------------------------------------
-AndroidX CameraX
-https://developer.android.com/jetpack/androidx/releases/camera
-License: Apache License 2.0
+BSD 3-Clause License
+--------------------------------------------------------------------------------
+
+Protocol Buffers (lite runtime), https://github.com/protocolbuffers/protobuf
+  com.google.protobuf:protobuf-javalite
+  Copyright 2008 Google Inc.  All rights reserved.
+  Text and copyright lines in LICENSES/BSD-3-Clause.txt.
+
+CameraX core (androidx.camera:camera-core) declares a second license in its
+POM, "BSD License", for the libyuv code in its native library; see
+"Native code inside the shipped libraries" below. Text and copyright lines in
+LICENSES/BSD-3-Clause.txt.
 
 --------------------------------------------------------------------------------
-AndroidX Jetpack (Core, Lifecycle, Activity, Navigation, DataStore, Room)
-https://developer.android.com/jetpack
-License: Apache License 2.0
+MIT License
+--------------------------------------------------------------------------------
+
+Text and copyright lines in LICENSES/MIT.txt.
+
+Animal Sniffer annotations, https://www.mojohaus.org/animal-sniffer/
+  org.codehaus.mojo:animal-sniffer-annotations
+
+Checker Framework compatibility annotations, https://checkerframework.org
+  org.checkerframework:checker-compat-qual
+  Offered by its authors under the MIT License or GPL-2.0 with the
+  classpath exception; Liftr uses it under the MIT License.
 
 --------------------------------------------------------------------------------
-Jetpack Compose (UI, Material3, Material Icons Extended)
-https://developer.android.com/jetpack/compose
-License: Apache License 2.0
+Models bundled in the APK (app/src/main/assets)
+--------------------------------------------------------------------------------
+
+pose_landmarker_full.task and pose_landmarker_heavy.task
+  Google's MediaPipe Pose Landmarker models.
+  License: see the model card,
+  https://storage.googleapis.com/mediapipe-assets/Model%20Card%20BlazePose%20GHUM%203D.pdf
 
 --------------------------------------------------------------------------------
-Dagger Hilt
-https://github.com/google/dagger
-License: Apache License 2.0
+Native code inside the shipped libraries
+--------------------------------------------------------------------------------
+
+This list was derived from the shipped binaries (the .so files of the release
+APK, read with the "strings" tool), not from a bill of materials published by
+the projects. It may be incomplete, because most symbols in the binaries are
+stripped. The binaries carry no copyright or license text; the copyright lines
+below are quoted from each upstream project's own license file.
+
+libmediapipe_tasks_vision_jni.so (MediaPipe Tasks Vision, POM says Apache License 2.0).
+Build-path strings and symbols in it show these components:
+  TensorFlow and TensorFlow Lite - path "external/org_tensorflow", "tflite" symbols.
+    License and copyright - see the upstream project.
+  Protocol Buffers - path "external/com_google_protobuf". BSD 3-Clause, see LICENSES/BSD-3-Clause.txt.
+  Abseil - path "external/com_google_absl". Apache License 2.0.
+  ruy - path "external/ruy". Apache License 2.0.
+  glog - path "external/com_github_glog_glog_no_gflags". BSD 3-Clause, two notices,
+    see LICENSES/BSD-3-Clause.txt.
+  XNNPACK - "xnn_*" symbols and the "XNNPACK delegate" messages. BSD 3-Clause,
+    see LICENSES/BSD-3-Clause.txt.
+  cpuinfo - the messages "cpuinfo_get_%s called before cpuinfo is initialized" and
+    "failed to parse processor information from /proc/cpuinfo". BSD 2-Clause,
+    see LICENSES/BSD-2-Clause.txt.
+  OpenCV - path "external/android_opencv" and "cv::" symbols. Apache License 2.0.
+    Copyright lines, from the COPYRIGHT file of OpenCV 4.5.3 (the version inside
+    the binary was not established)
+      Copyright (C) 2000-2021, Intel Corporation, all rights reserved.
+      Copyright (C) 2009-2011, Willow Garage Inc., all rights reserved.
+      Copyright (C) 2009-2016, NVIDIA Corporation, all rights reserved.
+      Copyright (C) 2010-2013, Advanced Micro Devices, Inc., all rights reserved.
+      Copyright (C) 2015-2021, OpenCV Foundation, all rights reserved.
+      Copyright (C) 2008-2016, Itseez Inc., all rights reserved.
+      Copyright (C) 2019-2021, Xperience AI, all rights reserved.
+      Copyright (C) 2019-2021, Shenzhen Institute of Artificial Intelligence and Robotics for Society, all rights reserved.
+      Third party copyrights are property of their respective owners.
+  Eigen - "Eigen::" symbols. Eigen is primarily licensed under the Mozilla Public
+    License 2.0 (some files carry other MPL2-compatible notices). Source code:
+    https://gitlab.com/libeigen/eigen
+  Ooura fft2d - possibly linked (an "rfft2d" kernel is present, not proven). Its notice
+      Copyright(C) 1997,2001 Takuya OOURA (email: ooura@kurims.kyoto-u.ac.jp).
+      You may use, copy, modify this code for any purpose and without fee.
+      You may distribute this ORIGINAL package.
+
+libimage_processing_util_jni.so (androidx.camera:camera-core)
+  libyuv - the CameraX POM declares "BSD License" for it; text in LICENSES/BSD-3-Clause.txt.
+libsurface_util_jni.so (androidx.camera:camera-core)
+  Android Open Source Project code only; nothing third-party found.
 
 --------------------------------------------------------------------------------
-Kotlin Coroutines
-https://github.com/Kotlin/kotlinx.coroutines
-License: Apache License 2.0
-
+Build and test only (not shipped in the APK)
 --------------------------------------------------------------------------------
-Kotlinx Serialization
-https://github.com/Kotlin/kotlinx.serialization
-License: Apache License 2.0
 
---------------------------------------------------------------------------------
-MPAndroidChart
-https://github.com/PhilJay/MPAndroidChart
-License: Apache License 2.0
-
---------------------------------------------------------------------------------
-Timber
-https://github.com/JakeWharton/timber
-License: Apache License 2.0
-
---------------------------------------------------------------------------------
-Accompanist Permissions
-https://github.com/google/accompanist
-License: Apache License 2.0
-
---------------------------------------------------------------------------------
-JUnit 4 (test scope)
-https://junit.org/junit4/
-License: Eclipse Public License 1.0
-
---------------------------------------------------------------------------------
-MockK (test scope)
-https://github.com/mockk/mockk
-License: Apache License 2.0
-
---------------------------------------------------------------------------------
-Turbine (test scope)
-https://github.com/cashapp/turbine
-License: Apache License 2.0
+JUnit 4 (Eclipse Public License 1.0), MockK (Apache License 2.0),
+Turbine (Apache License 2.0), Robolectric (MIT License).
 
 ================================================================================
 
