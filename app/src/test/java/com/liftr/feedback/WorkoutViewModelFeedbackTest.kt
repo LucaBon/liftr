@@ -41,6 +41,7 @@ import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -116,6 +117,7 @@ class WorkoutViewModelFeedbackTest {
         cameraManager = mockk(relaxed = true)
         poseDetector = mockk(relaxed = true)
         every { poseDetector.isAvailable() } returns true
+        every { poseDetector.availability } returns MutableStateFlow(true)
         context = mockk(relaxed = true)
         logger = mockk(relaxed = true)
 

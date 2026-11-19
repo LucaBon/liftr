@@ -108,21 +108,26 @@ class AnthropometricCalibrationViewModel @Inject constructor(
                 }
 
                 // If buffering (during final 2 seconds), collect frames
-                if (_uiState.value.isBuffering) {
-                    synchronized(frameBuffer) {
-                        frameBuffer.add(poseResult)
-                        // Keep only the most recent frames
-                        if (frameBuffer.size > maxBufferSize) {
-                            frameBuffer.removeAt(0)
-                        }
-                    }
-                    Timber.tag(TAG_CALIBRATION).d("Buffered frame ${frameBuffer.size}/$maxBufferSize")
-                }
+                if (_uiState.value.isBuffering) bufferFrame(poseResult)
             }
         } catch (e: Exception) {
             Timber.tag(TAG_CALIBRATION).e(e, "Frame processing error")
         } finally {
             imageProxy.close()
+        }
+    }
+
+    private fun bufferFrame(poseResult: com.liftr.domain.model.PoseResult) {
+        val size = synchronized(frameBuffer) {
+            frameBuffer.add(poseResult)
+            // Keep only the most recent frames
+            if (frameBuffer.size > maxBufferSize) {
+                frameBuffer.removeAt(0)
+            }
+            frameBuffer.size
+        }
+        if (BuildConfig.DEBUG) {
+            Timber.tag(TAG_CALIBRATION).d("Buffered frame $size/$maxBufferSize")
         }
     }
 

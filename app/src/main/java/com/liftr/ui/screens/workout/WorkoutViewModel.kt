@@ -253,17 +253,7 @@ class WorkoutViewModel @Inject constructor(
 
     init {
         logger.d(TAG, "WorkoutViewModel initialized")
-        // Surface a friendly message (instead of crashing) when on-device pose
-        // detection couldn't load. Camera tracking is disabled; manual entry works.
-        if (!poseDetector.isAvailable()) {
-            logger.w(TAG, "Pose detection unavailable on this device")
-            _uiState.update {
-                it.copy(
-                    poseDetectionAvailable = false,
-                    error = UiError.Message(context.getString(R.string.pose_detection_unavailable))
-                )
-            }
-        }
+        observePoseAvailability()
         viewModelScope.launch {
             calibrationRepository.getCalibrationData().collect { calibration ->
                 calibrationData = calibration
@@ -278,6 +268,31 @@ class WorkoutViewModel @Inject constructor(
         loadCustomExerciseNames()
         loadAnalysisModeSettings()
         observeAnalysisService()
+    }
+
+    /**
+     * The landmarker is created lazily by the first live frame, so availability is learned
+     * (and can be regained) after init. Surface a friendly message (instead of crashing) when
+     * on-device pose detection couldn't load: camera tracking is disabled, manual entry works.
+     */
+    private fun observePoseAvailability() {
+        viewModelScope.launch {
+            poseDetector.availability.collect { available ->
+                val unavailableText = context.getString(R.string.pose_detection_unavailable)
+                if (!available) logger.w(TAG, "Pose detection unavailable on this device")
+                _uiState.update { state ->
+                    val shown = state.error
+                    state.copy(
+                        poseDetectionAvailable = available,
+                        error = when {
+                            !available -> UiError.Message(unavailableText)
+                            shown == UiError.Message(unavailableText) -> null
+                            else -> shown
+                        }
+                    )
+                }
+            }
+        }
     }
 
     // ── Post-exercise analysis (Feature 17) ──────────────────────────

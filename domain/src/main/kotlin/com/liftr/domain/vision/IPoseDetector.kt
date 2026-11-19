@@ -2,6 +2,7 @@ package com.liftr.domain.vision
 
 import com.liftr.domain.model.CameraFrame
 import com.liftr.domain.model.PoseResult
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Interface for pose detection operations.
@@ -39,7 +40,14 @@ interface IPoseDetector {
      * [detectPose] is a no-op and callers should surface a friendly message
      * rather than attempting camera-based tracking.
      */
-    fun isAvailable(): Boolean = true
+    fun isAvailable(): Boolean
+
+    /**
+     * Live view of [isAvailable]. An implementation that creates its ML runtime
+     * lazily on the first frame only learns it is unusable then, and flips this to
+     * false so the UI can explain instead of showing a camera that never tracks.
+     */
+    val availability: StateFlow<Boolean>
 
     /**
      * Closes the pose detector and releases resources.

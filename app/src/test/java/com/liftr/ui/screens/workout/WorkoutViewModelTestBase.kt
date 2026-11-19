@@ -78,6 +78,10 @@ abstract class WorkoutViewModelTestBase {
     protected val analysisMode = MutableStateFlow("post_exercise")
     /** The stored live rep counter setting. */
     protected val repCounterSetting = MutableStateFlow(false)
+
+    /** What the (mocked) pose detector reports through [com.liftr.domain.vision.IPoseDetector.availability]. */
+    protected val poseAvailability = MutableStateFlow(true)
+    protected val poseUnavailableText = "pose detection unavailable"
     /** Whether the build allows real-time mode; tests run as a debug build by default. */
     protected var realTimeAllowed = true
     /** Whether the build allows the live rep counter; tests run as a debug build by default. */
@@ -148,6 +152,7 @@ abstract class WorkoutViewModelTestBase {
         postExerciseRecorder = mockk()
         videoStorageRepository = mockk(relaxed = true)
         context = mockk(relaxed = true)
+        every { context.getString(R.string.pose_detection_unavailable) } returns poseUnavailableText
         val capture = mockk<PostExerciseRecorder.Capture>()
         every { capture.start(any(), capture(recordingCallbacks)) } returns true
         every { postExerciseRecorder.acquire() } returns capture
@@ -166,6 +171,7 @@ abstract class WorkoutViewModelTestBase {
         every { customExerciseRepository.getExerciseNames() } returns flowOf(emptyList())
         val poseDetector = mockk<IPoseDetector>(relaxed = true)
         every { poseDetector.isAvailable() } returns true
+        every { poseDetector.availability } returns poseAvailability
 
         viewModel = WorkoutViewModel(
             processFrameUseCase = processFrameUseCase,

@@ -1,6 +1,7 @@
 package com.liftr.vision.pose
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.os.SystemClock
 import androidx.camera.view.PreviewView
 import com.liftr.domain.logging.Logger
@@ -40,9 +41,22 @@ class PreviewPoseSampler @Inject constructor(
         try {
             while (true) {
                 delay(INTERVAL_MS)
+                // PreviewView.getBitmap() hands out a new bitmap on every call: this
+                // loop is its only owner. The detector and the PoseResult keep no
+                // reference to it, so it is recycled as soon as detection returns.
                 val bitmap = previewView.bitmap ?: continue
                 val pose = withContext(Dispatchers.Default) {
-                    detector.detectPose(bitmap, SystemClock.uptimeMillis() * 1_000)
+                    var scaled: Bitmap? = null
+                    try {
+                        val (w, h) = previewSampleSize(bitmap.width, bitmap.height)
+                        scaled = if (w != bitmap.width || h != bitmap.height) {
+                            Bitmap.createScaledBitmap(bitmap, w, h, true)
+                        } else bitmap
+                        detector.detectPose(scaled, SystemClock.uptimeMillis() * 1_000)
+                    } finally {
+                        if (scaled != null && scaled !== bitmap) scaled.recycle()
+                        bitmap.recycle()
+                    }
                 }
                 pose?.let(onPose)
             }
@@ -55,5 +69,18 @@ class PreviewPoseSampler @Inject constructor(
     companion object {
         private const val TAG = "PreviewPoseSampler"
         private const val INTERVAL_MS = 500L
+        internal const val MAX_SAMPLE_SIDE = 640
     }
+}
+
+/**
+ * Size to run the CPU detector on: the longer side capped at [PreviewPoseSampler.MAX_SAMPLE_SIDE]
+ * (the model's input is a few hundred pixels, a full-resolution snapshot buys nothing),
+ * the aspect ratio kept. Landmarks are normalized, so the pose is the same at any size.
+ */
+internal fun previewSampleSize(width: Int, height: Int): Pair<Int, Int> {
+    val longSide = maxOf(width, height)
+    if (longSide <= PreviewPoseSampler.MAX_SAMPLE_SIDE) return width to height
+    val scale = PreviewPoseSampler.MAX_SAMPLE_SIDE.toFloat() / longSide
+    return maxOf(1, Math.round(width * scale)) to maxOf(1, Math.round(height * scale))
 }
