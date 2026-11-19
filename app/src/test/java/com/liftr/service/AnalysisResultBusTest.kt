@@ -108,7 +108,7 @@ class AnalysisResultBusTest {
     @Test
     fun `a failing analysis leaves the recording and reports its path`() = runTest {
         val video = File("/v/live_set.mp4")
-        val failed = failedAnalysis(video, "Analysis failed")
+        val failed = failedAnalysis(video, "Analysis failed", "fallback")
         assertEquals(video.absolutePath, failed.recordingPath)
 
         // The bus hands the error over without touching the file, and so does release.
@@ -124,7 +124,7 @@ class AnalysisResultBusTest {
 
     @Test
     fun `a failure without a message still reads as one`() {
-        assertEquals("Analysis failed", failedAnalysis(File("v.mp4"), null).message)
+        assertEquals("fallback text", failedAnalysis(File("v.mp4"), null, "fallback text").message)
     }
 
     @Test
@@ -139,9 +139,12 @@ class AnalysisResultBusTest {
         val source = File("src/main/java/com/liftr/service/VideoAnalysisService.kt").readText()
         assertEquals(1, Regex("deleteRecording\\(").findAll(source).count())
         assertTrue(source.contains("recordingsToDelete(end, video)"))
-        // One success call and four failure calls (pose model unavailable, onFailure, stray
-        // cancellation, catch Throwable): this changes when a failure branch is added.
-        assertEquals(1, Regex("discardRecordings\\(AnalysisEnd\\.Finished").findAll(source).count())
+        // The success end is chosen by claimComplete (it claims the ticket first), so its call
+        // site is `discardRecordings(end, ...)`, not a literal Finished; four failure calls (pose
+        // model unavailable, onFailure, stray cancellation, catch Throwable): this changes when
+        // a failure branch is added.
+        assertEquals(1, Regex("claimComplete\\(").findAll(source).count())
+        assertEquals(0, Regex("discardRecordings\\(AnalysisEnd\\.Finished").findAll(source).count())
         assertEquals(4, Regex("discardRecordings\\(AnalysisEnd\\.Failed").findAll(source).count())
         // runAnalysis never deletes by itself (keepDebugRecording legitimately does).
         val body = source.substringAfter("private suspend fun runAnalysis(")

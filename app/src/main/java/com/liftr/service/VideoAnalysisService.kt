@@ -7,10 +7,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import com.liftr.BuildConfig
+import com.liftr.R
 import com.liftr.domain.logging.Logger
 import com.liftr.domain.model.BarTrackSource
 import com.liftr.domain.model.CalibrationData
@@ -46,7 +48,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import com.liftr.ui.common.labelRes
 
@@ -108,8 +109,7 @@ class VideoAnalysisService : LifecycleService() {
      * over for it, and the [owner] its result goes back to.
      */
     private data class AnalysisRequest(
-        val startId: Int,
-        val owner: String,
+        val ticket: AnalysisTicket,
         val videoFile: File,
         val exerciseType: ExerciseType,
         val weight: Kilograms,
@@ -121,7 +121,11 @@ class VideoAnalysisService : LifecycleService() {
     )
 
     private val requests = Channel<AnalysisRequest>(Channel.UNLIMITED)
-    private val pendingRequests = AtomicInteger(0)
+    private val queue = AnalysisQueue()
+
+    /** What the notification shows now, so a start while work is pending does not reset it. */
+    @Volatile
+    private var lastNotification: Notification? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -131,33 +135,33 @@ class VideoAnalysisService : LifecycleService() {
         // therefore lifecycleScope) out from under the others.
         lifecycleScope.launch {
             for (request in requests) {
+                queue.begin(request.ticket)
                 try {
                     // lifecycleScope dispatches to Dispatchers.Main.immediate and
                     // this service shares the app's process, so the analysis must
                     // be moved off that thread explicitly — otherwise minutes of
                     // frame decoding and ML inference block the UI and the app
                     // ANRs. Service lifecycle calls below stay on Main.
-                    withContext(Dispatchers.Default) {
-                        runAnalysis(
-                            owner = request.owner,
-                            videoFile = request.videoFile,
-                            exerciseType = request.exerciseType,
-                            weight = request.weight,
-                            targetReps = request.targetReps,
-                            calibrationData = request.calibrationData,
-                            tempoPrescription = request.tempoPrescription,
-                            knownCaptureFps = request.knownCaptureFps,
-                            plateSeed = request.plateSeed
-                        )
-                    }
+                    withContext(Dispatchers.Default) { runAnalysis(request) }
+                } catch (e: CancellationException) {
+                    // The service is going down mid-analysis: the owner still gets its one result.
+                    val interrupted = failed(request.videoFile, getString(R.string.analysis_interrupted))
+                    deliver(request.ticket, interrupted, "cancelled")
+                    throw e
                 } finally {
-                    if (pendingRequests.decrementAndGet() == 0) {
+                    val stopId = queue.finishRunning()
+                    // Idle is the last value written, also after failAll emptied the queue.
+                    if (queue.pending == 0) {
                         _analysisState.value = AnalysisState.Idle
                         stopForegroundCompat()
+                        // The analysis has unwound by now, so no late post can follow this; a
+                        // plain notification is not removed by stopForeground.
+                        lastNotification = null
+                        getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
                     }
-                    // Matching startId: the framework keeps the service alive
-                    // while any newer start is still outstanding.
-                    stopSelf(request.startId)
+                    // The newest start id: the system refuses it while a newer start is still
+                    // on its way to onStartCommand, and honours it after a refused start.
+                    stopId?.let(::stopSelf)
                 }
             }
         }
@@ -165,17 +169,27 @@ class VideoAnalysisService : LifecycleService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
+        queue.noteStart(startId)
 
         val owner = intent?.getStringExtra(EXTRA_OWNER)
         val videoPath = intent?.getStringExtra(EXTRA_VIDEO_PATH)
         val exerciseTypeName = intent?.getStringExtra(EXTRA_EXERCISE_TYPE)
         val inputs = intent?.getStringExtra(EXTRA_INPUTS_KEY)?.let { pendingInputs.remove(it) }
+
+        // First, whatever happens next: a service started with startForegroundService that
+        // stops without calling this is crashed by the system.
+        val shown = lastNotification.takeIf { queue.pending > 0 }
+            ?: createNotification(getString(R.string.analysis_preparing), indeterminate = true)
+        if (!startForegroundOrFail(shown)) {
+            refuse(startId, owner, startFailure(videoPath, getString(R.string.analysis_service_start_failed)))
+            return START_NOT_STICKY
+        }
+
         if (owner == null || videoPath == null || exerciseTypeName == null || inputs == null) {
             // Must publish an error: the screen is waiting on this recording's
             // result, and returning silently leaves it waiting forever.
             logger.w(TAG, "Missing analysis params, stopping service")
-            if (owner != null) finish(owner, startFailure(videoPath, "Analysis could not be started."))
-            stopSelf(startId)
+            refuse(startId, owner, startFailure(videoPath, getString(R.string.analysis_service_start_failed)))
             return START_NOT_STICKY
         }
 
@@ -185,47 +199,97 @@ class VideoAnalysisService : LifecycleService() {
         val videoFile = File(videoPath)
         if (!videoFile.exists() || videoFile.length() <= 0L) {
             logger.e(TAG, "Recording file missing or empty: $videoPath")
-            finish(owner, AnalysisState.Error("Recording file not found or empty."))
-            stopSelf(startId)
+            refuse(startId, owner, AnalysisState.Error(getString(R.string.analysis_recording_missing)))
             return START_NOT_STICKY
         }
 
-        startForegroundCompat(createNotification("Preparing analysis…", indeterminate = true))
-
-        pendingRequests.incrementAndGet()
-        val queued = requests.trySend(
-            AnalysisRequest(
-                startId = startId,
-                owner = owner,
-                videoFile = videoFile,
-                exerciseType = runCatching { ExerciseType.valueOf(exerciseTypeName) }
-                    .getOrDefault(ExerciseType.BACK_SQUAT),
-                weight = Kilograms(weight.coerceAtLeast(0f)),
-                targetReps = targetReps,
-                calibrationData = inputs.calibrationData,
-                tempoPrescription = inputs.tempoPrescription,
-                knownCaptureFps = knownCaptureFps,
-                plateSeed = inputs.plateSeed
-            )
-        ).isSuccess
-
-        if (queued) {
+        val request = AnalysisRequest(
+            ticket = AnalysisTicket(owner, videoFile),
+            videoFile = videoFile,
+            exerciseType = runCatching { ExerciseType.valueOf(exerciseTypeName) }
+                .getOrDefault(ExerciseType.BACK_SQUAT),
+            weight = Kilograms(weight.coerceAtLeast(0f)),
+            targetReps = targetReps,
+            calibrationData = inputs.calibrationData,
+            tempoPrescription = inputs.tempoPrescription,
+            knownCaptureFps = knownCaptureFps,
+            plateSeed = inputs.plateSeed
+        )
+        queue.accept(startId, request.ticket)
+        if (requests.trySend(request).isSuccess) {
             // The analysis already running shows how many wait behind it.
-            updateAnalyzing { it.copy(queued = pendingRequests.get() - 1) }
+            updateAnalyzing { it.copy(queued = queue.pending - 1) }
         } else {
             logger.e(TAG, "Could not queue analysis request")
-            finish(owner, startFailure(videoPath, "Analysis could not be started."))
-            if (pendingRequests.decrementAndGet() == 0) {
-                stopForegroundCompat()
-            }
-            stopSelf(startId)
+            val failure = startFailure(videoPath, getString(R.string.analysis_service_start_failed))
+            deliver(request.ticket, failure, "queue closed")
+            stopIfDrained(queue.withdraw(request.ticket))
         }
         return START_NOT_STICKY
     }
 
+    /**
+     * A start that ran no analysis. It must not stop the service while analyses are queued
+     * or running; the worker stops it when the last one ends.
+     */
+    private fun refuse(startId: Int, owner: String?, error: AnalysisState.Error) {
+        if (owner != null) finish(owner, error)
+        stopIfDrained(queue.refuse(startId))
+    }
+
+    private fun stopIfDrained(stopId: Int?) {
+        if (stopId == null) return
+        _analysisState.value = AnalysisState.Idle
+        stopForegroundCompat()
+        stopSelf(stopId)
+    }
+
+    /**
+     * False when the system refuses a foreground start (from the background, or after a
+     * dataSync timeout on Android 15): IllegalStateException, whose subclass
+     * ForegroundServiceStartNotAllowedException exists from API 31, or SecurityException
+     * for a type the app may not use. Catching the base types needs no API guard.
+     */
+    private fun startForegroundOrFail(notification: Notification): Boolean = try {
+        startForegroundCompat(notification)
+        true
+    } catch (e: IllegalStateException) {
+        logger.e(TAG, "Foreground start refused", e)
+        false
+    } catch (e: SecurityException) {
+        logger.e(TAG, "Foreground start refused", e)
+        false
+    }
+
+    /**
+     * The system gives a time-limited foreground service (dataSync: 6 hours in 24 on
+     * Android 15) a few seconds to stop after this. Only publishes results and asks to
+     * stop: the worker's cancellation does the rest in [onDestroy].
+     */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        logger.w(TAG, "Foreground service time limit reached (type $fgsType), stopping")
+        failEverythingOpen(getString(R.string.analysis_timed_out))
+        // The bare form: the service must stop whatever start ids are outstanding.
+        stopSelf()
+    }
+
     override fun onDestroy() {
-        requests.close()
+        failEverythingOpen(getString(R.string.analysis_interrupted))
+        _analysisState.value = AnalysisState.Idle
         super.onDestroy()
+    }
+
+    /** Closes the queue and gives the running and every queued analysis its error result. */
+    private fun failEverythingOpen(message: String) {
+        requests.close()
+        while (requests.tryReceive().getOrNull() != null) Unit
+        queue.failAll(message)
+        _analysisState.value = AnalysisState.Idle
+    }
+
+    /** [AnalysisTicket.finish], logging which path lost when the request had already ended. */
+    private fun deliver(ticket: AnalysisTicket, result: AnalysisState, path: String) {
+        if (!ticket.finish(result)) logger.w(TAG, "Result dropped, the request had already ended ($path)")
     }
 
     /**
@@ -256,34 +320,29 @@ class VideoAnalysisService : LifecycleService() {
         }.onFailure { logger.w(TAG, "Could not keep a debug copy of the recording: ${it.message}") }
     }
 
-    private suspend fun runAnalysis(
-        owner: String,
-        videoFile: File,
-        exerciseType: ExerciseType,
-        weight: Kilograms,
-        targetReps: Int,
-        calibrationData: CalibrationData,
-        tempoPrescription: TempoPrescription?,
-        knownCaptureFps: Int?,
-        plateSeed: Pair<Float, Float>?
-    ) {
+    private suspend fun runAnalysis(request: AnalysisRequest) {
+        val ticket = request.ticket
+        val videoFile = request.videoFile
+        val exerciseType = request.exerciseType
+        val weight = request.weight
+        val targetReps = request.targetReps
+        val calibrationData = request.calibrationData
+        val tempoPrescription = request.tempoPrescription
+        val knownCaptureFps = request.knownCaptureFps
+        val plateSeed = request.plateSeed
         try {
-            showProgress(AnalyzeVideoUseCase.Progress(0, 1, 0f, 0))
+            showProgress(ticket, AnalyzeVideoUseCase.Progress(0, 1, 0f, 0))
             waitWhileRecording()
             if (BuildConfig.DEBUG) {
                 keepDebugRecording(videoFile, exerciseType, weight, calibrationData, knownCaptureFps)
             }
 
-            // Each analysis pass creates its own detector; this one only checks
-            // that the pose model loads on this device.
-            val poseModelAvailable = VideoFramePoseDetector(
-                context = applicationContext,
-                logger = logger,
-                lensDistortionCorrector = lensDistortionCorrector
-            ).use { it.isAvailable() }
-            if (!poseModelAvailable) {
+            // Only checks that the model file opens: a throwaway landmarker here would be a
+            // second GPU one. A landmarker that fails to load is caught by the detector
+            // factory below, which fails the analysis instead of reporting no poses.
+            if (!VideoFramePoseDetector.isModelAssetAvailable(applicationContext)) {
                 discardRecordings(AnalysisEnd.Failed, videoFile)
-                finish(owner, failedAnalysis(videoFile, "Pose analysis isn't available on this device."))
+                deliver(ticket, failed(videoFile, getString(R.string.analysis_pose_unavailable)), "pose model")
                 return
             }
 
@@ -293,6 +352,8 @@ class VideoAnalysisService : LifecycleService() {
                 SettingsKeys.PLATE_DIAMETER_M, SettingsKeys.DEFAULT_PLATE_DIAMETER_M
             ).first()
             val annotations = if (saveAnnotated) mutableListOf<FrameAnnotation>() else null
+            // One per analysis: the service outlives it, and the next must publish at once.
+            val throttle = ProgressThrottle(clock = SystemClock::elapsedRealtime)
 
             val result = analyzeVideoUseCase.invoke(
                 params = AnalyzeVideoUseCase.Params(
@@ -311,7 +372,12 @@ class VideoAnalysisService : LifecycleService() {
                             logger = logger,
                             lensDistortionCorrector = lensDistortionCorrector,
                             perFrame = exerciseType.isJumpExercise()
-                        )
+                        ).also {
+                            if (!it.isAvailable()) {
+                                it.close()
+                                error(getString(R.string.analysis_pose_unavailable))
+                            }
+                        }
                     },
                     logger = logger,
                     knownCaptureFps = knownCaptureFps,
@@ -323,11 +389,19 @@ class VideoAnalysisService : LifecycleService() {
                     plateSeed = plateSeed
                 ),
                 onProgress = { progress ->
-                    showProgress(progress)
-                    updateNotification(
-                        "Analyzing ${progress.currentFrame}/${progress.totalFrames} frames",
-                        percent = (progress.percentComplete * 100).toInt()
-                    )
+                    val percent = ProgressThrottle.percentOf(progress)
+                    val last = ProgressThrottle.isLast(progress)
+                    if (throttle.shouldPublish(percent, last)) showProgress(ticket, progress)
+                    if (throttle.shouldNotify(last)) {
+                        updateNotification(
+                            getString(
+                                R.string.analysis_notification_progress,
+                                progress.currentFrame,
+                                progress.totalFrames
+                            ),
+                            percent = percent
+                        )
+                    }
                 },
                 onFrameAnnotation = annotations?.let { sink -> { frame -> sink.add(frame) } }
             )
@@ -343,22 +417,25 @@ class VideoAnalysisService : LifecycleService() {
                     // the raw file stays until the summary is dismissed.
                     val keepForTap = exerciseType.tracksBarPlate() &&
                         summary.barTrackSource == BarTrackSource.LANDMARKS
-                    discardRecordings(AnalysisEnd.Finished(annotatedPath, keepForTap), videoFile)
                     val playbackPath = annotatedPath ?: videoFile.absolutePath
-                    finish(
-                        owner,
-                        AnalysisState.Complete(
-                            summary = summary,
-                            recordedVideoPath = playbackPath,
-                            annotatedVideoPath = annotatedPath,
-                            sourceVideoPath = videoFile.absolutePath
-                        )
+                    val complete = AnalysisState.Complete(
+                        summary = summary,
+                        recordedVideoPath = playbackPath,
+                        annotatedVideoPath = annotatedPath,
+                        sourceVideoPath = videoFile.absolutePath
                     )
+                    // The request is claimed before anything is deleted: a timeout or destroy
+                    // may have ended it with an error that names the raw recording.
+                    val end = claimComplete(ticket, complete, annotatedPath, keepForTap)
+                    if (end is AnalysisEnd.Superseded) {
+                        logger.w(TAG, "Result dropped, the request had already ended (complete)")
+                    }
+                    discardRecordings(end, videoFile)
                     logger.i(TAG, "Analysis complete (playback=$playbackPath, annotated=$annotatedPath)")
                 },
                 onFailure = { error ->
                     discardRecordings(AnalysisEnd.Failed, videoFile)
-                    finish(owner, failedAnalysis(videoFile, error.message))
+                    deliver(ticket, failed(videoFile, error.message), "failure")
                     logger.e(TAG, "Analysis failed", error)
                 }
             )
@@ -368,11 +445,12 @@ class VideoAnalysisService : LifecycleService() {
             // or it would end the worker loop and strand every later request.
             currentCoroutineContext().ensureActive()
             discardRecordings(AnalysisEnd.Failed, videoFile)
-            finish(owner, failedAnalysis(videoFile, e.message ?: "Unexpected error"))
+            val message = e.message ?: getString(R.string.analysis_unexpected_error)
+            deliver(ticket, failed(videoFile, message), "stray cancellation")
             logger.e(TAG, "Analysis crashed", e)
         } catch (e: Throwable) {
             discardRecordings(AnalysisEnd.Failed, videoFile)
-            finish(owner, failedAnalysis(videoFile, e.message ?: "Unexpected error"))
+            deliver(ticket, failed(videoFile, e.message ?: getString(R.string.analysis_unexpected_error)), "crash")
             logger.e(TAG, "Analysis crashed", e)
         }
         // Per-run resources (pose detectors) are closed by each analysis pass.
@@ -381,10 +459,13 @@ class VideoAnalysisService : LifecycleService() {
         // still waiting behind this one.
     }
 
+    private fun failed(video: File, message: String?) =
+        failedAnalysis(video, message, getString(R.string.analysis_failed))
+
     /** A start-up error that still names the recording when it exists, so a retry can find it. */
     private fun startFailure(videoPath: String?, message: String): AnalysisState.Error {
         val video = videoPath?.let(::File)?.takeIf { it.exists() }
-        return if (video != null) failedAnalysis(video, message) else AnalysisState.Error(message)
+        return if (video != null) failed(video, message) else AnalysisState.Error(message)
     }
 
     /**
@@ -395,10 +476,12 @@ class VideoAnalysisService : LifecycleService() {
         recordingsToDelete(end, video).forEach { videoStorageRepository.deleteRecording(it) }
     }
 
-    private fun showProgress(progress: AnalyzeVideoUseCase.Progress) {
+    /** Only the running request publishes: a late value after a timeout would undo Idle. */
+    private fun showProgress(ticket: AnalysisTicket, progress: AnalyzeVideoUseCase.Progress) {
+        if (!queue.isRunning(ticket)) return
         _analysisState.value = AnalysisState.Analyzing(
             progress,
-            queued = pendingRequests.get() - 1,
+            queued = queue.pending - 1,
             paused = recordingActive.value
         )
     }
@@ -416,7 +499,7 @@ class VideoAnalysisService : LifecycleService() {
         if (!recordingActive.value) return
         logger.i(TAG, "Recording in progress, analysis paused")
         updateAnalyzing { it.copy(paused = true) }
-        updateNotificationIndeterminate("Paused while recording")
+        updateNotificationIndeterminate(getString(R.string.analysis_notification_paused))
         recordingActive.first { !it }
         updateAnalyzing { it.copy(paused = false) }
         logger.i(TAG, "Recording ended, analysis resumed")
@@ -439,7 +522,7 @@ class VideoAnalysisService : LifecycleService() {
     ): String? {
         while (true) {
             waitWhileRecording()
-            updateNotificationIndeterminate("Rendering annotated video…")
+            updateNotificationIndeterminate(getString(R.string.analysis_notification_rendering))
             val outputFile = videoStorageRepository.getAnnotatedFile(
                 exerciseType, System.currentTimeMillis()
             )
@@ -470,19 +553,14 @@ class VideoAnalysisService : LifecycleService() {
     }
 
     private fun stopForegroundCompat() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            stopForeground(STOP_FOREGROUND_REMOVE)
-        } else {
-            @Suppress("DEPRECATION")
-            stopForeground(true)
-        }
+        stopForeground(STOP_FOREGROUND_REMOVE)
     }
 
     private fun ensureChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
-                CHANNEL_ID, "Video Analysis", NotificationManager.IMPORTANCE_LOW
-            ).apply { description = "Workout video analysis progress" }
+                CHANNEL_ID, getString(R.string.analysis_channel_name), NotificationManager.IMPORTANCE_LOW
+            ).apply { description = getString(R.string.analysis_channel_description) }
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
     }
@@ -493,25 +571,32 @@ class VideoAnalysisService : LifecycleService() {
         indeterminate: Boolean = false
     ): Notification {
         ensureChannel()
-        return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Analyzing workout")
+        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle(getString(R.string.analysis_notification_title))
             .setContentText(text)
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setProgress(100, percent, indeterminate)
             .build()
+        lastNotification = notification
+        return notification
     }
 
-    private fun updateNotification(text: String, percent: Int) {
-        getSystemService(NotificationManager::class.java)
-            .notify(NOTIFICATION_ID, createNotification(text, percent = percent))
+    /**
+     * Posted only while a request runs: after a timeout or destroy the analysis may still
+     * unwind on Default, and a late post would outlive the service's own notification.
+     */
+    private fun post(notification: () -> Notification) {
+        if (!queue.hasRunning) return
+        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification())
     }
 
-    private fun updateNotificationIndeterminate(text: String) {
-        getSystemService(NotificationManager::class.java)
-            .notify(NOTIFICATION_ID, createNotification(text, indeterminate = true))
-    }
+    private fun updateNotification(text: String, percent: Int) =
+        post { createNotification(text, percent = percent) }
+
+    private fun updateNotificationIndeterminate(text: String) =
+        post { createNotification(text, indeterminate = true) }
 
     companion object {
         private const val TAG = "VideoAnalysisService"

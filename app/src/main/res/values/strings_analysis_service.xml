@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="analysis_preparing">Preparing analysis…</string>
+    <string name="analysis_service_start_failed">Analysis could not be started.</string>
+    <string name="analysis_recording_missing">Recording file not found or empty.</string>
+    <string name="analysis_pose_unavailable">Pose analysis isn\'t available on this device.</string>
+    <string name="analysis_interrupted">Analysis was interrupted.</string>
+    <string name="analysis_timed_out">Analysis stopped: Android\'s time limit for background work was reached. Record the set again.</string>
+    <string name="analysis_unexpected_error">Unexpected error</string>
+    <string name="analysis_failed">Analysis failed</string>
+    <string name="analysis_notification_title">Analyzing workout</string>
+    <string name="analysis_notification_progress">Analyzing %1$d/%2$d frames</string>
+    <string name="analysis_notification_paused">Paused while recording</string>
+    <string name="analysis_notification_rendering">Rendering annotated video…</string>
+    <string name="analysis_channel_name">Video Analysis</string>
+    <string name="analysis_channel_description">Workout video analysis progress</string>
+</resources>

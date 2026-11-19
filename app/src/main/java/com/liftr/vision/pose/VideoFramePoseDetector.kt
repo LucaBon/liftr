@@ -147,5 +147,13 @@ class VideoFramePoseDetector(
 
     companion object {
         private const val TAG = "VideoFramePoseDetector"
+
+        /**
+         * Whether the model file can be opened from the app's assets. Cheap check for
+         * the analysis service: it creates no landmarker, so it never holds a second GPU
+         * one next to a live preview's.
+         */
+        fun isModelAssetAvailable(context: Context, modelPath: String = Constants.POSE_MODEL_HEAVY): Boolean =
+            runCatching { context.assets.open(modelPath).use { true } }.getOrDefault(false)
     }
 }

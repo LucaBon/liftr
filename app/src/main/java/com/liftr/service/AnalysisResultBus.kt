@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.update
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Process-global, owner-keyed delivery of finished analyses. Kept a singleton
@@ -92,6 +93,12 @@ internal sealed interface AnalysisEnd {
 
     /** It failed: the recording may be the only copy of a live set, so it stays. */
     data object Failed : AnalysisEnd
+
+    /**
+     * The analysis finished but a timeout or destroy had already ended its request with an
+     * error naming the raw recording: that file stays, and the export nobody will see goes.
+     */
+    data class Superseded(val annotatedPath: String?) : AnalysisEnd
 }
 
 /**
@@ -102,8 +109,47 @@ internal sealed interface AnalysisEnd {
 internal fun recordingsToDelete(end: AnalysisEnd, video: File): List<File> = when (end) {
     is AnalysisEnd.Finished -> if (end.annotatedPath != null && !end.keepForTap) listOf(video) else emptyList()
     AnalysisEnd.Failed -> emptyList()
+    is AnalysisEnd.Superseded -> listOfNotNull(end.annotatedPath?.let(::File))
+}
+
+/**
+ * One queued analysis' claim on a single terminal result. Every path that can end
+ * the request (finished, failed, service timeout, destroy) goes through [finish],
+ * so the owner gets exactly one result: a late second path is dropped.
+ */
+internal class AnalysisTicket(val owner: String, val video: File) {
+    private val done = AtomicBoolean(false)
+
+    /** Delivers [result] to the owner unless this request already ended; true if it was delivered. */
+    fun finish(result: AnalysisState): Boolean {
+        if (!done.compareAndSet(false, true)) return false
+        AnalysisResultBus.finish(owner, result)
+        return true
+    }
+}
+
+/** Ends every ticket that has no result yet with an error that keeps its recording. */
+internal fun failOpenTickets(tickets: Iterable<AnalysisTicket>, message: String) {
+    tickets.forEach { it.finish(failedAnalysis(it.video, message, message)) }
 }
 
 /** A failed analysis of [video], which stays on disk: the retention sweep removes it. */
-internal fun failedAnalysis(video: File, message: String?): AnalysisState.Error =
-    AnalysisState.Error(message ?: "Analysis failed", recordingPath = video.absolutePath)
+internal fun failedAnalysis(video: File, message: String?, fallback: String): AnalysisState.Error =
+    AnalysisState.Error(message ?: fallback, recordingPath = video.absolutePath)
+
+/**
+ * Claims [ticket] for a finished analysis and says which files then go. Claiming comes first
+ * so that a timeout or destroy that already ended the request with an error naming the raw
+ * recording keeps it: the loser deletes only its own annotated export.
+ */
+internal fun claimComplete(
+    ticket: AnalysisTicket,
+    complete: AnalysisState.Complete,
+    annotatedPath: String?,
+    keepForTap: Boolean
+): AnalysisEnd =
+    if (ticket.finish(complete)) {
+        AnalysisEnd.Finished(annotatedPath, keepForTap)
+    } else {
+        AnalysisEnd.Superseded(annotatedPath)
+    }
