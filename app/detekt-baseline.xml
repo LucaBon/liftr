@@ -33,7 +33,6 @@
     <ID>LongMethod:CameraManager.kt$CameraManager$@OptIn(androidx.camera.core.ExperimentalSessionConfig::class, androidx.camera.video.ExperimentalHighSpeedVideo::class) fun startCameraForRecording( lifecycleOwner: LifecycleOwner, previewView: PreviewView, videoRecordingManager: VideoRecordingManager, withRepCounter: Boolean = false, onFrameAnalyzed: ((ImageProxy) -&gt; Unit)? = null, useFrontCamera: Boolean = false, preferHighSpeed: Boolean = false )</ID>
     <ID>LongMethod:CameraManager.kt$CameraManager$fun startCamera( lifecycleOwner: LifecycleOwner, previewView: PreviewView, onFrameAnalyzed: (ImageProxy) -&gt; Unit, useFrontCamera: Boolean = false, useHighResolution: Boolean = false, // For calibration, use higher resolution preferWideAngle: Boolean = false // Try to use ultra-wide camera if available )</ID>
     <ID>LongMethod:FeedbackManager.kt$FeedbackManager$override fun emit(event: FeedbackEvent)</ID>
-    <ID>LongMethod:PoseDetector.kt$PoseDetector$private fun setupPoseLandmarker(modelPath: String = currentModelPath)</ID>
     <ID>LongMethod:UiError.kt$fun Throwable.toUiError( onRetry: (() -&gt; Unit)? = null, onNavigateToSettings: (() -&gt; Unit)? = null ): UiError</ID>
     <ID>LongMethod:VelocityCalculator.kt$VelocityCalculator$private fun calculateFrontSquatVelocity( poseResult: PoseResult, calibrationData: CalibrationData, timestamp: Long ): VelocityData?</ID>
     <ID>LongMethod:WorkoutViewModel.kt$WorkoutViewModel$private fun saveAnalyzedSet(summary: SetSummary, reanalysis: PlateReanalysis? = null): Long?</ID>
@@ -122,13 +121,8 @@
     <ID>MagicNumber:OutputFramePacer.kt$OutputFramePacer$100</ID>
     <ID>MagicNumber:OutputFramePacer.kt$OutputFramePacer$1_000_000L</ID>
     <ID>MagicNumber:OutputFramePacer.kt$OutputFramePacer$95</ID>
-    <ID>MagicNumber:PoseDetector.kt$PoseDetector$0xFF</ID>
-    <ID>MagicNumber:PoseDetector.kt$PoseDetector$16</ID>
-    <ID>MagicNumber:PoseDetector.kt$PoseDetector$24</ID>
     <ID>MagicNumber:PoseDetector.kt$PoseDetector$30</ID>
-    <ID>MagicNumber:PoseDetector.kt$PoseDetector$4</ID>
     <ID>MagicNumber:PoseDetector.kt$PoseDetector$66L</ID>
-    <ID>MagicNumber:PoseDetector.kt$PoseDetector$8</ID>
     <ID>MagicNumber:PoseDetector.kt$PoseDetector$90</ID>
     <ID>MagicNumber:PreviewPoseSampler.kt$PreviewPoseSampler$1_000</ID>
     <ID>MagicNumber:VelocityCalculator.kt$VelocityCalculator$0.1f</ID>
@@ -232,7 +226,6 @@
     <ID>NestedBlockDepth:AnalyticsRepositoryImpl.kt$AnalyticsRepositoryImpl$override suspend fun getPersonalRecords(exerciseType: ExerciseType?): List&lt;PersonalRecord&gt;</ID>
     <ID>NestedBlockDepth:AnnotatedVideoEncoder.kt$AnnotatedVideoEncoder$private fun bitmapToYuv(bitmap: Bitmap, format: Int, out: ByteArray)</ID>
     <ID>NestedBlockDepth:OverlayCoordinateTransformTest.kt$OverlayCoordinateTransformTest$@Test fun `transform stays within unit range`()</ID>
-    <ID>NestedBlockDepth:PoseDetector.kt$PoseDetector$private fun imageProxyToBitmap(imageProxy: ImageProxy): Bitmap</ID>
     <ID>ReturnCount:AnalyticsRepositoryImpl.kt$AnalyticsRepositoryImpl$override suspend fun getEstimated1RMTrend( exerciseType: ExerciseType, timeRange: TimeRange ): List&lt;TrendDataPoint&gt;</ID>
     <ID>ReturnCount:AnnotatedVideoEncoder.kt$AnnotatedVideoEncoder$private fun drain(endOfStream: Boolean)</ID>
     <ID>ReturnCount:AnthropometricCalibrationViewModel.kt$AnthropometricCalibrationViewModel$private fun calculateFrameQualityScore(frame: com.liftr.domain.model.PoseResult): Float</ID>
@@ -245,7 +238,6 @@
     <ID>ReturnCount:LensDistortionCorrector.kt$LensDistortionCorrector$private fun correctWithEmpiricalModel( keypoint: PoseKeypoint, @Suppress("UNUSED_PARAMETER") imageWidth: Int, @Suppress("UNUSED_PARAMETER") imageHeight: Int ): PoseKeypoint</ID>
     <ID>ReturnCount:OutputFramePacer.kt$OutputFramePacer$fun ptsFor(sourceTimestampUs: Long): Long?</ID>
     <ID>ReturnCount:PlateReanalysis.kt$fun applyAnalyzedSet(sets: List&lt;Set&gt;, newSet: Set, reanalysis: PlateReanalysis?): AnalyzedSetUpdate</ID>
-    <ID>ReturnCount:PoseDetector.kt$PoseDetector$private fun processImageProxy(imageProxy: ImageProxy, timestamp: Long): PoseResult?</ID>
     <ID>ReturnCount:TempoInputWidget.kt$fun buildPrescription()</ID>
     <ID>ReturnCount:TempoProgressBar.kt$@Composable fun TempoProgressBar( tempoState: TempoState, tempoCue: TempoCue?, modifier: Modifier = Modifier )</ID>
     <ID>ReturnCount:VelocityCalculator.kt$VelocityCalculator$override fun calculate( poseResult: PoseResult, exerciseType: ExerciseType, calibrationData: CalibrationData, timestamp: Long ): VelocityData?</ID>
@@ -271,10 +263,6 @@
     <ID>TooGenericExceptionCaught:AnthropometricDetailsViewModel.kt$AnthropometricDetailsViewModel$e: Exception</ID>
     <ID>TooGenericExceptionCaught:CameraManager.kt$CameraManager$e: Exception</ID>
     <ID>TooGenericExceptionCaught:LensDistortionCorrector.kt$LensDistortionCorrector$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:PoseDetector.kt$PoseDetector$cpuError: Throwable</ID>
-    <ID>TooGenericExceptionCaught:PoseDetector.kt$PoseDetector$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:PoseDetector.kt$PoseDetector$e: Throwable</ID>
-    <ID>TooGenericExceptionCaught:PoseDetector.kt$PoseDetector$t: Throwable</ID>
     <ID>TooGenericExceptionCaught:SettingsDataStore.kt$SettingsDataStore$e: Exception</ID>
     <ID>TooGenericExceptionCaught:VideoAnalysisService.kt$VideoAnalysisService$e: Throwable</ID>
     <ID>TooGenericExceptionCaught:VideoFrameExtractor.kt$VideoFrameExtractor$e: Exception</ID>
@@ -299,8 +287,6 @@
     <ID>UnusedPrivateProperty:AnthropometricCalibrationViewModel.kt$AnthropometricCalibrationViewModel$val timestamp = System.currentTimeMillis()</ID>
     <ID>UnusedPrivateProperty:CameraManager.kt$CameraManager$val previewHeight = Constants.CAMERA_TARGET_HEIGHT</ID>
     <ID>UnusedPrivateProperty:CameraManager.kt$CameraManager$val previewWidth = Constants.CAMERA_TARGET_WIDTH</ID>
-    <ID>UnusedPrivateProperty:PoseDetector.kt$PoseDetector$col</ID>
-    <ID>UnusedPrivateProperty:PoseDetector.kt$PoseDetector$row</ID>
     <ID>UseCheckOrError:GlFrameDecoder.kt$GlFrameDecoder$throw IllegalStateException("No video track in ${videoFile.name}")</ID>
     <ID>UseCheckOrError:GlFrameDecoder.kt$GlFrameDecoder$throw IllegalStateException("Timed out waiting for decoded frame")</ID>
     <ID>UseCheckOrError:VideoFrameExtractor.kt$VideoFrameExtractor$throw IllegalStateException("No frames decoded from ${videoFile.name}")</ID>
