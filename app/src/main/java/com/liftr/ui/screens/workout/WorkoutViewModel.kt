@@ -291,6 +291,36 @@ class WorkoutViewModel @Inject constructor(
         loadCustomExerciseNames()
         loadAnalysisModeSettings()
         observeAnalysisService()
+        viewModelScope.launch {
+            settingsRepository.getBooleanSetting(SettingsKeys.CALIBRATION_IS_DEFAULT, false)
+                .collect { isDefault -> _uiState.update { it.copy(calibrationIsDefault = isDefault) } }
+        }
+    }
+
+    /**
+     * The notification prompt was raised in this session: not raised again. Whether this device
+     * ever asked is the screen's to check (a device-local flag, not a setting that travels).
+     */
+    private var notificationPromptOffered = false
+
+    /**
+     * The first analysis is on its way: ask the screen to offer the notification permission once.
+     * Called after the hand-over, so the analysis never waits for the answer.
+     */
+    private fun raiseNotificationPromptOnce() {
+        if (notificationPromptOffered) return
+        notificationPromptOffered = true
+        _uiState.update { it.copy(notificationPromptPending = true) }
+    }
+
+    /** The screen answered the notification prompt (or had nothing to ask); whatever the answer, it ends here. */
+    fun onNotificationPermissionHandled() {
+        _uiState.update { it.copy(notificationPromptPending = false) }
+    }
+
+    /** Hides the default-height banner until the athlete next opens the screen. */
+    fun dismissDefaultHeightBanner() {
+        _uiState.update { it.copy(defaultHeightBannerDismissed = true) }
     }
 
     /**
@@ -1707,6 +1737,7 @@ class WorkoutViewModel @Inject constructor(
         )
         analysisRequests[videoFile.absolutePath] = request
         dispatchAnalysis(videoFile, request)
+        raiseNotificationPromptOnce()
     }
 
     /** Hands [request] for [videoFile] to the service under the current owner; the caller has counted it in flight. */
@@ -2117,11 +2148,18 @@ class WorkoutViewModel @Inject constructor(
         }
     }
 
-    /** Forgets a failed analysis; its recording stays on disk for the sweep. */
+    /**
+     * Discards a failed analysis and its kept recording. The entry is claimed first (a second
+     * call finds nothing), then the file goes through [VideoStorageRepository.deleteRecording].
+     * An entry that is retrying belongs to the service now and is left alone.
+     */
     fun dismissFailedAnalysis(recordingPath: String) {
+        val entry = _uiState.value.failedAnalyses.firstOrNull { it.recordingPath == recordingPath } ?: return
+        if (entry.retrying) return
         dropFailedAnalysis(recordingPath)
         analysisRequests.remove(recordingPath)
         pendingReanalyses.remove(recordingPath)
+        viewModelScope.launch(Dispatchers.IO) { videoStorageRepository.deleteRecording(File(recordingPath)) }
     }
 
     private fun dropFailedAnalysis(recordingPath: String) {

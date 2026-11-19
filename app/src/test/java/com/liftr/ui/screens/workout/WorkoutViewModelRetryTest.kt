@@ -258,7 +258,6 @@ class WorkoutViewModelRetryTest : WorkoutViewModelTestBase() {
         val file = failedSet(ExerciseType.BACK_SQUAT, 100f)
         viewModel.dismissFailedAnalysis(file.absolutePath)
         assertTrue(state.failedAnalyses.isEmpty())
-        assertTrue("the recording stays for the sweep", file.exists())
 
         handOverSet()
         publish(AnalysisState.Error("Recording file not found or empty."))

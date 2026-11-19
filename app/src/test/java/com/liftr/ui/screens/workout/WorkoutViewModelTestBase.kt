@@ -85,6 +85,10 @@ abstract class WorkoutViewModelTestBase {
     protected val countdownSetting = MutableStateFlow(0f)
     /** The stored "volume-down starts and stops" setting. */
     protected val volumeKeySetting = MutableStateFlow(false)
+    /** The stored "the height is the skip default" flag. */
+    protected val calibrationIsDefault = MutableStateFlow(false)
+    /** What [WorkoutState.notificationPromptPending] was each time an analysis was handed to the service. */
+    protected val promptPendingAtHandOver = mutableListOf<Boolean>()
 
     /** What the (mocked) pose detector reports through [com.liftr.domain.vision.IPoseDetector.availability]. */
     protected val poseAvailability = MutableStateFlow(true)
@@ -161,6 +165,7 @@ abstract class WorkoutViewModelTestBase {
             VideoAnalysisService.createIntent(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } answers {
             handedOverOwners += secondArg<String>()
+            promptPendingAtHandOver += viewModel.uiState.value.notificationPromptPending
             handedOverRequests += HandedOver(
                 file = thirdArg(),
                 exercise = arg(3),
@@ -181,7 +186,6 @@ abstract class WorkoutViewModelTestBase {
         Dispatchers.setMain(testDispatcher)
         mockkObject(VideoAnalysisService.Companion)
         stubAnalysisService()
-
         saveWorkoutUseCase = mockk(relaxed = true)
         coEvery { saveWorkoutUseCase(any()) } coAnswers {
             savedWorkouts += firstArg<SaveWorkoutUseCase.Params>().workout
@@ -207,7 +211,7 @@ abstract class WorkoutViewModelTestBase {
         every { settingsRepository.getBooleanSetting("tempo_mode_enabled", any()) } returns tempoEnabled
         every { settingsRepository.getBooleanSetting("rest_timer_enabled", any()) } returns restTimerSetting
         every { settingsRepository.getFloatSetting("get_ready_countdown_seconds", any()) } returns countdownSetting
-        every { settingsRepository.getBooleanSetting("volume_key_start_stop", any()) } returns volumeKeySetting
+        stubPanelSettings(settingsRepository)
         every { settingsRepository.getStringSetting("last_tempo_prescription", any()) } returns tempoNotation
         val calibrationRepository = mockk<CalibrationRepository>()
         every { calibrationRepository.getCalibrationData() } returns calibration
@@ -239,6 +243,12 @@ abstract class WorkoutViewModelTestBase {
             savedStateHandle = SavedStateHandle()
         )
         testDispatcher.scheduler.advanceUntilIdle()
+    }
+
+    /** The volume-key and default-height settings. */
+    private fun stubPanelSettings(settingsRepository: SettingsRepository) {
+        every { settingsRepository.getBooleanSetting("volume_key_start_stop", any()) } returns volumeKeySetting
+        every { settingsRepository.getBooleanSetting("calibration_is_default", any()) } returns calibrationIsDefault
     }
 
     @After

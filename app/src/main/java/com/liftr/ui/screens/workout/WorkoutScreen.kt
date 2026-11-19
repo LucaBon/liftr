@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -45,6 +46,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import com.liftr.ui.common.CameraPermissionButton
+import com.liftr.ui.common.DevicePermissionPromptsViewModel
 import com.liftr.ui.common.HardwareKeyRouter
 import com.liftr.ui.common.LocalHardwareKeyRouter
 import androidx.compose.ui.res.pluralStringResource
@@ -67,6 +70,7 @@ import com.liftr.ui.common.depthPartLabelRes
 import com.liftr.ui.common.formatKg
 import com.liftr.ui.common.formatWeightInput
 import com.liftr.ui.common.parseWeightKg
+import com.liftr.ui.common.shouldRequestNotificationPermission
 import com.liftr.ui.common.weightFieldHasError
 import com.liftr.domain.model.ScoreGrade
 import com.liftr.domain.model.BarTrackSource
@@ -114,6 +118,7 @@ import com.liftr.domain.model.CatchType
 @Composable
 fun WorkoutScreen(
     onNavigateBack: () -> Unit,
+    onNavigateToCalibration: () -> Unit = {},
     viewModel: WorkoutViewModel = hiltViewModel()
 ) {
     // BUG-D fix: create camera ViewModel inside composable body, not in parameter default
@@ -148,6 +153,31 @@ fun WorkoutScreen(
     }
     val importVideo = {
         videoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
+    }
+    // The notification permission is offered once per device, after the first analysis was handed
+    // over: the analysis never waits for the answer, and the prompt neither opens over a recording
+    // nor from the background. The ViewModel hears about it when the answer comes back.
+    val prompts: DevicePermissionPromptsViewModel = hiltViewModel()
+    val notificationAsked by prompts.notificationAsked.collectAsState()
+    val notificationPermissionLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+            prompts.markNotificationAsked()
+            viewModel.onNotificationPermissionHandled()
+        }
+    val notificationContext = LocalContext.current
+    val screenResumed by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+    LaunchedEffect(uiState.notificationPromptDue, screenResumed) {
+        if (!uiState.notificationPromptDue || !screenResumed.isAtLeast(Lifecycle.State.RESUMED)) {
+            return@LaunchedEffect
+        }
+        val permission = Manifest.permission.POST_NOTIFICATIONS
+        val granted = androidx.core.content.ContextCompat.checkSelfPermission(notificationContext, permission) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (shouldRequestNotificationPermission(android.os.Build.VERSION.SDK_INT, granted, notificationAsked)) {
+            notificationPermissionLauncher.launch(permission)
+        } else {
+            viewModel.onNotificationPermissionHandled()
+        }
     }
     // The camera is in use for the whole time this screen is composed.
     DisposableEffect(Unit) {
@@ -651,9 +681,7 @@ fun WorkoutScreen(
 
                     Spacer(modifier = Modifier.height(Spacing.md))
 
-                    Button(onClick = { cameraPermissionState.launchPermissionRequest() }) {
-                        Text(stringResource(R.string.grant_permission))
-                    }
+                    CameraPermissionButton(cameraPermissionState, viewModel = prompts)
                 }
             }
 
@@ -667,7 +695,6 @@ fun WorkoutScreen(
             val restChipVisible = uiState.restTimerState?.let { !it.isComplete } == true
             val pillVisible = cameraPermissionState.status.isGranted &&
                 uiState.calibrationQuality.shouldShowWarning()
-            val recordingNow = uiState.isRecording || uiState.isVideoRecording
             Column(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -677,7 +704,7 @@ fun WorkoutScreen(
                         start = 16.dp,
                         end = 16.dp
                     )
-                    .zIndex(if (recordingNow) 5f else 15f),
+                    .zIndex(if (uiState.setRunningOrStarting) 5f else 15f),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (restChipVisible || pillVisible) {
@@ -704,6 +731,20 @@ fun WorkoutScreen(
                     AnalysisResultsReadyChip(
                         count = uiState.unseenAnalysisCount,
                         onClick = { viewModel.showPendingAnalysisResults() }
+                    )
+                }
+                // Persistent: a failure is not only a snackbar. Not tied to the analysis banner.
+                if (uiState.failedAnalyses.isNotEmpty()) {
+                    FailedAnalysisRow(
+                        failed = uiState.failedAnalyses,
+                        onRetry = viewModel::retryFailedAnalysis,
+                        onDiscard = viewModel::dismissFailedAnalysis
+                    )
+                }
+                if (uiState.showDefaultHeightBanner) {
+                    DefaultHeightBanner(
+                        onSetHeight = if (uiState.canSetHeightFromBanner) onNavigateToCalibration else null,
+                        onDismiss = { viewModel.dismissDefaultHeightBanner() }
                     )
                 }
             }
@@ -1162,6 +1203,21 @@ fun RepScoreTable(
     worstIndex: Int,
     catchTypes: List<CatchType?> = emptyList()
 ) {
+    val fixedScale = scoreTableFixedFontScale(LocalDensity.current.fontScale)
+    CompositionLocalProvider(LocalScoreTableFontScale provides fixedScale) {
+        RepScoreTableContent(scores, exerciseType, velocities, bestIndex, worstIndex, catchTypes)
+    }
+}
+
+@Composable
+private fun RepScoreTableContent(
+    scores: List<RepQualityScore>,
+    exerciseType: ExerciseType,
+    velocities: List<com.liftr.domain.value.MetersPerSecond>,
+    bestIndex: Int,
+    worstIndex: Int,
+    catchTypes: List<CatchType?>
+) {
     val showCatch = catchTypes.any { it != null }
     Column(
         modifier = Modifier
@@ -1277,13 +1333,18 @@ fun RowScope.TableCell(
     bold: Boolean = false,
     color: Color = Color.Unspecified
 ) {
+    val fontScale = LocalScoreTableFontScale.current
     Text(
         text = text,
         style = MaterialTheme.typography.bodySmall,
         fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
         color = color,
         textAlign = TextAlign.Center,
-        modifier = Modifier.weight(weight)
+        modifier = if (fontScale != null) {
+            Modifier.width(scoreCellWidthDp(weight, fontScale).dp)
+        } else {
+            Modifier.weight(weight)
+        }
     )
 }
 

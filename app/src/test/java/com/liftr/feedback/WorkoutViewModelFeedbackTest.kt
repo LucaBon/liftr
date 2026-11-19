@@ -168,6 +168,7 @@ class WorkoutViewModelFeedbackTest {
         every { settingsRepository.getBooleanSetting("lightweight_rep_counter", false) } returns flowOf(false)
         every { settingsRepository.getFloatSetting("get_ready_countdown_seconds", any()) } returns flowOf(0f)
         every { settingsRepository.getBooleanSetting("volume_key_start_stop", any()) } returns flowOf(false)
+        every { settingsRepository.getBooleanSetting("calibration_is_default", any()) } returns flowOf(false)
     }
 
     @After

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="camera_permission_rationale">Liftr needs the camera to see the bar and count your reps. Nothing leaves your phone.</string>
+    <string name="camera_permission_open_settings">Open settings</string>
+    <string name="default_height_banner">Height not set: results use a default of 170 cm</string>
+    <string name="default_height_set">Set height</string>
+    <string name="default_height_dismiss">Dismiss</string>
+    <string name="failed_analysis_one">%1$s, %2$s: analysis failed</string>
+    <string name="failed_analysis_one_reason">%1$s, %2$s: analysis failed. %3$s</string>
+    <string name="failed_analysis_retrying">Retrying the analysis</string>
+    <string name="failed_analysis_many">%1$d analyses failed</string>
+    <string name="failed_analysis_retry">Retry</string>
+    <string name="failed_analysis_retry_all">Retry all</string>
+    <string name="failed_analysis_discard">Discard</string>
+    <string name="failed_analysis_discard_all">Discard all</string>
+</resources>

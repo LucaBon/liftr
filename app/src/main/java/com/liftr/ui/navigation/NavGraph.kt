@@ -102,11 +102,13 @@ fun NavGraph(
         composable(Screen.Calibration.route) {
             CalibrationScreen(
                 onCalibrationComplete = {
-                    // Check if Settings is in the back stack (recalibration flow)
-                    val settingsInBackStack = navController.previousBackStackEntry?.destination?.route == Screen.Settings.route
+                    // Check if Settings or the workout screen (its "Set height" banner) is in the
+                    // back stack (recalibration flow)
+                    val settingsInBackStack = navController.previousBackStackEntry?.destination?.route in
+                        listOf(Screen.Settings.route, Screen.Workout.route)
 
                     if (settingsInBackStack) {
-                        // Coming from Settings - go back to Settings
+                        // Coming from Settings or the workout screen - go back to it
                         navController.popBackStack()
                     } else {
                         // Initial calibration - go to Home
@@ -148,7 +150,10 @@ fun NavGraph(
 
         composable(Screen.Workout.route) {
             WorkoutScreen(
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToCalibration = {
+                    navController.navigate(Screen.Calibration.route) { launchSingleTop = true }
+                }
             )
         }
 

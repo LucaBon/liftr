@@ -107,8 +107,24 @@ data class WorkoutState(
      * screen is left. A retry marks it [FailedAnalysis.retrying]; success removes it and a
      * repeat failure updates it in place.
      */
-    val failedAnalyses: List<FailedAnalysis> = emptyList()
+    val failedAnalyses: List<FailedAnalysis> = emptyList(),
+    /** The stored calibration is the 170 cm skip default, not a height the athlete entered. */
+    val calibrationIsDefault: Boolean = false,
+    /** The athlete closed the default-height banner on this visit to the screen (not stored). */
+    val defaultHeightBannerDismissed: Boolean = false,
+    /** The first analysis was handed over and the notification permission was not asked yet. */
+    val notificationPromptPending: Boolean = false
 ) {
+    /** The screen may show the notification prompt now: never over a recording or a countdown. */
+    val notificationPromptDue: Boolean get() = notificationPromptPending && !setRunningOrStarting
+
+    /** The "height not set" row is on screen: never over a set that runs or is about to start. */
+    val showDefaultHeightBanner: Boolean
+        get() = calibrationIsDefault && !defaultHeightBannerDismissed && !setRunningOrStarting
+
+    /** Its "Set height" action leaves the screen, so it is offered only when leaving asks nothing. */
+    val canSetHeightFromBanner: Boolean get() = leaveDialog == LeaveDialog.NONE
+
     /** Finished analyses whose summary has not been opened yet. */
     val unseenAnalysisCount: Int get() = pendingResults.size
 
@@ -159,7 +175,10 @@ data class FailedAnalysis(
     val failedAtMs: Long,
     /** A retry is running: the entry stays in its place until it succeeds or fails again. */
     val retrying: Boolean = false
-)
+) {
+    /** Retry and Discard are offered; a retrying entry shows progress instead. */
+    val actionsOffered: Boolean get() = !retrying
+}
 
 /** A finished analysis whose summary has not been opened yet. */
 data class PendingSetResult(

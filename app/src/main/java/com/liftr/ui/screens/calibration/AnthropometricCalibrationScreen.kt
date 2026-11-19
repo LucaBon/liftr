@@ -26,6 +26,7 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
 import com.liftr.domain.model.CalibrationQuality
+import com.liftr.ui.common.CameraPermissionButton
 import com.liftr.ui.components.CenterAlignmentGuide
 import com.liftr.ui.components.PoseOverlay
 import com.liftr.util.OrientationMode
@@ -190,9 +191,7 @@ fun AnthropometricCalibrationScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    Button(onClick = { cameraPermissionState.launchPermissionRequest() }) {
-                        Text("Grant Permission")
-                    }
+                    CameraPermissionButton(cameraPermissionState)
 
                     Spacer(modifier = Modifier.height(8.dp))
 
