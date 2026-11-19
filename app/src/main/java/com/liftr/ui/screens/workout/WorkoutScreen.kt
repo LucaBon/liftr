@@ -76,6 +76,7 @@ import com.liftr.domain.model.ScoreGrade
 import com.liftr.domain.model.BarTrackSource
 import com.liftr.domain.model.SetSummary
 import com.liftr.domain.model.JumpQuality
+import com.liftr.ui.components.AnalysisInProgressIndicator
 import com.liftr.ui.components.AnalysisProgressBanner
 import com.liftr.ui.components.AnalysisResultsReadyChip
 import com.liftr.ui.components.BarPathOverlay
@@ -718,20 +719,25 @@ fun WorkoutScreen(
 
                 // Non-blocking analysis banner — dismissible; analysis keeps running
                 // in the foreground service while the athlete starts the next set.
-                if (uiState.analysisProgress != null && !uiState.analysisProgressDismissed) {
-                    AnalysisProgressBanner(
-                        progress = uiState.analysisProgress!!,
-                        onDismiss = { viewModel.dismissAnalysisProgress() }
-                    )
-                } else if (uiState.unseenAnalysisCount > 0) {
-                    // Persistent counterpart to the completion snackbar. A queued
-                    // analysis can finish long after the set it belongs to, by which
-                    // point a transient snackbar has already gone — without this the
-                    // result was effectively invisible.
-                    AnalysisResultsReadyChip(
+                // One decision for what the stack says about analyses (WorkoutState.analysisNotice).
+                when (uiState.analysisNotice) {
+                    AnalysisNotice.BANNER -> uiState.analysisProgress?.let {
+                        AnalysisProgressBanner(
+                            progress = it,
+                            onDismiss = { viewModel.dismissAnalysisProgress() }
+                        )
+                    }
+                    // Persistent counterpart to the completion snackbar: a queued analysis can
+                    // finish long after a transient snackbar has gone.
+                    AnalysisNotice.RESULTS_CHIP -> AnalysisResultsReadyChip(
                         count = uiState.unseenAnalysisCount,
                         onClick = { viewModel.showPendingAnalysisResults() }
                     )
+                    AnalysisNotice.INDICATOR -> AnalysisInProgressIndicator(
+                        count = uiState.analysisIndicatorCount,
+                        onClick = { viewModel.showAnalysisProgress() }
+                    )
+                    AnalysisNotice.NONE -> Unit
                 }
                 // Persistent: a failure is not only a snackbar. Not tied to the analysis banner.
                 if (uiState.failedAnalyses.isNotEmpty()) {

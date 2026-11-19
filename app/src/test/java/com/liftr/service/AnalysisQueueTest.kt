@@ -33,6 +33,20 @@ class AnalysisQueueTest {
     private fun ticket(owner: String, name: String) = AnalysisTicket(owner, File("/v/$name.mp4"))
 
     @Test
+    fun `each request that begins gets the next run index`() {
+        val first = ticket("A", "a1")
+        val second = ticket("A", "a2")
+        assertEquals(0L, queue.runIndex)
+        queue.accept(1, first)
+        queue.accept(2, second)
+        queue.begin(first)
+        assertEquals(1L, queue.runIndex)
+        queue.finishRunning()
+        queue.begin(second)
+        assertEquals(2L, queue.runIndex)
+    }
+
+    @Test
     fun `a start accepted while the last request finishes does not get the service stopped`() {
         val first = ticket("A", "a1")
         val second = ticket("A", "a2")

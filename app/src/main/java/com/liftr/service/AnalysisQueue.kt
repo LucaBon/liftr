@@ -15,6 +15,11 @@ internal class AnalysisQueue {
     private var running: AnalysisTicket? = null
     private var lastStartId = 0
 
+    /** How many requests have begun: the running one carries this number, the first is 1. */
+    @get:Synchronized
+    var runIndex = 0L
+        private set
+
     /** Requests accepted and not yet finished, the running one included. */
     @get:Synchronized
     var pending = 0
@@ -52,6 +57,7 @@ internal class AnalysisQueue {
     fun begin(ticket: AnalysisTicket) {
         queued.remove(ticket)
         running = ticket
+        runIndex++
     }
 
     @Synchronized

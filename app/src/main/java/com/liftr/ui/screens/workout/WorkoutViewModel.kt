@@ -403,14 +403,8 @@ class WorkoutViewModel @Inject constructor(
                 when (state) {
                     is VideoAnalysisService.AnalysisState.Analyzing -> _uiState.update {
                         it.copy(
-                            analysisProgress = AnalysisProgress(
-                                currentFrame = state.progress.currentFrame,
-                                totalFrames = state.progress.totalFrames,
-                                percentComplete = state.progress.percentComplete,
-                                currentRep = state.progress.currentRep,
-                                queued = state.queued,
-                                paused = state.paused
-                            ),
+                            analysisProgress = state.toProgress(),
+                            analysisRunIndex = state.runIndex,
                             analysisError = null
                         )
                     }
@@ -528,7 +522,7 @@ class WorkoutViewModel @Inject constructor(
             // it). Never pop a summary over it, nor replace one being read:
             // queue it, oldest first, to be opened from the chip.
             val recordingNext = current.setRunningOrStarting
-            if (recordingNext || current.isSummaryOpen || current.analysisProgressDismissed) {
+            if (recordingNext || current.isSummaryOpen || current.analysisBannerHidden) {
                 current.copy(
                     pendingResults = current.pendingResults + result,
                     // Its "View results" can only open it once nothing is in
@@ -656,7 +650,14 @@ class WorkoutViewModel @Inject constructor(
 
     /** Hide the analysis progress banner; analysis keeps running in background. */
     fun dismissAnalysisProgress() {
-        _uiState.update { it.copy(analysisProgressDismissed = true) }
+        _uiState.update {
+            it.copy(analysisProgressDismissed = true, dismissedRunIndex = it.analysisRunIndex)
+        }
+    }
+
+    /** Bring the progress banner back from the small indicator. */
+    fun showAnalysisProgress() {
+        _uiState.update { it.copy(analysisProgressDismissed = false) }
     }
 
     /** Open the oldest summary not seen yet; the chip keeps counting the rest. */
@@ -2546,3 +2547,12 @@ class WorkoutViewModel @Inject constructor(
         feedbackEmitter.stopCurrentSpeech()
     }
 }
+
+private fun VideoAnalysisService.AnalysisState.Analyzing.toProgress() = AnalysisProgress(
+    currentFrame = progress.currentFrame,
+    totalFrames = progress.totalFrames,
+    percentComplete = progress.percentComplete,
+    currentRep = progress.currentRep,
+    queued = queued,
+    paused = paused
+)

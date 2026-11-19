@@ -78,11 +78,15 @@ class VideoAnalysisService : LifecycleService() {
         /**
          * @property queued Recordings waiting behind this one
          * @property paused Waiting for the set being recorded to end
+         * @property runIndex Which analysis this is (1 for the first since the service
+         *   started, then up by one each time the queue moves on), so a screen can tell
+         *   the analysis it dismissed from the next one
          */
         data class Analyzing(
             val progress: AnalyzeVideoUseCase.Progress,
             val queued: Int = 0,
-            val paused: Boolean = false
+            val paused: Boolean = false,
+            val runIndex: Long = 0
         ) : AnalysisState()
 
         /**
@@ -482,7 +486,8 @@ class VideoAnalysisService : LifecycleService() {
         _analysisState.value = AnalysisState.Analyzing(
             progress,
             queued = queue.pending - 1,
-            paused = recordingActive.value
+            paused = recordingActive.value,
+            runIndex = queue.runIndex
         )
     }
 

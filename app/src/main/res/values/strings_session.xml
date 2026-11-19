@@ -15,5 +15,12 @@
     <string name="recording_leave_keep">Keep recording</string>
     <string name="recording_leave_discard">Discard</string>
 
+    <!-- Small indicator in the banner's place while the banner is hidden -->
+    <plurals name="analysis_indicator">
+        <item quantity="one">Analyzing %d set…</item>
+        <item quantity="other">Analyzing %d sets…</item>
+    </plurals>
+    <string name="analysis_indicator_action">Tap to show progress</string>
+
     <string name="analysis_start_failed">Could not start the analysis.</string>
 </resources>

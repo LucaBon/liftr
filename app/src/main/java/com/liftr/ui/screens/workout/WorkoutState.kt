@@ -72,6 +72,10 @@ data class WorkoutState(
     val analysisProgress: AnalysisProgress? = null,
     // When true the compact banner is hidden but analysis keeps running.
     val analysisProgressDismissed: Boolean = false,
+    /** Which service analysis [analysisProgress] describes (see `Analyzing.runIndex`). */
+    val analysisRunIndex: Long = 0,
+    /** The [analysisRunIndex] that was on screen when the banner was dismissed. */
+    val dismissedRunIndex: Long = 0,
     val analysisError: String? = null,
     /**
      * Analyses this screen handed over (a recording stopped, a video imported or a plate
@@ -128,6 +132,30 @@ data class WorkoutState(
     /** Finished analyses whose summary has not been opened yet. */
     val unseenAnalysisCount: Int get() = pendingResults.size
 
+    /** The banner was dismissed for the analysis that is on screen; the next analysis gets it back. */
+    val analysisBannerHidden: Boolean
+        get() = analysisProgressDismissed && dismissedRunIndex == analysisRunIndex
+
+    /** Something is analyzing: the service reports progress or this screen has work in flight. */
+    private val analysisWorking: Boolean get() = analysisProgress != null || analysesInFlight > 0
+
+    /** Sets the small indicator names: the ones in flight, else the running one plus its queue. */
+    val analysisIndicatorCount: Int
+        get() = if (analysesInFlight > 0) analysesInFlight else 1 + (analysisProgress?.queued ?: 0)
+
+    /**
+     * What the top stack shows about analyses: the banner while one runs and its banner is not
+     * hidden, else the results chip while a result is unseen, else the small indicator while
+     * work is still in flight, else nothing.
+     */
+    val analysisNotice: AnalysisNotice
+        get() = when {
+            analysisProgress != null && !analysisBannerHidden -> AnalysisNotice.BANNER
+            unseenAnalysisCount > 0 -> AnalysisNotice.RESULTS_CHIP
+            analysisWorking -> AnalysisNotice.INDICATOR
+            else -> AnalysisNotice.NONE
+        }
+
     /** Which dialog leaving the screen needs right now. */
     val leaveDialog: LeaveDialog
         get() = when {
@@ -155,6 +183,9 @@ data class WorkoutState(
         plateReanalysis = result.plateReanalysis
     )
 }
+
+/** What the workout screen's top stack shows about analyses. */
+enum class AnalysisNotice { NONE, BANNER, INDICATOR, RESULTS_CHIP }
 
 /** What leaving the workout screen has to ask first. */
 enum class LeaveDialog { NONE, STOP_RECORDING, WAIT_FOR_ANALYSIS, SAVE }
