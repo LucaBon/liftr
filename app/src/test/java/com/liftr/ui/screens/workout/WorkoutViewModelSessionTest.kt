@@ -222,17 +222,15 @@ class WorkoutViewModelSessionTest : WorkoutViewModelTestBase() {
     }
 
     @Test
-    fun `re-analysis replaces the set and does not start the rest timer`() {
+    fun `an analysis and its re-analysis replace the set and start no rest timer`() {
         val raw = temp.newFile("back_squat_1.mp4").also { it.writeBytes(ByteArray(8)) }
         finishAnalysis(
             summary(weight = 100f, reps = 5, barTrackSource = BarTrackSource.LANDMARKS),
             sourceVideoPath = raw.absolutePath
         )
         assertEquals(1, state.completedSetCount)
-        assertNotNull("the first analysis starts the rest timer", state.restTimerState)
+        assertNull("the first analysis does not start the rest timer", state.restTimerState)
         assertNotNull("the plate was not found: the tap is offered", state.plateReanalysis)
-        viewModel.skipRest()
-        assertNull(state.restTimerState)
 
         viewModel.reanalyzeWithPlateTap(0.5f to 0.5f)
         finishAnalysis(

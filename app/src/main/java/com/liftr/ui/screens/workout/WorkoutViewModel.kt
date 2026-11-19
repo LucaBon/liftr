@@ -509,11 +509,11 @@ class WorkoutViewModel @Inject constructor(
 
     /**
      * Persists a set produced by post-exercise analysis. Mirrors the tail of the
-     * real-time [stopRecording] (accumulate set, PR check, rest timer).
+     * real-time [stopRecording] (accumulate set, PR check). It never touches the rest timer.
      *
      * A tap re-analysis ([reanalysis]) replaces the set it was made from instead of
-     * adding one: the session holds it once, the rest timer is not started again, and
-     * the PR check sees only the replacing set (session tonnage is counted once).
+     * adding one: the session holds it once and the PR check sees only the replacing
+     * set (session tonnage is counted once).
      *
      * @return the key ([Set.timestamp]) of the session set this result stands for, or null
      */
@@ -580,13 +580,8 @@ class WorkoutViewModel @Inject constructor(
         // A re-analysis is not a new set: no rest to start.
         if (update.action == AnalyzedSetAction.REPLACE) return completedSet.timestamp
 
-        // Analysis runs in the background precisely so the lifter can start the
-        // next set while it finishes. Starting the rest timer on completion
-        // would then drop a full-screen scrim over a set already in progress.
-        val state = _uiState.value
-        if (restTimerEnabled && !state.isRecording && !state.isVideoRecording) {
-            startRestTimer()
-        }
+        // No rest timer here: rest counts from the Stop press (stopPostExerciseRecording),
+        // however late the result arrives, and an imported video is not a set just ended.
         return completedSet.timestamp
     }
 
@@ -1201,7 +1196,11 @@ class WorkoutViewModel @Inject constructor(
         }
         when (_uiState.value.analysisMode) {
             AnalysisMode.POST_EXERCISE -> startPostExerciseRecording()
-            AnalysisMode.REAL_TIME -> startRealTimeRecording()
+            AnalysisMode.REAL_TIME -> {
+                // The next set ends the rest: no timer over a set in progress.
+                skipRest()
+                startRealTimeRecording()
+            }
         }
     }
 
@@ -1300,6 +1299,9 @@ class WorkoutViewModel @Inject constructor(
             }
             return
         }
+
+        // The next set ends the rest: no timer over a set in progress.
+        skipRest()
 
         // When the lite rep counter is enabled, isRecording drives the live
         // counter via processFrame; otherwise the frame pipeline stays idle so
@@ -1546,18 +1548,32 @@ class WorkoutViewModel @Inject constructor(
             )
         }
 
+        // Rest counts from the press, not from the end of the file write: start it now and
+        // take it back in finishStoppedRecording if the recording turns out to be thrown away.
+        // A recording that died on its own did not end with a press: no rest.
+        val restTimer = if (restTimerEnabled && !interrupted) {
+            startRestTimer(getRestDurationForExercise(_uiState.value.selectedExercise))
+            restTimerJob
+        } else {
+            null
+        }
+
         // Read before the suspend: a camera release while the file finalizes clears it.
         val captureFps = cameraManager.recordingFps
         val owner = analysisOwner.value
-        viewModelScope.launch { finishStoppedRecording(owner, calibration, captureFps, interrupted) }
+        viewModelScope.launch { finishStoppedRecording(owner, calibration, captureFps, interrupted, restTimer) }
     }
 
-    /** Waits for the stopped recording's file and hands it to the analysis service, if still wanted. */
+    /**
+     * Waits for the stopped recording's file and hands it to the analysis service, if still wanted.
+     * [restTimer] is the job of the rest timer the Stop press started: it ends with a discarded recording.
+     */
     private suspend fun finishStoppedRecording(
         owner: String,
         calibration: CalibrationData,
         captureFps: Int?,
-        interrupted: Boolean
+        interrupted: Boolean,
+        restTimer: Job?
     ) {
         val videoFile = try {
             videoRecordingManager.stopRecording()
@@ -1568,10 +1584,12 @@ class WorkoutViewModel @Inject constructor(
             // Abandoned while the file was being written: nothing to analyze or report.
             logger.i(TAG, "Recording abandoned before its analysis was handed over")
             videoFile?.let { videoStorageRepository.deleteRecording(it) }
+            cancelRestTimerOf(restTimer)
             return
         }
         if (videoFile == null) {
             logger.e(TAG, "Cannot analyze: recording file missing after finalize")
+            cancelRestTimerOf(restTimer)
             _uiState.update {
                 it.copy(
                     analysisProgress = null,
@@ -2359,6 +2377,11 @@ class WorkoutViewModel @Inject constructor(
     fun skipRest() {
         restTimerJob?.cancel()
         _uiState.update { it.copy(restTimerState = null) }
+    }
+
+    /** Ends the rest only if [job] is still the timer on screen: a newer one is not its to cancel. */
+    private fun cancelRestTimerOf(job: Job?) {
+        if (job != null && job === restTimerJob) skipRest()
     }
 
     fun extendRest(seconds: Int = 30) {
