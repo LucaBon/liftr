@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Rest timer chip -->
+    <string name="rest_chip_description">Rest timer, %1$s remaining</string>
+    <string name="rest_chip_skip">Skip</string>
+    <string name="rest_chip_extend_description">+30s, add 30 seconds to the rest</string>
+
+    <!-- Slow-motion import hint -->
+    <string name="high_speed_hint_dismiss">Dismiss slow-motion hint</string>
+
+    <!-- PR celebration -->
+    <string name="pr_celebration_icon_description">Personal record</string>
+</resources>

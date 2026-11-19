@@ -78,7 +78,7 @@ import com.liftr.ui.components.ManualEntryForm
 import com.liftr.ui.components.PrCelebrationOverlay
 import com.liftr.ui.components.PoseOverlay
 import com.liftr.ui.components.RealTimeFeedbackOverlay
-import com.liftr.ui.components.RestTimerOverlay
+import com.liftr.ui.components.RestAndCalibrationRow
 import com.liftr.ui.components.VelocityLossStrip
 import com.liftr.ui.components.TempoInputWidget
 import com.liftr.ui.components.TempoProgressBar
@@ -383,19 +383,7 @@ fun WorkoutScreen(
                     )
                 }
 
-                // Calibration warning — compact pill at top-end in both orientations.
-                // Tapping it opens a dialog with the full explanation. When not
-                // recording, the camera-switch FAB sits at top-end with a 48dp
-                // size + 16dp padding, so we push the pill below it.
-                CalibrationWarningOverlay(
-                    calibrationQuality = uiState.calibrationQuality,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(
-                            top = if (uiState.isRecording) 16.dp else 80.dp,
-                            end = 16.dp
-                        )
-                )
+                // The calibration pill and the rest timer chip live in the top stack below.
 
                 // Camera switch button (top right) - only show when not recording
                 if (!uiState.isRecording && !uiState.isVideoRecording) {
@@ -631,30 +619,55 @@ fun WorkoutScreen(
                 }
             }
 
-            // Non-blocking analysis banner — dismissible; analysis keeps running
-            // in the foreground service while the athlete starts the next set.
-            if (uiState.analysisProgress != null && !uiState.analysisProgressDismissed) {
-                AnalysisProgressBanner(
-                    progress = uiState.analysisProgress!!,
-                    onDismiss = { viewModel.dismissAnalysisProgress() },
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(top = 72.dp, start = 16.dp, end = 16.dp)
-                        .zIndex(15f)
-                )
-            } else if (uiState.unseenAnalysisCount > 0) {
-                // Persistent counterpart to the completion snackbar. A queued
-                // analysis can finish long after the set it belongs to, by which
-                // point a transient snackbar has already gone — without this the
-                // result was effectively invisible.
-                AnalysisResultsReadyChip(
-                    count = uiState.unseenAnalysisCount,
-                    onClick = { viewModel.showPendingAnalysisResults() },
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(top = 72.dp, start = 16.dp, end = 16.dp)
-                        .zIndex(15f)
-                )
+            // Top stack, below the camera-switch button (16 dp + 56 dp) and the REC indicator;
+            // in portrait during the debug rep counter also below the HUD (8 + 96 + 8 dp), in
+            // landscape the HUD is at the start corner and 72 dp is kept. One column so the
+            // pieces stack: first line = rest timer chip and calibration pill (the pill drops
+            // to its own line when both do not fit), only when one of them is shown; then the
+            // analysis banner or results chip. While a recording runs the stack sits BELOW the
+            // control panel (zIndex 10), so it can never cover Stop; otherwise it is above it.
+            val restChipVisible = uiState.restTimerState?.let { !it.isComplete } == true
+            val pillVisible = cameraPermissionState.status.isGranted &&
+                uiState.calibrationQuality.shouldShowWarning()
+            val recordingNow = uiState.isRecording || uiState.isVideoRecording
+            Column(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+                    .padding(
+                        top = if (uiState.isRecording && orientation.isPortrait()) 112.dp else 72.dp,
+                        start = 16.dp,
+                        end = 16.dp
+                    )
+                    .zIndex(if (recordingNow) 5f else 15f),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (restChipVisible || pillVisible) {
+                    RestAndCalibrationRow(
+                        restTimerState = uiState.restTimerState?.takeIf { !it.isComplete },
+                        calibrationQuality = uiState.calibrationQuality.takeIf { pillVisible },
+                        onSkipRest = { viewModel.skipRest() },
+                        onExtendRest = { viewModel.extendRest() }
+                    )
+                }
+
+                // Non-blocking analysis banner — dismissible; analysis keeps running
+                // in the foreground service while the athlete starts the next set.
+                if (uiState.analysisProgress != null && !uiState.analysisProgressDismissed) {
+                    AnalysisProgressBanner(
+                        progress = uiState.analysisProgress!!,
+                        onDismiss = { viewModel.dismissAnalysisProgress() }
+                    )
+                } else if (uiState.unseenAnalysisCount > 0) {
+                    // Persistent counterpart to the completion snackbar. A queued
+                    // analysis can finish long after the set it belongs to, by which
+                    // point a transient snackbar has already gone — without this the
+                    // result was effectively invisible.
+                    AnalysisResultsReadyChip(
+                        count = uiState.unseenAnalysisCount,
+                        onClick = { viewModel.showPendingAnalysisResults() }
+                    )
+                }
             }
         }
     }
@@ -710,23 +723,15 @@ fun WorkoutScreen(
         }
     }
 
-    // PR celebration overlay
-    if (uiState.newPersonalRecords.isNotEmpty()) {
+    // PR celebration: a top-level window, so above the set summary sheet. Not composed while
+    // a recording runs: a window takes the touch, and the first tap on Stop would only close
+    // it. The records stay in the state, so the card shows (and its 5 s start) when the
+    // recording stops.
+    if (!uiState.isRecording && !uiState.isVideoRecording) {
         PrCelebrationOverlay(
             records = uiState.newPersonalRecords,
             onDismiss = { viewModel.dismissPRCelebration() }
         )
-    }
-
-    // Rest timer overlay
-    uiState.restTimerState?.let { timerState ->
-        if (!timerState.isComplete) {
-            RestTimerOverlay(
-                timerState = timerState,
-                onSkip = { viewModel.skipRest() },
-                onExtend = { viewModel.extendRest() }
-            )
-        }
     }
 }
 
@@ -1504,7 +1509,7 @@ fun VelocityLossStopAlert(
         }
         IconButton(
             onClick = onDismiss,
-            modifier = Modifier.size(40.dp)
+            modifier = Modifier.size(48.dp)
         ) {
             Icon(
                 imageVector = Icons.Default.Close,
@@ -1583,7 +1588,10 @@ fun HighSpeedHint(
             TextButton(onClick = onImport) { Text(stringResource(R.string.import_video)) }
         }
         IconButton(onClick = { dismissed = true }) {
-            Icon(Icons.Default.Close, contentDescription = null)
+            Icon(
+                Icons.Default.Close,
+                contentDescription = stringResource(R.string.high_speed_hint_dismiss)
+            )
         }
     }
 }

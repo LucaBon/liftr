@@ -41,17 +41,24 @@ fun CalibrationWarningOverlay(
         exit = fadeOut(),
         modifier = modifier
     ) {
+        // Opaque fills so the contrast does not depend on the preview behind the pill.
+        // Orange with black text: 9.7:1 (WCAG AA needs 4.5:1 for this small text; white
+        // on this orange was 2.2:1). Red with white text: 5.0:1.
         val backgroundColor = when (calibrationQuality) {
-            CalibrationQuality.ESTIMATED -> Color(0xFFFF9800).copy(alpha = 0.92f)
-            CalibrationQuality.FALLBACK, CalibrationQuality.NONE -> Color(0xFFD32F2F).copy(alpha = 0.92f)
+            CalibrationQuality.ESTIMATED -> Color(0xFFFF9800)
+            CalibrationQuality.FALLBACK, CalibrationQuality.NONE -> Color(0xFFD32F2F)
             else -> Color.Transparent
         }
+        val contentColor = if (calibrationQuality == CalibrationQuality.ESTIMATED) Color.Black else Color.White
 
         val shortLabel = calibrationQuality.getShortLabel()
 
+        // minimumInteractiveComponentSize() goes outside background(): it grows the layout
+        // slot to 48 dp for the touch target while the drawn pill keeps its own size.
         Row(
             modifier = Modifier
                 .wrapContentWidth()
+                .minimumInteractiveComponentSize()
                 .heightIn(min = 32.dp)
                 .background(backgroundColor, RoundedCornerShape(16.dp))
                 .clickable { showDialog = true }
@@ -66,13 +73,13 @@ fun CalibrationWarningOverlay(
             Icon(
                 imageVector = Icons.Default.Warning,
                 contentDescription = null,
-                tint = Color.White,
+                tint = contentColor,
                 modifier = Modifier.size(16.dp)
             )
             Text(
                 text = shortLabel,
                 style = MaterialTheme.typography.labelMedium,
-                color = Color.White
+                color = contentColor
             )
         }
     }

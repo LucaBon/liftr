@@ -2,9 +2,10 @@ package com.liftr.ui.components
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material3.*
@@ -12,11 +13,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.liftr.R
 import com.liftr.domain.model.PersonalRecord
 import com.liftr.ui.theme.PrGold
@@ -48,28 +50,34 @@ fun PrCelebrationOverlay(
         label = "trophy_scale"
     )
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.7f)),
-        contentAlignment = Alignment.Center
+    // A window of its own, not a full-screen Box: the set summary is a bottom-sheet window,
+    // and the PR is decided right after it opens, so a Box in the screen's composition
+    // would sit behind the sheet and expire unseen. A Dialog is a separate top-level
+    // application window, so it is above the sheet (a sub-window) whatever the order they
+    // open in; it dims what is under it and leaves the sheet open when dismissed.
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(32.dp),
+            modifier = modifier
+                .padding(32.dp)
+                .widthIn(max = 480.dp)
+                .fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surface
             )
         ) {
             Column(
-                modifier = Modifier.padding(24.dp),
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Icon(
                     imageVector = Icons.Default.EmojiEvents,
-                    contentDescription = "Personal Record",
+                    contentDescription = stringResource(R.string.pr_celebration_icon_description),
                     tint = PrGold,
                     modifier = Modifier
                         .size(64.dp)
