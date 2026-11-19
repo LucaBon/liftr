@@ -126,43 +126,7 @@ class AnthropometricDetailsViewModel @Inject constructor(
                     return@launch
                 }
 
-                // A field whose text is unchanged keeps its stored ratio (the text is rounded to
-                // 0.1 cm and must not leak back into the data). A changed text is centimetres.
-                fun ratio(text: String, storedMeters: Float, storedRatio: Float): Float {
-                    val unchanged = text == formatCm(storedMeters)
-                    return when {
-                        unchanged && userHeight == originalData.userHeight -> storedRatio
-                        unchanged -> storedMeters / userHeight
-                        else -> (text.toFloatOrNull()?.div(100) ?: storedMeters) / userHeight
-                    }
-                }
-                val shownWeight = originalData.userWeight?.let { formatWeightInput(it) }.orEmpty()
-                val userWeight = if (state.userWeight == shownWeight) {
-                    originalData.userWeight
-                } else {
-                    state.userWeight.toFloatOrNull()
-                }
-
-                // Create updated anthropometric data with new ratios
-                val updatedData = AnthropometricData(
-                    headHeightRatio = originalData.headHeightRatio, // Keep original (not editable)
-                    neckHeightRatio = ratio(state.neckHeight, originalData.getNeckHeight(), originalData.neckHeightRatio),
-                    torsoHeightRatio = ratio(state.torsoHeight, originalData.getTorsoHeight(), originalData.torsoHeightRatio),
-                    upperLegHeightRatio = ratio(state.upperLegHeight, originalData.getUpperLegHeight(), originalData.upperLegHeightRatio),
-                    lowerLegHeightRatio = ratio(state.lowerLegHeight, originalData.getLowerLegHeight(), originalData.lowerLegHeightRatio),
-                    footHeightRatio = originalData.footHeightRatio, // Keep original (not editable)
-                    shoulderWidthRatio = ratio(state.shoulderWidth, originalData.getShoulderWidth(), originalData.shoulderWidthRatio),
-                    hipWidthRatio = ratio(state.hipWidth, originalData.getHipWidth(), originalData.hipWidthRatio),
-                    kneeWidthRatio = originalData.kneeWidthRatio, // Keep original (not editable)
-                    upperArmLengthRatio = ratio(state.upperArmLength, originalData.getUpperArmLength(), originalData.upperArmLengthRatio),
-                    forearmLengthRatio = ratio(state.forearmLength, originalData.getForearmLength(), originalData.forearmLengthRatio),
-                    thighLengthRatio = ratio(state.thighLength, originalData.getThighLength(), originalData.thighLengthRatio),
-                    shinLengthRatio = ratio(state.shinLength, originalData.getShinLength(), originalData.shinLengthRatio),
-                    userWeight = userWeight,
-                    userHeight = userHeight,
-                    captureTimestamp = System.currentTimeMillis(),
-                    captureQuality = originalData.captureQuality // Preserve original quality
-                )
+                val updatedData = updatedFrom(state, originalData, userHeight)
 
                 // Save to DataStore
                 val result = calibrationRepository.saveAnthropometricData(updatedData)
@@ -181,6 +145,70 @@ class AnthropometricDetailsViewModel @Inject constructor(
                 )
             }
         }
+    }
+
+    private fun updatedFrom(
+        state: AnthropometricDetailsState,
+        originalData: AnthropometricData,
+        userHeight: Float
+    ): AnthropometricData {
+        // A field whose text is unchanged keeps its stored ratio (the text is rounded to
+        // 0.1 cm and must not leak back into the data). A changed text is centimetres.
+        fun ratio(text: String, storedMeters: Float, storedRatio: Float): Float {
+            val unchanged = text == formatCm(storedMeters)
+            return when {
+                unchanged && userHeight == originalData.userHeight -> storedRatio
+                unchanged -> storedMeters / userHeight
+                else -> (text.toFloatOrNull()?.div(100) ?: storedMeters) / userHeight
+            }
+        }
+        val shownWeight = originalData.userWeight?.let { formatWeightInput(it) }.orEmpty()
+        val userWeight = if (state.userWeight == shownWeight) {
+            originalData.userWeight
+        } else {
+            state.userWeight.toFloatOrNull()
+        }
+
+        // Create updated anthropometric data with new ratios
+        return AnthropometricData(
+            headHeightRatio = originalData.headHeightRatio, // Keep original (not editable)
+            neckHeightRatio = ratio(
+                state.neckHeight, originalData.getNeckHeight(), originalData.neckHeightRatio
+            ),
+            torsoHeightRatio = ratio(
+                state.torsoHeight, originalData.getTorsoHeight(), originalData.torsoHeightRatio
+            ),
+            upperLegHeightRatio = ratio(
+                state.upperLegHeight, originalData.getUpperLegHeight(), originalData.upperLegHeightRatio
+            ),
+            lowerLegHeightRatio = ratio(
+                state.lowerLegHeight, originalData.getLowerLegHeight(), originalData.lowerLegHeightRatio
+            ),
+            footHeightRatio = originalData.footHeightRatio, // Keep original (not editable)
+            shoulderWidthRatio = ratio(
+                state.shoulderWidth, originalData.getShoulderWidth(), originalData.shoulderWidthRatio
+            ),
+            hipWidthRatio = ratio(
+                state.hipWidth, originalData.getHipWidth(), originalData.hipWidthRatio
+            ),
+            kneeWidthRatio = originalData.kneeWidthRatio, // Keep original (not editable)
+            upperArmLengthRatio = ratio(
+                state.upperArmLength, originalData.getUpperArmLength(), originalData.upperArmLengthRatio
+            ),
+            forearmLengthRatio = ratio(
+                state.forearmLength, originalData.getForearmLength(), originalData.forearmLengthRatio
+            ),
+            thighLengthRatio = ratio(
+                state.thighLength, originalData.getThighLength(), originalData.thighLengthRatio
+            ),
+            shinLengthRatio = ratio(
+                state.shinLength, originalData.getShinLength(), originalData.shinLengthRatio
+            ),
+            userWeight = userWeight,
+            userHeight = userHeight,
+            captureTimestamp = System.currentTimeMillis(),
+            captureQuality = originalData.captureQuality // Preserve original quality
+        )
     }
 }
 
