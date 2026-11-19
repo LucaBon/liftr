@@ -14,6 +14,7 @@ import androidx.lifecycle.lifecycleScope
 import com.liftr.BuildConfig
 import com.liftr.R
 import com.liftr.domain.logging.Logger
+import com.liftr.infrastructure.crash.CrashLog
 import com.liftr.domain.model.BarTrackSource
 import com.liftr.domain.model.CalibrationData
 import com.liftr.domain.model.ExerciseType
@@ -37,6 +38,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -71,6 +73,9 @@ class VideoAnalysisService : LifecycleService() {
     @Inject lateinit var settingsRepository: SettingsRepository
     @Inject lateinit var lensDistortionCorrector: LensDistortionCorrector
     @Inject lateinit var logger: Logger
+    @Inject lateinit var crashLog: CrashLog
+
+    private val journal by lazy { AnalysisJournal(crashLog) }
 
     sealed class AnalysisState {
         data object Idle : AnalysisState()
@@ -185,7 +190,7 @@ class VideoAnalysisService : LifecycleService() {
         val shown = lastNotification.takeIf { queue.pending > 0 }
             ?: createNotification(getString(R.string.analysis_preparing), indeterminate = true)
         if (!startForegroundOrFail(shown)) {
-            refuse(startId, owner, startFailure(videoPath, getString(R.string.analysis_service_start_failed)))
+            refuseStart(startId, owner, videoPath, exerciseTypeName, AnalysisJournal.STAGE_REFUSED_FOREGROUND)
             return START_NOT_STICKY
         }
 
@@ -193,7 +198,7 @@ class VideoAnalysisService : LifecycleService() {
             // Must publish an error: the screen is waiting on this recording's
             // result, and returning silently leaves it waiting forever.
             logger.w(TAG, "Missing analysis params, stopping service")
-            refuse(startId, owner, startFailure(videoPath, getString(R.string.analysis_service_start_failed)))
+            refuseStart(startId, owner, videoPath, exerciseTypeName, AnalysisJournal.STAGE_REFUSED_PARAMETERS)
             return START_NOT_STICKY
         }
 
@@ -203,15 +208,19 @@ class VideoAnalysisService : LifecycleService() {
         val videoFile = File(videoPath)
         if (!videoFile.exists() || videoFile.length() <= 0L) {
             logger.e(TAG, "Recording file missing or empty: $videoPath")
-            refuse(startId, owner, AnalysisState.Error(getString(R.string.analysis_recording_missing)))
+            refuse(
+                startId, owner, AnalysisState.Error(getString(R.string.analysis_recording_missing)),
+                exerciseTypeName, AnalysisJournal.STAGE_REFUSED_RECORDING
+            )
             return START_NOT_STICKY
         }
 
+        val exerciseType = runCatching { ExerciseType.valueOf(exerciseTypeName) }
+            .getOrDefault(ExerciseType.BACK_SQUAT)
         val request = AnalysisRequest(
-            ticket = AnalysisTicket(owner, videoFile),
+            ticket = AnalysisTicket(owner, videoFile, exerciseType.name),
             videoFile = videoFile,
-            exerciseType = runCatching { ExerciseType.valueOf(exerciseTypeName) }
-                .getOrDefault(ExerciseType.BACK_SQUAT),
+            exerciseType = exerciseType,
             weight = Kilograms(weight.coerceAtLeast(0f)),
             targetReps = targetReps,
             calibrationData = inputs.calibrationData,
@@ -227,6 +236,7 @@ class VideoAnalysisService : LifecycleService() {
             logger.e(TAG, "Could not queue analysis request")
             val failure = startFailure(videoPath, getString(R.string.analysis_service_start_failed))
             deliver(request.ticket, failure, "queue closed")
+            journal.ended(listOf(request.ticket), AnalysisJournal.STAGE_QUEUE_CLOSED)
             stopIfDrained(queue.withdraw(request.ticket))
         }
         return START_NOT_STICKY
@@ -236,10 +246,16 @@ class VideoAnalysisService : LifecycleService() {
      * A start that ran no analysis. It must not stop the service while analyses are queued
      * or running; the worker stops it when the last one ends.
      */
-    private fun refuse(startId: Int, owner: String?, error: AnalysisState.Error) {
+    private fun refuse(startId: Int, owner: String?, error: AnalysisState.Error, exercise: String?, reason: String) {
+        journal.refused(exercise, reason)
         if (owner != null) finish(owner, error)
         stopIfDrained(queue.refuse(startId))
     }
+
+    /** [refuse] with the generic start-failure message, which names the recording when it exists. */
+    private fun refuseStart(startId: Int, owner: String?, videoPath: String?, exercise: String?, reason: String) =
+        refuse(startId, owner, startFailure(videoPath, getString(R.string.analysis_service_start_failed)),
+            exercise, reason)
 
     private fun stopIfDrained(stopId: Int?) {
         if (stopId == null) return
@@ -272,22 +288,22 @@ class VideoAnalysisService : LifecycleService() {
      */
     override fun onTimeout(startId: Int, fgsType: Int) {
         logger.w(TAG, "Foreground service time limit reached (type $fgsType), stopping")
-        failEverythingOpen(getString(R.string.analysis_timed_out))
+        failEverythingOpen(getString(R.string.analysis_timed_out), AnalysisJournal.STAGE_TIMED_OUT)
         // The bare form: the service must stop whatever start ids are outstanding.
         stopSelf()
     }
 
     override fun onDestroy() {
-        failEverythingOpen(getString(R.string.analysis_interrupted))
+        failEverythingOpen(getString(R.string.analysis_interrupted), AnalysisJournal.STAGE_DESTROYED)
         _analysisState.value = AnalysisState.Idle
         super.onDestroy()
     }
 
     /** Closes the queue and gives the running and every queued analysis its error result. */
-    private fun failEverythingOpen(message: String) {
+    private fun failEverythingOpen(message: String, stage: String) {
         requests.close()
         while (requests.tryReceive().getOrNull() != null) Unit
-        queue.failAll(message)
+        journal.ended(queue.failAll(message), stage)
         _analysisState.value = AnalysisState.Idle
     }
 
@@ -334,6 +350,7 @@ class VideoAnalysisService : LifecycleService() {
         val tempoPrescription = request.tempoPrescription
         val knownCaptureFps = request.knownCaptureFps
         val plateSeed = request.plateSeed
+        val runJournal = journal.run(exerciseType.name)
         try {
             showProgress(ticket, AnalyzeVideoUseCase.Progress(0, 1, 0f, 0))
             waitWhileRecording()
@@ -344,8 +361,10 @@ class VideoAnalysisService : LifecycleService() {
             // Only checks that the model file opens: a throwaway landmarker here would be a
             // second GPU one. A landmarker that fails to load is caught by the detector
             // factory below, which fails the analysis instead of reporting no poses.
+            runJournal.checkingPoseModel()
             if (!VideoFramePoseDetector.isModelAssetAvailable(applicationContext)) {
                 discardRecordings(AnalysisEnd.Failed, videoFile)
+                runJournal.failed(AnalysisJournal.STAGE_POSE_MODEL, getString(R.string.analysis_pose_unavailable))
                 deliver(ticket, failed(videoFile, getString(R.string.analysis_pose_unavailable)), "pose model")
                 return
             }
@@ -359,6 +378,7 @@ class VideoAnalysisService : LifecycleService() {
             // One per analysis: the service outlives it, and the next must publish at once.
             val throttle = ProgressThrottle(clock = SystemClock::elapsedRealtime)
 
+            runJournal.decoding(0)
             val result = analyzeVideoUseCase.invoke(
                 params = AnalyzeVideoUseCase.Params(
                     videoFile = videoFile,
@@ -395,6 +415,7 @@ class VideoAnalysisService : LifecycleService() {
                 onProgress = { progress ->
                     val percent = ProgressThrottle.percentOf(progress)
                     val last = ProgressThrottle.isLast(progress)
+                    runJournal.decoding(percent)
                     if (throttle.shouldPublish(percent, last)) showProgress(ticket, progress)
                     if (throttle.shouldNotify(last)) {
                         updateNotification(
@@ -412,7 +433,9 @@ class VideoAnalysisService : LifecycleService() {
 
             result.fold(
                 onSuccess = { summary ->
+                    runJournal.finishing()
                     val annotatedPath = if (saveAnnotated && !annotations.isNullOrEmpty()) {
+                        runJournal.renderingAnnotatedVideo()
                         generateAnnotatedVideo(videoFile, exerciseType, weight, targetReps, annotations)
                     } else null
                     // Keep the raw recording for in-app replay. If an annotated
@@ -439,6 +462,7 @@ class VideoAnalysisService : LifecycleService() {
                 },
                 onFailure = { error ->
                     discardRecordings(AnalysisEnd.Failed, videoFile)
+                    runJournal.failed(error, jobActive = true)
                     deliver(ticket, failed(videoFile, error.message), "failure")
                     logger.e(TAG, "Analysis failed", error)
                 }
@@ -447,6 +471,7 @@ class VideoAnalysisService : LifecycleService() {
             // Rethrown only when this job was cancelled (the service is going down): the
             // recording stays and nothing is published. A stray one is an ordinary failure,
             // or it would end the worker loop and strand every later request.
+            runJournal.failed(e, jobActive = currentCoroutineContext().isActive)
             currentCoroutineContext().ensureActive()
             discardRecordings(AnalysisEnd.Failed, videoFile)
             val message = e.message ?: getString(R.string.analysis_unexpected_error)
@@ -454,6 +479,7 @@ class VideoAnalysisService : LifecycleService() {
             logger.e(TAG, "Analysis crashed", e)
         } catch (e: Throwable) {
             discardRecordings(AnalysisEnd.Failed, videoFile)
+            runJournal.failed(e, jobActive = true)
             deliver(ticket, failed(videoFile, e.message ?: getString(R.string.analysis_unexpected_error)), "crash")
             logger.e(TAG, "Analysis crashed", e)
         }

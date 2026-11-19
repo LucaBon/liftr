@@ -11,6 +11,9 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.runtime.collectAsState
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.layout.Arrangement
@@ -37,6 +40,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import com.liftr.BuildConfig
@@ -55,7 +59,7 @@ import kotlinx.coroutines.withContext
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AboutScreen(onNavigateBack: () -> Unit) {
+fun AboutScreen(onNavigateBack: () -> Unit, viewModel: AboutViewModel = hiltViewModel()) {
     val context = LocalContext.current
     val sourceUrl = stringResource(R.string.about_source_url)
     var browserMissing by rememberSaveable { mutableStateOf(false) }
@@ -118,6 +122,8 @@ fun AboutScreen(onNavigateBack: () -> Unit) {
                     color = MaterialTheme.colorScheme.error
                 )
             }
+
+            CrashLogSection(viewModel)
 
             TextSection(R.string.about_privacy_title, R.raw.privacy_policy, startExpanded = true)
             TextSection(R.string.about_notices_title, R.raw.notice)
@@ -187,5 +193,40 @@ private fun RawText(@RawRes resId: Int) {
             style = MaterialTheme.typography.bodySmall,
             fontFamily = FontFamily.Monospace
         )
+    }
+}
+
+/** Entries of the local crash log, with the share and clear actions; the share row says so when empty. */
+@Composable
+private fun CrashLogSection(viewModel: AboutViewModel) {
+    val count by viewModel.entryCount.collectAsState()
+    val shareFailed by viewModel.shareFailed.collectAsState()
+    val chooserTitle = stringResource(R.string.crash_share_chooser)
+
+    Heading(R.string.crash_title)
+    Text(text = stringResource(R.string.crash_description), style = MaterialTheme.typography.bodySmall)
+    Text(
+        text = if (count == 0) {
+            stringResource(R.string.crash_none)
+        } else {
+            pluralStringResource(R.plurals.crash_entries, count, count)
+        },
+        style = MaterialTheme.typography.bodyMedium
+    )
+    OutlinedButton(onClick = { viewModel.share(chooserTitle) }, enabled = count > 0) {
+        Text(stringResource(R.string.crash_share))
+    }
+    if (shareFailed) {
+        Text(
+            text = stringResource(R.string.crash_share_failed),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error
+        )
+    }
+    if (count > 0) {
+        TextButton(onClick = viewModel::clear) { Text(stringResource(R.string.crash_clear)) }
+    }
+    if (viewModel.nativeCrashAllowed) {
+        TextButton(onClick = viewModel::forceNativeCrash) { Text(stringResource(R.string.crash_force_native)) }
     }
 }

@@ -18,4 +18,7 @@ open class RealTimeModeGate @Inject constructor() {
      * and ignore a stored setting.
      */
     open val repCounterAllowed: Boolean = BuildConfig.DEBUG
+
+    /** Whether the About screen offers to force a native crash, to check the crash log on a phone. */
+    open val nativeCrashAllowed: Boolean = BuildConfig.DEBUG
 }

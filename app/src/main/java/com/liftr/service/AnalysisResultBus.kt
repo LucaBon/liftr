@@ -117,7 +117,7 @@ internal fun recordingsToDelete(end: AnalysisEnd, video: File): List<File> = whe
  * the request (finished, failed, service timeout, destroy) goes through [finish],
  * so the owner gets exactly one result: a late second path is dropped.
  */
-internal class AnalysisTicket(val owner: String, val video: File) {
+internal class AnalysisTicket(val owner: String, val video: File, val exercise: String = "unknown") {
     private val done = AtomicBoolean(false)
 
     /** Delivers [result] to the owner unless this request already ended; true if it was delivered. */
@@ -128,10 +128,12 @@ internal class AnalysisTicket(val owner: String, val video: File) {
     }
 }
 
-/** Ends every ticket that has no result yet with an error that keeps its recording. */
-internal fun failOpenTickets(tickets: Iterable<AnalysisTicket>, message: String) {
-    tickets.forEach { it.finish(failedAnalysis(it.video, message, message)) }
-}
+/**
+ * Ends every ticket that has no result yet with an error that keeps its recording, and returns
+ * the ones this call ended (a ticket that already had its result is not in the list).
+ */
+internal fun failOpenTickets(tickets: Iterable<AnalysisTicket>, message: String): List<AnalysisTicket> =
+    tickets.filter { it.finish(failedAnalysis(it.video, message, message)) }
 
 /** A failed analysis of [video], which stays on disk: the retention sweep removes it. */
 internal fun failedAnalysis(video: File, message: String?, fallback: String): AnalysisState.Error =

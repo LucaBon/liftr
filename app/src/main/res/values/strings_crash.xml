@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crash_title">Crash log</string>
+    <string name="crash_description">Crashes and failed analyses are noted on this phone only. Nothing is sent unless you share the log. Entries can contain file paths and the device model.</string>
+    <plurals name="crash_entries">
+        <item quantity="one">%d entry</item>
+        <item quantity="other">%d entries</item>
+    </plurals>
+    <string name="crash_none">No entries</string>
+    <string name="crash_share">Share crash log</string>
+    <string name="crash_share_chooser">Share crash log</string>
+    <string name="crash_share_failed">The crash log could not be shared.</string>
+    <string name="crash_clear">Clear crash log</string>
+    <string name="crash_force_native">Force a native crash (debug build)</string>
+</resources>

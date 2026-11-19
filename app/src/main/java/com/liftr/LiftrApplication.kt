@@ -3,6 +3,8 @@ package com.liftr
 import android.app.Application
 import com.liftr.data.export.FileExporter
 import com.liftr.domain.repository.VideoStorageRepository
+import com.liftr.infrastructure.crash.CrashLog
+import com.liftr.infrastructure.crash.ExitReasonReader
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +23,7 @@ class LiftrApplication : Application() {
      */
     @Inject lateinit var videoStorageRepository: VideoStorageRepository
     @Inject lateinit var fileExporter: FileExporter
+    @Inject lateinit var crashLog: CrashLog
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -34,8 +37,22 @@ class LiftrApplication : Application() {
 
         Timber.d("Liftr Application started")
 
+        crashLog.installUncaughtExceptionHandler()
+        recordEarlierExits()
+
         purgeStaleRecordings()
         purgeStaleExports()
+    }
+
+    /**
+     * Native crashes and ANRs leave no Java exception, so they are read back from the exit
+     * records Android keeps (API 30+) and added to the crash log. Runs on IO at startup.
+     */
+    private fun recordEarlierExits() {
+        applicationScope.launch {
+            runCatching { crashLog.recordExits(ExitReasonReader.read(this@LiftrApplication)) }
+                .onFailure { Timber.w(it, "Exit record pass failed") }
+        }
     }
 
     /**

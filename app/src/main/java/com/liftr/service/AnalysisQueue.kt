@@ -79,8 +79,11 @@ internal class AnalysisQueue {
         return if (pending == 0) lastStartId else null
     }
 
-    /** Ends the running and every queued request with an error, once, and empties the queue. */
-    fun failAll(message: String) {
+    /**
+     * Ends the running and every queued request with an error, once, and empties the queue.
+     * Returns the tickets this call ended.
+     */
+    fun failAll(message: String): List<AnalysisTicket> {
         // Results are delivered after the lock is released: a collector may resume inline.
         val open = synchronized(this) {
             val tickets = listOfNotNull(running) + queued
@@ -89,6 +92,6 @@ internal class AnalysisQueue {
             pending = 0
             tickets
         }
-        failOpenTickets(open, message)
+        return failOpenTickets(open, message)
     }
 }

@@ -50,6 +50,8 @@ In the app's settings store (private storage, `datastore/settings.preferences_pb
 
 A small separate file in private storage records only that the camera and notification permission prompts have been shown; it is not part of a phone transfer.
 
+A crash log in private storage (`files/crash/`) holds at most 20 small text files, up to 512 KB in all, oldest dropped first: the stack trace of an app crash, the native crash and not-responding records Android keeps for the app, and one entry for each video analysis that failed or could not run (time, exercise, how far the analysis got, and the error text). Entries can contain file paths and the device model, and a native crash record can contain fragments of what was in the app's memory at the moment of the crash. The log never leaves the phone unless you tap Share crash log in About and send the file yourself; sharing puts a copy in the app's cache, as for an export (section 7). Clear crash log in About deletes the log and those copies.
+
 Spoken cues use the phone's text-to-speech engine, or the one you pick in Liftr's settings. The app hands the cue text to that engine and does not control what the engine does with it.
 
 ## 6. Video
@@ -68,17 +70,17 @@ The Export action in Settings writes your workout data as a CSV (sets or repetit
 
 ## 8. Backup and phone transfer
 
-Liftr does not use cloud backup, on any Android version. On Android 9 and later, a direct phone-to-phone transfer carries the workout database and the settings file (section 5). Recordings, annotated videos and exports never transfer. On Android 8.0 and 8.1 nothing is backed up or transferred. This is set in the app's backup rules files. Backups made by tools supplied by your phone's maker are not covered by these rules and are outside what this policy can describe.
+Liftr does not use cloud backup, on any Android version. On Android 9 and later, a direct phone-to-phone transfer carries the workout database and the settings file (section 5). Recordings, annotated videos, exports and the crash log never transfer. On Android 8.0 and 8.1 nothing is backed up or transferred. This is set in the app's backup rules files. Backups made by tools supplied by your phone's maker are not covered by these rules and are outside what this policy can describe.
 
 ## 9. What the app does not collect
 
-The app has no account, advertising, analytics, crash reporting or telemetry code of its own, and it asks for no name, email address, phone number or location. The only personal measurements it keeps are the ones in section 5.
+The app has no account, advertising, analytics or telemetry code of its own, it sends no crash reports (the crash log in section 5 stays on the phone), and it asks for no name, email address, phone number or location. The only personal measurements it keeps are the ones in section 5.
 
 ## 10. Deleting your data
 
 - Delete a workout from the History screen: this removes it, with its sets and repetitions, from the app's database.
 - Recordings are not linked to workouts: deleting a workout does not delete them; any recording still on the phone is removed by the 7-day cleanup.
-- Uninstalling the app (or clearing its data in Android settings) removes the database, the settings and all recordings in private storage.
+- Uninstalling the app (or clearing its data in Android settings) removes the database, the settings, the crash log and all recordings in private storage.
 - Videos you saved to the gallery stay until you delete them yourself (section 6).
 
 ## 11. Changes
