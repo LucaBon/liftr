@@ -84,6 +84,7 @@ class WorkoutViewModelFeedbackTest {
 
     private val allowedGate = object : RealTimeModeGate() {
         override val allowed = true
+        override val repCounterAllowed = true
     }
 
     private val mockPoseResult = mockk<PoseResult>(relaxed = true)

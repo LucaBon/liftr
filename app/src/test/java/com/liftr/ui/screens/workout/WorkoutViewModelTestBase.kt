@@ -80,8 +80,11 @@ abstract class WorkoutViewModelTestBase {
     protected val repCounterSetting = MutableStateFlow(false)
     /** Whether the build allows real-time mode; tests run as a debug build by default. */
     protected var realTimeAllowed = true
+    /** Whether the build allows the live rep counter; tests run as a debug build by default. */
+    protected var repCounterAllowed = true
     protected val realTimeModeGate = object : RealTimeModeGate() {
         override val allowed: Boolean get() = realTimeAllowed
+        override val repCounterAllowed: Boolean get() = this@WorkoutViewModelTestBase.repCounterAllowed
     }
     protected val processFrameUseCase = mockk<ProcessWorkoutFrameUseCase>(relaxed = true)
     protected val analyzeRepUseCase = mockk<AnalyzeRepUseCase>(relaxed = true)

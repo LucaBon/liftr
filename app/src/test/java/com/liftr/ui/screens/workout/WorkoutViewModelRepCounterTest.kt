@@ -82,6 +82,29 @@ class WorkoutViewModelRepCounterTest : WorkoutViewModelTestBase() {
     }
 
     @Test
+    fun `with the counter gate closed a stored rep counter setting does not enable the counter`() {
+        repCounterAllowed = false
+        repCounterSetting.value = true
+        idle()
+
+        for (exercise in REP_COUNTER_EXERCISES) {
+            viewModel.setExercise(exercise)
+            idle()
+            assertFalse("counter off for $exercise", state.repCounterEnabled)
+
+            feedbackEmitter.clear()
+            viewModel.startRecording()
+            settle()
+            assertTrue("the set is filmed", state.isVideoRecording)
+            assertFalse("and not counted live for $exercise", state.isRecording)
+            coVerify(exactly = 0) { processFrameUseCase.startSet() }
+            coVerify(exactly = 0) { processFrameUseCase(any()) }
+            assertTrue("nothing is spoken", feedbackEmitter.emittedEvents.none { it is FeedbackEvent.RepCounted })
+            stopCurrentRecording()
+        }
+    }
+
+    @Test
     fun `live count reaching the target does not stop the recording`() {
         startCountedSet()
 

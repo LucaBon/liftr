@@ -2,5 +2,6 @@
 <resources>
     <string name="analysis_realtime_dev_title">Real-time mode (development only)</string>
     <string name="analysis_realtime_dev_description">Analyze every frame live instead of recording first. For comparing live and video results; not for training.</string>
-    <string name="rep_counter_count_only_description">Show a rep count on screen while recording, for back squat, front squat and bench press. The count is approximate and shows nothing else. Final results come from the analysis after the set.</string>
+    <string name="rep_counter_dev_title">Live rep counter (development only)</string>
+    <string name="rep_counter_dev_description">Show a rep count on screen while recording, for back squat, front squat and bench press. The count is approximate and failed its check on the phone: it misses reps and adds extra ones on back and front squat. Not for training. Final results come from the analysis after the set.</string>
 </resources>

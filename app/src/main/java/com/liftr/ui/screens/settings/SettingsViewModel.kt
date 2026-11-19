@@ -92,6 +92,9 @@ class SettingsViewModel @Inject constructor(
     /** The real-time mode switch exists in development builds only. */
     val realTimeSwitchVisible: Boolean = realTimeModeGate.allowed
 
+    /** The live rep counter switch exists in development builds only. */
+    val repCounterSwitchVisible: Boolean = realTimeModeGate.repCounterAllowed
+
     private val _postExerciseAnalysisEnabled = MutableStateFlow(true)
     val postExerciseAnalysisEnabled: StateFlow<Boolean> = _postExerciseAnalysisEnabled.asStateFlow()
 
@@ -436,7 +439,7 @@ class SettingsViewModel @Inject constructor(
                 SettingsKeys.LIGHTWEIGHT_REP_COUNTER,
                 false
             ).collect { enabled ->
-                _repCounterDuringRecording.value = enabled
+                _repCounterDuringRecording.value = enabled && repCounterSwitchVisible
             }
         }
         viewModelScope.launch {
@@ -463,6 +466,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun updateRepCounterDuringRecording(enabled: Boolean) {
+        if (!repCounterSwitchVisible) return
         viewModelScope.launch {
             settingsRepository.saveBooleanSetting(
                 SettingsKeys.LIGHTWEIGHT_REP_COUNTER,

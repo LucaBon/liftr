@@ -274,7 +274,7 @@ fun SettingsScreen(
 
             // Lightweight live rep counter — only relevant in post-exercise mode
             AnimatedVisibility(
-                visible = postExerciseAnalysisEnabled,
+                visible = postExerciseAnalysisEnabled && viewModel.repCounterSwitchVisible,
                 enter = expandVertically(),
                 exit = shrinkVertically()
             ) {
@@ -290,11 +290,11 @@ fun SettingsScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = stringResource(R.string.analysis_rep_counter_enabled),
+                                    text = stringResource(R.string.rep_counter_dev_title),
                                     style = MaterialTheme.typography.titleMedium
                                 )
                                 Text(
-                                    text = stringResource(R.string.rep_counter_count_only_description),
+                                    text = stringResource(R.string.rep_counter_dev_description),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

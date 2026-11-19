@@ -315,7 +315,9 @@ class WorkoutViewModel @Inject constructor(
      */
     private fun refreshRepCounter() {
         val current = _uiState.value
-        val enabled = repCounterSetting &&
+        // A release build ignores a stored "on": the gate wins over the setting.
+        val enabled = realTimeModeGate.repCounterAllowed &&
+            repCounterSetting &&
             current.analysisMode == AnalysisMode.POST_EXERCISE &&
             current.selectedExercise in REP_COUNTER_EXERCISES
         _uiState.update { it.copy(repCounterEnabled = enabled) }
