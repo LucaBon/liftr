@@ -36,6 +36,7 @@ import com.liftr.domain.model.JumpRepRecord
 import com.liftr.domain.model.allJumpsSuspect
 import com.liftr.domain.model.jumpsThatCount
 import com.liftr.domain.model.RepJumpData
+import com.liftr.ui.common.formatKg
 import com.liftr.ui.components.BarPathReplayCard
 import com.liftr.ui.components.charts.ChartSeries
 import com.liftr.ui.components.charts.MultiLineTrendChart
@@ -412,7 +413,7 @@ private fun ForceVelocityChart(profile: ForceVelocityProfile, modifier: Modifier
                 setDrawValues(true)
                 valueTextColor = legendColor
                 valueFormatter = object : ValueFormatter() {
-                    override fun getPointLabel(entry: Entry) = "%.1f kg".format(entry.data as Float)
+                    override fun getPointLabel(entry: Entry) = formatKg(entry.data as Float)
                 }
             }
             val lineColor = FvLineColor.toArgb()

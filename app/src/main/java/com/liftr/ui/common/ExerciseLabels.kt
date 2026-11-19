@@ -7,6 +7,7 @@ import com.liftr.R
 import com.liftr.domain.model.CatchType
 import com.liftr.domain.model.ExerciseType
 import com.liftr.domain.model.Set
+import java.util.Locale
 
 /** Localized name of the exercise, for display. */
 @get:StringRes
@@ -54,15 +55,20 @@ fun Set.label(): String = exerciseName ?: exerciseType.label()
 /** One-line description of a tracked set for workout lists: load, reps and velocity, or best height for jumps. */
 @Composable
 fun Set.trackedSummaryLine(setNumber: Int): String {
-    val prefix = "Set $setNumber: ${label()} - "
+    // Snatch and clean reps also say how the bar was caught.
+    val catches = reps.mapNotNull { it.catchType }.groupingBy { it }.eachCount().toSortedMap(compareBy { it.ordinal })
+    return trackedSummaryText(setNumber, label(), if (catches.isEmpty()) null else catches.catchCountsText())
+}
+
+/** The text of [trackedSummaryLine] once the localized pieces are known. */
+internal fun Set.trackedSummaryText(setNumber: Int, label: String, catchText: String?): String {
+    val prefix = "Set $setNumber: $label - "
     val height = jumpHeight
     return if (exerciseType.isJumpExercise() && height != null) {
-        val load = if (exerciseType == ExerciseType.LOADED_JUMP) " @ ${weight.value}kg" else ""
-        prefix + "${completedReps.value} jumps$load \u00B7 best %.0f cm".format(height.value * 100)
+        val load = if (exerciseType == ExerciseType.LOADED_JUMP) " @ ${formatKg(weight.value)}" else ""
+        prefix + "${completedReps.value} jumps$load \u00B7 best %.0f cm".format(Locale.ROOT, height.value * 100)
     } else {
-        // Snatch and clean reps also say how the bar was caught.
-        val catches = reps.mapNotNull { it.catchType }.groupingBy { it }.eachCount().toSortedMap(compareBy { it.ordinal })
-        prefix + "${weight.value}kg x ${completedReps.value} reps @ " + "%.2f m/s avg".format(avgVelocity.value) +
-            if (catches.isEmpty()) "" else " \u00B7 ${catches.catchCountsText()}"
+        prefix + "${formatKg(weight.value)} x ${completedReps.value} reps @ " +
+            "%.2f m/s avg".format(Locale.ROOT, avgVelocity.value) + if (catchText == null) "" else " \u00B7 $catchText"
     }
 }

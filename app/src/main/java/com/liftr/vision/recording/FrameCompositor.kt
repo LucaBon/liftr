@@ -8,6 +8,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import com.liftr.domain.model.FrameAnnotation
 import com.liftr.domain.model.PoseResult
+import com.liftr.ui.common.formatKg
 
 /**
  * Composites the pose skeleton + workout HUD (rep counter, velocity, VBT zone,
@@ -150,7 +151,7 @@ class FrameCompositor(
     private fun drawWatermark(canvas: Canvas, header: Header) {
         val text = buildString {
             append(header.watermark)
-            if (header.weightKg > 0f) append(" \u00B7 ${header.weightKg.toInt()} kg")
+            if (header.weightKg > 0f) append(" \u00B7 ${formatKg(header.weightKg)}")
         }
         val textWidth = watermarkPaint.measureText(text)
         canvas.drawText(

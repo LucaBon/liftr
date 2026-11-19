@@ -22,6 +22,8 @@ import com.liftr.domain.model.Workout
 import com.liftr.domain.repository.AnalyticsRepository
 import com.liftr.domain.value.Kilograms
 import com.liftr.domain.value.MetersPerSecond
+import com.liftr.ui.common.formatEstimatedKg
+import com.liftr.ui.common.formatKg
 import java.util.Calendar
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -66,7 +68,7 @@ class AnalyticsRepositoryImpl @Inject constructor(
                 records.add(PersonalRecord(
                     type = PersonalRecordType.HEAVIEST_SET,
                     exerciseType = et,
-                    value = "${entity.weight.toInt()} kg x ${entity.completedReps}",
+                    value = "${formatKg(entity.weight)} x ${entity.completedReps}",
                     numericValue = entity.weight,
                     date = entity.timestamp,
                     workoutId = entity.workoutId
@@ -105,7 +107,7 @@ class AnalyticsRepositoryImpl @Inject constructor(
                 records.add(PersonalRecord(
                     type = PersonalRecordType.HIGHEST_VOLUME_SET,
                     exerciseType = et,
-                    value = "${volume.toInt()} kg",
+                    value = formatKg(volume),
                     numericValue = volume,
                     date = entity.timestamp,
                     workoutId = entity.workoutId
@@ -135,7 +137,7 @@ class AnalyticsRepositoryImpl @Inject constructor(
                     records.add(PersonalRecord(
                         type = PersonalRecordType.ESTIMATED_1RM,
                         exerciseType = et,
-                        value = "${oneRM.value.toInt()} kg",
+                        value = formatEstimatedKg(oneRM.value),
                         numericValue = oneRM.value,
                         date = lvPoints.maxOf { it.timestamp },
                         workoutId = 0
@@ -160,7 +162,7 @@ class AnalyticsRepositoryImpl @Inject constructor(
             .map { TrendDataPoint(
                 timestamp = it.timestamp,
                 value = it.avgVelocity,
-                label = "${it.weight.toInt()} kg"
+                label = formatKg(it.weight)
             ) }
     }
 
@@ -220,7 +222,7 @@ class AnalyticsRepositoryImpl @Inject constructor(
                     trend.add(TrendDataPoint(
                         timestamp = set.timestamp,
                         value = oneRM.value,
-                        label = "${oneRM.value.toInt()} kg"
+                        label = formatEstimatedKg(oneRM.value)
                     ))
                 }
             }
@@ -326,7 +328,7 @@ class AnalyticsRepositoryImpl @Inject constructor(
             newPRs.add(PersonalRecord(
                 type = PersonalRecordType.HEAVIEST_SET,
                 exerciseType = exerciseType,
-                value = "${set.weight.value.toInt()} kg x ${set.completedReps.value}",
+                value = "${formatKg(set.weight.value)} x ${set.completedReps.value}",
                 numericValue = set.weight.value,
                 date = now,
                 workoutId = 0
@@ -357,7 +359,7 @@ class AnalyticsRepositoryImpl @Inject constructor(
             newPRs.add(PersonalRecord(
                 type = PersonalRecordType.HIGHEST_VOLUME_SET,
                 exerciseType = exerciseType,
-                value = "${setVolume.toInt()} kg",
+                value = formatKg(setVolume),
                 numericValue = setVolume,
                 date = now,
                 workoutId = 0

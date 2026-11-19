@@ -10,11 +10,18 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.composed
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.liftr.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -101,9 +108,11 @@ fun AnthropometricDetailsScreen(
                     value = uiState.userHeight,
                     onValueChange = { viewModel.onUserHeightChanged(it) },
                     label = { Text("Total Height (cm)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    isError = BodyField.HEIGHT in uiState.fieldErrors,
+                    supportingText = fieldSupport(uiState, BodyField.HEIGHT),
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().onBlur { viewModel.onFieldFocusLost(BodyField.HEIGHT) }
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -112,9 +121,11 @@ fun AnthropometricDetailsScreen(
                     value = uiState.userWeight,
                     onValueChange = { viewModel.onUserWeightChanged(it) },
                     label = { Text("Body Weight (kg) - Optional") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    isError = BodyField.WEIGHT in uiState.fieldErrors,
+                    supportingText = fieldSupport(uiState, BodyField.WEIGHT),
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().onBlur { viewModel.onFieldFocusLost(BodyField.WEIGHT) }
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -126,10 +137,34 @@ fun AnthropometricDetailsScreen(
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
 
-                MeasurementField("Neck Height", uiState.neckHeight) { viewModel.onNeckHeightChanged(it) }
-                MeasurementField("Torso Height", uiState.torsoHeight) { viewModel.onTorsoHeightChanged(it) }
-                MeasurementField("Upper Leg (Thigh)", uiState.upperLegHeight) { viewModel.onUpperLegHeightChanged(it) }
-                MeasurementField("Lower Leg (Shin)", uiState.lowerLegHeight) { viewModel.onLowerLegHeightChanged(it) }
+                MeasurementField(
+                    "Neck Height",
+                    uiState.neckHeight,
+                    uiState,
+                    BodyField.NECK,
+                    { viewModel.onFieldFocusLost(BodyField.NECK) }
+                ) { viewModel.onNeckHeightChanged(it) }
+                MeasurementField(
+                    "Torso Height",
+                    uiState.torsoHeight,
+                    uiState,
+                    BodyField.TORSO,
+                    { viewModel.onFieldFocusLost(BodyField.TORSO) }
+                ) { viewModel.onTorsoHeightChanged(it) }
+                MeasurementField(
+                    "Upper Leg (Thigh)",
+                    uiState.upperLegHeight,
+                    uiState,
+                    BodyField.UPPER_LEG,
+                    { viewModel.onFieldFocusLost(BodyField.UPPER_LEG) }
+                ) { viewModel.onUpperLegHeightChanged(it) }
+                MeasurementField(
+                    "Lower Leg (Shin)",
+                    uiState.lowerLegHeight,
+                    uiState,
+                    BodyField.LOWER_LEG,
+                    { viewModel.onFieldFocusLost(BodyField.LOWER_LEG) }
+                ) { viewModel.onLowerLegHeightChanged(it) }
 
                 Spacer(modifier = Modifier.height(24.dp))
 
@@ -140,8 +175,20 @@ fun AnthropometricDetailsScreen(
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
 
-                MeasurementField("Shoulder Width (joint to joint)", uiState.shoulderWidth) { viewModel.onShoulderWidthChanged(it) }
-                MeasurementField("Hip Width", uiState.hipWidth) { viewModel.onHipWidthChanged(it) }
+                MeasurementField(
+                    "Shoulder Width (joint to joint)",
+                    uiState.shoulderWidth,
+                    uiState,
+                    BodyField.SHOULDER_WIDTH,
+                    { viewModel.onFieldFocusLost(BodyField.SHOULDER_WIDTH) }
+                ) { viewModel.onShoulderWidthChanged(it) }
+                MeasurementField(
+                    "Hip Width",
+                    uiState.hipWidth,
+                    uiState,
+                    BodyField.HIP_WIDTH,
+                    { viewModel.onFieldFocusLost(BodyField.HIP_WIDTH) }
+                ) { viewModel.onHipWidthChanged(it) }
 
                 Spacer(modifier = Modifier.height(24.dp))
 
@@ -152,10 +199,34 @@ fun AnthropometricDetailsScreen(
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
 
-                MeasurementField("Upper Arm", uiState.upperArmLength) { viewModel.onUpperArmLengthChanged(it) }
-                MeasurementField("Forearm", uiState.forearmLength) { viewModel.onForearmLengthChanged(it) }
-                MeasurementField("Thigh", uiState.thighLength) { viewModel.onThighLengthChanged(it) }
-                MeasurementField("Shin", uiState.shinLength) { viewModel.onShinLengthChanged(it) }
+                MeasurementField(
+                    "Upper Arm",
+                    uiState.upperArmLength,
+                    uiState,
+                    BodyField.UPPER_ARM,
+                    { viewModel.onFieldFocusLost(BodyField.UPPER_ARM) }
+                ) { viewModel.onUpperArmLengthChanged(it) }
+                MeasurementField(
+                    "Forearm",
+                    uiState.forearmLength,
+                    uiState,
+                    BodyField.FOREARM,
+                    { viewModel.onFieldFocusLost(BodyField.FOREARM) }
+                ) { viewModel.onForearmLengthChanged(it) }
+                MeasurementField(
+                    "Thigh",
+                    uiState.thighLength,
+                    uiState,
+                    BodyField.THIGH,
+                    { viewModel.onFieldFocusLost(BodyField.THIGH) }
+                ) { viewModel.onThighLengthChanged(it) }
+                MeasurementField(
+                    "Shin",
+                    uiState.shinLength,
+                    uiState,
+                    BodyField.SHIN,
+                    { viewModel.onFieldFocusLost(BodyField.SHIN) }
+                ) { viewModel.onShinLengthChanged(it) }
 
                 Spacer(modifier = Modifier.height(32.dp))
 
@@ -165,6 +236,24 @@ fun AnthropometricDetailsScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Save Changes")
+                }
+
+                if (uiState.saveAttempted && uiState.fieldErrors.isNotEmpty()) {
+                    Text(
+                        text = stringResource(R.string.measure_fix_fields),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+
+                uiState.errorMessage?.let { message ->
+                    Text(
+                        text = stringResource(message),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -185,18 +274,59 @@ fun AnthropometricDetailsScreen(
 private fun MeasurementField(
     label: String,
     value: String,
+    state: AnthropometricDetailsState,
+    field: BodyField,
+    onBlur: () -> Unit,
     onValueChange: (String) -> Unit
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        isError = field in state.fieldErrors,
+        supportingText = fieldSupport(state, field),
         singleLine = true,
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 8.dp)
+            .onBlur(onBlur)
     )
+}
+
+/** Calls [onBlur] when the field loses focus after having had it (not on the first composition). */
+private fun Modifier.onBlur(onBlur: () -> Unit): Modifier = composed {
+    var hadFocus by remember { mutableStateOf(false) }
+    onFocusChanged {
+        if (hadFocus && !it.isFocused) onBlur()
+        hadFocus = it.isFocused
+    }
+}
+
+/** The error under a field, else the non-blocking hint about its stored value, else nothing. */
+@Composable
+private fun fieldSupport(state: AnthropometricDetailsState, field: BodyField): (@Composable () -> Unit)? {
+    val error = errorText(state.fieldErrors[field])
+    val hint = stringResource(R.string.measure_hint_stored)
+    val hintColor = MaterialTheme.colorScheme.tertiary
+    return error ?: if (field in state.hints) ({ Text(hint, color = hintColor) }) else null
+}
+
+/** The message under a field, or null when the field is valid. */
+@Composable
+private fun errorText(error: FieldError?): (@Composable () -> Unit)? {
+    if (error == null) return null
+    val message = stringResource(
+        when (error) {
+            FieldError.NOT_A_NUMBER -> R.string.measure_error_number
+            FieldError.HEIGHT_RANGE -> R.string.measure_error_height
+            FieldError.WEIGHT_RANGE -> R.string.measure_error_weight
+            FieldError.SHOULDER_RANGE -> R.string.measure_error_shoulder
+            FieldError.NOT_POSITIVE -> R.string.measure_error_not_positive
+            FieldError.TOO_LONG_FOR_HEIGHT -> R.string.measure_error_too_long
+        }
+    )
+    return { Text(message) }
 }
 
 @Composable

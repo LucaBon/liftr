@@ -7,20 +7,33 @@ private const val MAX_DECIMALS = 2
 
 private const val MAX_WEIGHT_KG = 1000f
 
-// Digits with at most one separator and at most 2 decimals: "5", "5.", ".5", "52,25".
-private val WEIGHT_TEXT = Regex("""\d+(?:[.,]\d{0,2})?|[.,]\d{1,2}""")
+private const val TENTHS = 10f
+
+private fun decimalPattern(maxDecimals: Int) =
+    Regex("""\d+(?:[.,]\d{0,$maxDecimals})?|[.,]\d{1,$maxDecimals}""")
+
+private val DEFAULT_PATTERN = decimalPattern(MAX_DECIMALS)
 
 /**
- * Parses a typed weight. Accepts a comma or a dot as decimal separator (the keyboard
- * locale decides which one the user gets), ignores surrounding spaces. Strict: only
- * digits and one separator, at most 2 decimals, at most 1000 kg. Returns null for empty,
- * malformed (signs, exponents, suffixes, thousands separators), or out of range text.
+ * Parses a typed decimal. Accepts a comma or a dot as separator (the keyboard locale
+ * decides which one the user gets), ignores surrounding spaces. Strict: only digits and
+ * one separator, at most [maxDecimals] decimals ("5", "5.", ".5", "52,25"). Returns null
+ * for empty, malformed (signs, exponents, suffixes, thousands separators) or non finite
+ * text. No range check: the caller owns the limits.
  */
-fun parseWeightKg(text: String): Float? {
+fun parseDecimal(text: String, maxDecimals: Int = MAX_DECIMALS): Float? {
+    require(maxDecimals >= 1) { "maxDecimals must be at least 1, was $maxDecimals" }
     val trimmed = text.trim()
-    if (!WEIGHT_TEXT.matches(trimmed)) return null
-    return trimmed.replace(',', '.').toFloatOrNull()?.takeIf { it <= MAX_WEIGHT_KG }
+    val pattern = if (maxDecimals == MAX_DECIMALS) DEFAULT_PATTERN else decimalPattern(maxDecimals)
+    if (!pattern.matches(trimmed)) return null
+    return trimmed.replace(',', '.').toFloatOrNull()?.takeIf { it.isFinite() }
 }
+
+/**
+ * Parses a typed weight: [parseDecimal] with at most 2 decimals and at most 1000 kg.
+ * Returns null for empty, malformed or out of range text.
+ */
+fun parseWeightKg(text: String): Float? = parseDecimal(text)?.takeIf { it <= MAX_WEIGHT_KG }
 
 /**
  * Whether a weight field shows its error state. Invalid text is always an error; blank
@@ -45,6 +58,13 @@ private fun plainWeight(kg: Float): String {
 
 /** "102.5 kg", "100 kg". */
 fun formatKg(kg: Float): String = "${plainWeight(kg)} kg"
+
+/**
+ * "142.4 kg": an estimate (a regression result), rounded to 0.1 kg so it does not claim
+ * more precision than it has. Same locale-independent text as [formatKg].
+ */
+fun formatEstimatedKg(kg: Float): String =
+    if (kg.isFinite()) formatKg(Math.round(kg * TENTHS) / TENTHS) else formatKg(kg)
 
 /** Initial text for a weight field: the plain number, empty for zero. */
 fun formatWeightInput(kg: Float): String = if (kg > 0f) plainWeight(kg) else ""
