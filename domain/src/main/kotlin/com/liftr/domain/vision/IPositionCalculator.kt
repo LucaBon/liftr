@@ -59,6 +59,14 @@ interface IPositionCalculator {
     fun newSession(): IPositionCalculator = this
 
     /**
+     * The scale this calculator holds now, in pixels per meter, read without
+     * offering it a frame ([pixelsToMeters] ratchets the lock). The set's
+     * standing scale when [lockScaleToStanding] found one, else the last one
+     * locked from the frames; null while none has been measured.
+     */
+    fun lockedScale(): Float?
+
+    /**
      * Assesses the quality of calibration based on pose visibility.
      *
      * @param poseResult The detected pose

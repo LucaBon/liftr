@@ -16,6 +16,7 @@ import com.liftr.domain.model.PoseResult
 import com.liftr.domain.model.PoseResultTestFixtures
 import com.liftr.domain.model.SetSummary
 import com.liftr.domain.value.Kilograms
+import com.liftr.domain.vision.IPositionCalculator
 import com.liftr.domain.vision.VideoPoseSource
 import io.mockk.every
 import io.mockk.mockk
@@ -131,8 +132,11 @@ class AnalyzeVideoJumpLandingTest {
         calibration: CalibrationData = calibration(75f)
     ): SetSummary = runBlocking {
         val factory = mockk<ExerciseStrategyFactory> { every { getStrategy(any()) } returns strategy }
+        // The set's measured scale: a relaxed mock would answer 0, which is no scale.
+        val calculator = mockk<IPositionCalculator>(relaxed = true) { every { lockedScale() } returns 500f }
+        every { calculator.newSession() } returns calculator
         val useCase = AnalyzeVideoUseCase(
-            mockk(relaxed = true), factory, AnalyzeRepUseCase(factory, logger), mockk(relaxed = true), logger
+            calculator, factory, AnalyzeRepUseCase(factory, logger), mockk(relaxed = true), logger
         )
         val source = object : VideoPoseSource {
             override val totalFrames = poses.size

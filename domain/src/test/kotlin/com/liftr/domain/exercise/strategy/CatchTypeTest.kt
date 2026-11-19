@@ -147,6 +147,8 @@ class CatchTypeTest {
     }
 
     private class FakePositionCalculator : IPositionCalculator {
+        override fun lockedScale(): Float? = null
+
         override fun getBodyPartPositions(poseResult: PoseResult): BodyPartPositions {
             val lm = poseResult.landmarks
             fun avg(l: Int, r: Int, pick: (PoseKeypoint) -> Float): Float? =

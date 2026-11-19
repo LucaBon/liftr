@@ -203,8 +203,12 @@ class AnalyzeVideoUseCase @Inject constructor(
                     .sorted().let { it.getOrNull(it.size / 2) }
             } else null
             val lostBecause = arrayOfNulls<String>(poseResults.size)
+            // The scale in effect at each frame, read (never offered a frame) right
+            // after the frame's position is converted with it.
+            val scaleAtFrame = ArrayList<Float?>(poseResults.size)
             val measured = poseResults.mapIndexed { i, pose ->
                 val position = trackingPositionMeters(pose, params, calculator)
+                scaleAtFrame.add(calculator.lockedScale())
                 when {
                     position == null -> null.also { lostBecause[i] = "tracking point not visible" }
                     isSquat && !PoseSanity.isPlausible(pose, standingTorso) -> null.also { lostBecause[i] = "sanity" }
@@ -236,9 +240,10 @@ class AnalyzeVideoUseCase @Inject constructor(
             // and a squat's depth checks read the hips and knees with this
             // analysis' calculator, its scale locked over the whole set.
             if (!isSquat) positionCalculator.resetScale()
+            val metersPerUnit = if (isSquat) metersPerUnit(poseResults, params) else emptyList()
             val summary = buildSummary(
                 params, poseResults, velocities, onProgress, onFrameAnnotation, timeScale,
-                barTrack, SquatContext(calculator, standingTorso, if (isSquat) metersPerUnit(poseResults, params) else emptyList())
+                barTrack, SquatContext(calculator, standingTorso, metersPerUnit, backFilled(scaleAtFrame))
             )
 
             logger.i(TAG, "Analysis complete: ${summary.completedReps.value} reps, score=${summary.overallScore}")
@@ -337,6 +342,31 @@ class AnalyzeVideoUseCase @Inject constructor(
         squatContext: SquatContext? = null
     ): SetSummary {
         val strategy = strategyFactory.getStrategy(params.exerciseType)
+        // A rep's bar path is converted with ONE scale: the median of the scale
+        // the tracking pass held over the rep's frames, so a scale that moves
+        // inside a rep cannot show up as drift, and the end of the video (the
+        // lifter walking to the phone) cannot rescale the set. Without any
+        // measured scale it is the stored one, which the velocities then used.
+        val scaleAtFrame = squatContext?.scaleAtFrame.orEmpty()
+        val storedScale = params.calibrationData.pixelsPerMeter.takeIf { it > 0f } ?: 1f
+        val frameByTimestamp = poseResults.indices.associateBy { poseResults[it].timestamp }
+        var warnedStoredScale = false
+        fun repScale(points: List<BarPathPoint>): Float {
+            val scales = points.mapNotNull { frameByTimestamp[it.timestamp]?.let(scaleAtFrame::getOrNull) }.sorted()
+            return scales.getOrNull(scales.size / 2) ?: storedScale.also {
+                if (!warnedStoredScale) logger.w(TAG, "No scale measured: bar path in cm uses the stored $it px/m")
+                warnedStoredScale = true
+            }
+        }
+        fun atScale(points: List<BarPathPoint>, ppm: Float): List<BarPathPoint> {
+            return points.map { point ->
+                val frame = frameByTimestamp[point.timestamp]?.let { poseResults[it] } ?: return@map point
+                point.copy(
+                    realWorldXCm = point.normalizedX * frame.imageWidth / ppm * 100f,
+                    realWorldYCm = point.normalizedY * frame.imageHeight / ppm * 100f
+                )
+            }
+        }
         // A plate-tracked lift's phases and reps come from its bar track, not the
         // strategy's state machine. A rep completes at its end: a deadlift's at
         // lockout (the pull), the others' when the bar is back at the top.
@@ -468,7 +498,7 @@ class AnalyzeVideoUseCase @Inject constructor(
                 }
             }
 
-            val pathPoint = extractBarPathPoint(pose, velocity, params)
+            val pathPoint = extractBarPathPoint(pose, velocity, params, scaleAtFrame.getOrNull(i) ?: storedScale)
             jumpPath?.onFrame(
                 pathPoint, newPhase, now,
                 JumpPathWindow.cmPerUnitY(pose, params.calibrationData.userHeight),
@@ -570,12 +600,20 @@ class AnalyzeVideoUseCase @Inject constructor(
                 }
                 previousConcentricDurations.add(concentricDuration)
 
+                val repPoints = currentRepBarPoints.toList()
+                val repPpm = if (repPoints.isEmpty()) storedScale else repScale(repPoints)
+                // The standing line is in the path's units: the rep's scale, like its points.
+                val repExcursion = jumpWindow?.excursion.takeUnless { params.exerciseType == ExerciseType.APPROACH_JUMP }
+                    ?.let { ex ->
+                        val standingCm = jumpWindow?.standingY?.let { it * pose.imageHeight * 100f / repPpm }
+                        if (standingCm != null) ex.copy(standingYCm = standingCm) else ex
+                    }
                 repBarPaths.add(
                     BarPathAnalyzer.analyze(
                         repNumber = repScores.size,
-                        points = currentRepBarPoints.toList(),
+                        points = atScale(repPoints, repPpm),
                         // The dip from standing means nothing after a run-up.
-                        excursion = jumpWindow?.excursion.takeUnless { params.exerciseType == ExerciseType.APPROACH_JUMP }
+                        excursion = repExcursion
                     )
                 )
 
@@ -742,8 +780,16 @@ class AnalyzeVideoUseCase @Inject constructor(
         val calculator: IPositionCalculator,
         val standingTorso: Float?,
         /** Diagnostics: meters per normalized-y/image-height unit at each pose, from a calculator session of its own. */
-        val metersPerUnit: List<Float>
+        val metersPerUnit: List<Float>,
+        /** The scale the tracking pass held at each pose (px/m, null where none was ever measured). */
+        val scaleAtFrame: List<Float?>
     )
+
+    /** The frames before the scale first locked take the first locked value. */
+    private fun backFilled(scales: List<Float?>): List<Float?> {
+        val first = scales.firstOrNull { it != null && it > 0f }
+        return scales.map { it?.takeIf { s -> s > 0f } ?: first }
+    }
 
     /**
      * Meters per unit of a pose's normalized y (and image-height X) as the
@@ -1024,10 +1070,12 @@ class AnalyzeVideoUseCase @Inject constructor(
     private fun extractBarPathPoint(
         pose: PoseResult,
         velocity: VelocityData?,
-        params: Params
+        params: Params,
+        ppm: Float
     ): BarPathPoint? {
+        // x is normalized by the width and y by the height, so each goes to
+        // pixels first; the scale is one px/m for both axes (square pixels).
         val (nx, ny) = trackingNormalizedXY(pose, params) ?: return null
-        val ppm = params.calibrationData.pixelsPerMeter.takeIf { it > 0f } ?: 1f
         val imageWidth = pose.imageWidth.toFloat()
         val imageHeight = pose.imageHeight.toFloat()
         return BarPathPoint(

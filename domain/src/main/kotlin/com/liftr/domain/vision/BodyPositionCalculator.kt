@@ -71,6 +71,9 @@ open class BodyPositionCalculator(
     }
 
     @Synchronized
+    override fun lockedScale(): Float? = standingScale ?: lockedScale
+
+    @Synchronized
     override fun resetScale() {
         standingScale = null
         lockedScale = null

@@ -4,6 +4,8 @@ import com.liftr.domain.exercise.ExercisePhaseState
 import com.liftr.domain.exercise.ExerciseStrategy
 import com.liftr.domain.exercise.ExerciseStrategyFactory
 import com.liftr.domain.exercise.PhaseTransitionResult
+import com.liftr.domain.logging.Logger
+import com.liftr.domain.model.BarPathData
 import com.liftr.domain.model.CalibrationData
 import com.liftr.domain.model.ExerciseType
 import com.liftr.domain.model.FrameAnnotation
@@ -14,6 +16,7 @@ import com.liftr.domain.value.Kilograms
 import com.liftr.domain.model.BarTrackSource
 import com.liftr.domain.model.SetSummary
 import com.liftr.domain.repository.SettingsRepository
+import com.liftr.domain.vision.BodyPositionCalculator
 import com.liftr.domain.vision.IPositionCalculator
 import com.liftr.domain.vision.PlateObservation
 import com.liftr.domain.vision.VideoPoseSource
@@ -62,6 +65,7 @@ class AnalyzeVideoUseCaseTest {
         val calculator = mockk<IPositionCalculator> {
             justRun { resetScale() }
             justRun { lockScaleToStanding(any(), any()) }
+            every { lockedScale() } returns pixelsPerMeter
             every { pixelsToMeters(any(), any(), any()) } answers {
                 firstArg<Float>() * secondArg<PoseResult>().imageHeight / pixelsPerMeter
             }
@@ -366,6 +370,163 @@ class AnalyzeVideoUseCaseTest {
             assertTrue(summary.repPeakVelocities[n].value in 0.55f..0.9f)
         }
     }
+
+    /** px/m of the lifter below, who fills 0.6 of the frame height head to ankles (89.5% of 1.75 m). */
+    private fun scaleFor(h: Int) = 0.6f * h / (0.895f * 1.75f)
+
+    /**
+     * A 1.75 m side-on lifter filling 0.6 of the frame height (head to ankles),
+     * shoulders and wrists [drop] m below standing and 10 cm of forward travel
+     * per 0.6 m of drop, in a [w] x [h] frame; [zoom] grows the whole picture
+     * about its centre, as walking toward the camera does.
+     */
+    private fun driftPose(w: Int, h: Int, drop: Float, timeMs: Long, zoom: Float = 1f): PoseResult {
+        val pxPerM = scaleFor(h)
+        val lm = MutableList(33) { PoseKeypoint(0.5f, 0.5f, 0f, 0f) }
+        val d = drop * pxPerM / h
+        val x = 0.5f + 0.10f * drop / 0.6f * pxPerM / w
+        fun set(y: Float, vararg ids: Int) = ids.forEach {
+            lm[it] = PoseKeypoint(0.5f + (x - 0.5f) * zoom, 0.5f + (y - 0.5f) * zoom, 0f, 1f)
+        }
+        set(
+            0.20f + d,
+            PoseResult.NOSE, PoseResult.LEFT_EYE, PoseResult.RIGHT_EYE, PoseResult.LEFT_EAR, PoseResult.RIGHT_EAR
+        )
+        set(
+            0.26f + d,
+            PoseResult.LEFT_SHOULDER, PoseResult.RIGHT_SHOULDER, PoseResult.LEFT_WRIST, PoseResult.RIGHT_WRIST
+        )
+        set(0.45f + 0.8f * d, PoseResult.LEFT_HIP, PoseResult.RIGHT_HIP)
+        set(0.62f + 0.1f * d, PoseResult.LEFT_KNEE, PoseResult.RIGHT_KNEE)
+        set(0.80f, PoseResult.LEFT_ANKLE, PoseResult.RIGHT_ANKLE)
+        return PoseResult(lm, timeMs, w, h, h > w)
+    }
+
+    /** Two reps, then [walkUpFrames] frames of the lifter walking to the camera until twice the size. */
+    private fun driftPoses(w: Int, h: Int, walkUpFrames: Int = 0): List<PoseResult> {
+        val drops = twoSquats() + List(walkUpFrames) { 0f }
+        val firstWalk = drops.size - walkUpFrames
+        return drops.mapIndexed { i, drop ->
+            val zoom = if (i < firstWalk) 1f else 1f + (i - firstWalk + 1f) / walkUpFrames
+            driftPose(w, h, drop, i * 33L, zoom)
+        }
+    }
+
+    private suspend fun analyzeDrift(
+        poses: List<PoseResult>,
+        calculator: IPositionCalculator,
+        exerciseType: ExerciseType = ExerciseType.BACK_SQUAT,
+        logger: Logger = mockk(relaxed = true)
+    ): SetSummary {
+        val settings = mockk<SettingsRepository>(relaxed = true) {
+            every { getFloatSetting(any(), any()) } returns flowOf(0.45f)
+        }
+        val strategy = mockk<ExerciseStrategy>(relaxed = true)
+        val factory = mockk<ExerciseStrategyFactory> { every { getStrategy(any()) } returns strategy }
+        val useCase = AnalyzeVideoUseCase(calculator, factory, mockk(relaxed = true), settings, logger)
+        val source = object : VideoPoseSource {
+            override val totalFrames = poses.size
+            override fun poses(include: (Long) -> Boolean): Flow<VideoPoseSource.Frame> =
+                flow { poses.forEach { emit(VideoPoseSource.Frame(it.timestamp, it)) } }
+            override fun close() = Unit
+        }
+        return useCase.invoke(
+            AnalyzeVideoUseCase.Params(
+                videoFile = File("set.mp4"),
+                exerciseType = exerciseType,
+                weight = Kilograms(100f),
+                targetReps = 2,
+                // The stored value is the 1000 px/m placeholder CalibrationData.fromUserInput makes.
+                calibrationData = CalibrationData(1000f, 1.75f, 0.45f)
+            ),
+            source,
+            onProgress = {}
+        ).getOrThrow()
+    }
+
+    /** The first rep's bar path, the two-rep set analyzed with the real calculator. */
+    private suspend fun firstRepPath(
+        w: Int,
+        h: Int,
+        exerciseType: ExerciseType = ExerciseType.BACK_SQUAT,
+        walkUpFrames: Int = 0
+    ): BarPathData {
+        val summary = analyzeDrift(
+            driftPoses(w, h, walkUpFrames), BodyPositionCalculator(mockk(relaxed = true)), exerciseType
+        )
+        assertEquals(2, summary.completedReps.value)
+        return summary.repBarPaths[0]
+    }
+
+    private fun BarPathData.heightRangeCm() = points.maxOf { it.realWorldYCm } - points.minOf { it.realWorldYCm }
+
+    @Test
+    fun `bar drift in cm does not depend on frame resolution`() = runBlocking {
+        val paths = listOf(firstRepPath(1280, 720), firstRepPath(1920, 1080), firstRepPath(720, 1280))
+        println("drift cm: " + paths.joinToString { "%.3f (range %.2f)".format(it.maxDriftCm, it.heightRangeCm()) })
+        paths.forEach {
+            assertEquals(10f, it.maxDriftCm, 0.4f)
+            // The same scale on y: the 0.6 m drop, over the rep's points.
+            assertEquals(60f, it.heightRangeCm(), 3f)
+        }
+    }
+
+    @Test
+    fun `a bench set's drift is not scaled by the lifter walking up to the phone at the end`() = runBlocking {
+        val path = firstRepPath(1280, 720, ExerciseType.BENCH_PRESS, walkUpFrames = 90)
+        println("drift cm after a walk-up: %.3f (height range %.2f)".format(path.maxDriftCm, path.heightRangeCm()))
+        assertEquals(10f, path.maxDriftCm, 0.4f)
+        assertEquals(60f, path.heightRangeCm(), 3f)
+    }
+
+    /** A calculator that reads [scale] per frame, in the order the analysis asks, with velocities at 276 px/m. */
+    private fun scaleScript(scale: (Int) -> Float?): IPositionCalculator {
+        var reads = 0
+        val calculator = mockk<IPositionCalculator>(relaxed = true) {
+            every { pixelsToMeters(any(), any(), any()) } answers {
+                firstArg<Float>() * secondArg<PoseResult>().imageHeight / 276f
+            }
+            every { lockedScale() } answers { scale(reads++) }
+        }
+        every { calculator.newSession() } returns calculator
+        return calculator
+    }
+
+    @Test
+    fun `one scale is used across a rep even when the recorded scale steps mid-rep`() = runBlocking {
+        // The first rep spans frames 30..105; the scale steps from 300 to 600 px/m at frame 80.
+        val summary = analyzeDrift(driftPoses(1280, 720), scaleScript { if (it < 80) 300f else 600f })
+
+        val points = summary.repBarPaths[0].points
+        assertTrue(points.size > 20)
+        // The median over the rep's frames is 300: every point, on both axes, converts with it.
+        points.forEach {
+            assertEquals(1280f * 100f / 300f, it.realWorldXCm / it.normalizedX, 0.5f)
+            assertEquals(720f * 100f / 300f, it.realWorldYCm / it.normalizedY, 0.5f)
+        }
+    }
+
+    @Test
+    fun `without a measured scale the path keeps its points and scores like a measured one at the stored scale`() =
+        runBlocking {
+            val warnings = mutableListOf<String>()
+            val logger = mockk<Logger>(relaxed = true) { every { w(any(), capture(warnings)) } returns Unit }
+            val poses = driftPoses(1280, 720)
+
+            val unmeasured = analyzeDrift(poses, scaleScript { null }, logger = logger)
+            val measured = analyzeDrift(poses, scaleScript { 1000f })
+
+            assertEquals(2, unmeasured.repBarPaths.size)
+            unmeasured.repBarPaths.forEach { path ->
+                assertTrue(path.points.size > 20)
+                // The stored scale, the one the velocities of such a set used.
+                path.points.forEach { assertEquals(1280f * 100f / 1000f, it.realWorldXCm / it.normalizedX, 0.5f) }
+            }
+            assertEquals(measured.repBarPaths.map { it.maxDriftCm }, unmeasured.repBarPaths.map { it.maxDriftCm })
+            assertEquals(measured.repScores.map { it.barPathScore }, unmeasured.repScores.map { it.barPathScore })
+            assertEquals(measured.repScores.map { it.totalScore }, unmeasured.repScores.map { it.totalScore })
+            assertEquals(1, warnings.count { it.contains("stored") })
+        }
 
     @Test
     fun `a squat's reps and phases come from the plate when it is tracked`() = runBlocking {

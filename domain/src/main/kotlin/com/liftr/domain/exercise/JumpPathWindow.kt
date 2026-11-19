@@ -29,8 +29,12 @@ import kotlin.math.max
  */
 class JumpPathWindow {
 
-    /** A jump's path and its travel from standing (null when never seen standing). */
-    data class JumpPath(val points: List<BarPathPoint>, val excursion: JumpExcursion?)
+    /**
+     * A jump's path and its travel from standing (null when never seen standing).
+     * [standingY] is the standing center of mass in normalized y, so a caller
+     * that converts the path with its own scale can convert the standing line too.
+     */
+    data class JumpPath(val points: List<BarPathPoint>, val excursion: JumpExcursion?, val standingY: Float? = null)
 
     /** Where the center of mass rested, and the frame's scale, when last standing still. */
     private class Standing(val y: Float, val cmPerUnitY: Float, val realWorldCmPerUnitY: Float, val atMs: Double)
@@ -85,7 +89,8 @@ class JumpPathWindow {
         dipStartMs = null
         return JumpPath(
             points = recent.filter { it.ms >= startMs && it.ms <= nowMs }.map { it.point },
-            excursion = excursion(takeoffMs, landedMs, timed)
+            excursion = excursion(takeoffMs, landedMs, timed),
+            standingY = standing?.takeIf { it.atMs < takeoffMs }?.y
         )
     }
 

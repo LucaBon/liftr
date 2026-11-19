@@ -1,5 +1,6 @@
 package com.liftr.domain.usecase
 
+import com.liftr.domain.calculator.CenterOfMassCalculator
 import com.liftr.domain.exercise.ExercisePhaseState
 import com.liftr.domain.exercise.ExerciseStrategy
 import com.liftr.domain.exercise.ExerciseStrategyFactory
@@ -17,6 +18,7 @@ import com.liftr.domain.model.PoseResult
 import com.liftr.domain.model.PoseResultTestFixtures
 import com.liftr.domain.model.SetSummary
 import com.liftr.domain.value.Kilograms
+import com.liftr.domain.vision.IPositionCalculator
 import com.liftr.domain.vision.VideoPoseSource
 import io.mockk.every
 import io.mockk.mockk
@@ -104,12 +106,19 @@ class AnalyzeVideoJumpQualityTest {
     private fun analyze(
         flights: List<Flight>,
         type: ExerciseType = ExerciseType.VERTICAL_JUMP,
-        strategy: ExerciseStrategy = jumpStrategy(flights)
+        strategy: ExerciseStrategy = jumpStrategy(flights),
+        scaleAt: (Int) -> Float? = { 500f }
     ): SetSummary =
         runBlocking {
             val factory = mockk<ExerciseStrategyFactory> { every { getStrategy(any()) } returns strategy }
+            // The set's measured scale: a relaxed mock would answer 0, which is no scale.
+            var reads = 0
+            val calculator = mockk<IPositionCalculator>(relaxed = true) {
+                every { lockedScale() } answers { scaleAt(reads++) }
+            }
+            every { calculator.newSession() } returns calculator
             val useCase = AnalyzeVideoUseCase(
-                mockk(relaxed = true), factory, AnalyzeRepUseCase(factory, logger), mockk(relaxed = true), logger
+                calculator, factory, AnalyzeRepUseCase(factory, logger), mockk(relaxed = true), logger
             )
             val poses = video(flights)
             val source = object : VideoPoseSource {
@@ -144,6 +153,38 @@ class AnalyzeVideoJumpQualityTest {
         val longest = summary.repJumpHeights[1].value
         assertEquals(summary.repJumpHeights[0].value, summary.bestJumpHeight!!.value, 1e-4f)
         assertTrue(summary.bestJumpHeight!!.value < longest)
+    }
+
+    @Test
+    fun `a jump set with no measured scale still produces its excursions`() {
+        val measured = analyze(flights(9.81, 9.81)).repBarPaths.map { it.excursion }
+        val unmeasured = analyze(flights(9.81, 9.81)) { null }.repBarPaths.map { it.excursion }
+
+        assertEquals(2, unmeasured.size)
+        assertTrue(unmeasured.all { it != null })
+        assertEquals(measured.map { it?.countermovementCm }, unmeasured.map { it?.countermovementCm })
+        assertEquals(measured.map { it?.peakRiseCm }, unmeasured.map { it?.peakRiseCm })
+    }
+
+    @Test
+    fun `a jump's standing line uses the rep's scale when the scale steps at takeoff`() {
+        val jump = listOf(Flight(standMs, 9.81, v0 = 3.5))
+        val stepAt = (jump[0].takeoffMs / frameMs).toInt() + 1 // the first frame in the air
+        val steady = analyze(jump)
+        val stepped = analyze(jump, scaleAt = { if (it < stepAt) 500f else 515f })
+
+        val path = stepped.repBarPaths[0]
+        val ratios = path.points.map { it.realWorldYCm / it.normalizedY }
+        // The flight, most of the rep's frames, sets the median: 515 px/m.
+        assertEquals(1920f * 100f / 515f, ratios.first(), 0.5f)
+        ratios.forEach { assertEquals(ratios.first(), it, 0.01f) }
+        val standingY = CenterOfMassCalculator.centerOfMass(basePose)!!.second
+        assertEquals(standingY * ratios.first(), path.excursion!!.standingYCm, 0.5f)
+        // Body-based figures do not move with the scale.
+        val reference = steady.repBarPaths[0].excursion!!
+        assertEquals(reference.countermovementCm, path.excursion!!.countermovementCm, 1e-3f)
+        assertEquals(reference.peakRiseCm, path.excursion!!.peakRiseCm, 1e-3f)
+        assertEquals(steady.repJumpHeights[0].value, stepped.repJumpHeights[0].value, 1e-5f)
     }
 
     @Test
