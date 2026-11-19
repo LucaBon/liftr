@@ -72,6 +72,32 @@ class CleanStrategy @Inject constructor(
 
     companion object {
         private const val TAG = "CleanStrategy"
+
+        /**
+         * A rep counts only with the wrists less than this far below the shoulder landmark (m): the
+         * bar is in the rack. A real rack is 5-15 cm below, a low-elbow (fingertip) catch 15-25 cm;
+         * arms hanging without the bar are 55-65 cm. 0.38 leaves about 13 cm on the rack side and
+         * 17 cm on the hanging side. Relative, in one frame, so the camera height cancels; the metres
+         * still come from the measured body scale, so a wrong scale moves the line. A ratio of the
+         * torso length would be the scale-free form (follow-up).
+         */
+        private const val RACK_MAX_BELOW_SHOULDERS = 0.38f
+
+        /** At lockout, wrists this much further below the shoulders than the rack (m) mean the bar left it. */
+        private const val RACK_LEFT_MARGIN = 0.10f
+
+        /**
+         * Bar dropped: the wrists are at least this far below the hips (m). A rack is never there,
+         * a bar on the floor or hanging at the knees always is. Wrists are the average of both sides,
+         * so a single stray wrist at the hip or the knee cannot get there from a rack.
+         */
+        private const val BAR_DROPPED_BELOW_HIPS = 0.15f
+
+        /**
+         * Bar dropped: the elbows, when tracked, are at least this far below the shoulders (m); a rack
+         * keeps them within about 20 cm.
+         */
+        private const val BAR_DROPPED_ELBOWS_BELOW_SHOULDERS = 0.20f
     }
 
     override fun detectPhase(
@@ -142,7 +168,7 @@ class CleanStrategy @Inject constructor(
             MovementPhase.BOTTOM ->
                 detectSecondPullToCatch(updatedState, currentWristsY, poseResult.timestampUs)
             MovementPhase.CONCENTRIC ->
-                detectCatchToLockout(updatedState, poseResult)
+                detectBarDropped(updatedState, poseResult.timestampUs) ?: detectCatchToLockout(updatedState, poseResult)
             MovementPhase.TOP ->
                 detectLockoutToIdle(updatedState, currentWristsY)
         }
@@ -181,7 +207,12 @@ class CleanStrategy @Inject constructor(
             )
         }
 
-        val startingWristsY = state.startingWristsY
+        // While waiting, the floor reference follows the wrists down (larger Y) to wherever the bar
+        // rests, so bending to it is no rise. With the bar in the rack it is the rack itself: a pull
+        // starts below the rack, and a stray frame that ended the lockout cannot arm one.
+        val shouldersY = state.currentShouldersY
+        val racked = shouldersY != null && wristsY - shouldersY < RACK_MAX_BELOW_SHOULDERS
+        val startingWristsY = if (racked) wristsY else maxOf(state.startingWristsY, wristsY)
 
         // Y decreases going up: upward displacement = startingY - currentY
         val upwardDisplacement = startingWristsY - wristsY
@@ -200,7 +231,9 @@ class CleanStrategy @Inject constructor(
 
         // Update previous positions for next-frame velocity calculation
         return PhaseTransitionResult(
-            newState = state.withPreviousPositions(wristsY = wristsY, hipsY = hipsY, timestamp = timestampUs),
+            newState = state
+                .withStartingWristsY(startingWristsY)
+                .withPreviousPositions(wristsY = wristsY, hipsY = hipsY, timestamp = timestampUs),
             repCompleted = false,
             debugInfo = "Waiting for pull (wrist rise: %.2f m)".format(upwardDisplacement)
         )
@@ -250,6 +283,10 @@ class CleanStrategy @Inject constructor(
             timestamp = timestampUs
         )
 
+        if (hipVelocity == null || hipVelocity <= ExerciseThresholds.Clean.FIRST_TO_SECOND_PULL_HIP_VELOCITY) {
+            backAtStart(updatedState, wristsY)?.let { return it }
+        }
+
         if (hipVelocity != null && hipVelocity > ExerciseThresholds.Clean.FIRST_TO_SECOND_PULL_HIP_VELOCITY) {
             logger.d(TAG, "Phase: ECCENTRIC/FIRST_PULL -> BOTTOM/SECOND_PULL (hipVelocity: %.2f m/s)".format(hipVelocity))
             return PhaseTransitionResult(
@@ -268,6 +305,25 @@ class CleanStrategy @Inject constructor(
             newState = updatedState,
             repCompleted = false,
             debugInfo = "First pull in progress"
+        )
+    }
+
+    /**
+     * ECCENTRIC or BOTTOM (the pull) → IDLE when the wrists are back down at the start (within half
+     * the rise that armed the pull), else null: the lifter stood up without lifting, or after a drop,
+     * or noise armed the pull, and the hands are back at the bar. Half the arming rise keeps a real
+     * pull from bouncing back to waiting.
+     */
+    private fun backAtStart(state: ExercisePhaseState, wristsY: Float?): PhaseTransitionResult? {
+        val startingWristsY = state.startingWristsY
+        val back = wristsY != null && startingWristsY != null &&
+            startingWristsY - wristsY < ExerciseThresholds.Clean.IDLE_TO_FIRST_PULL_THRESHOLD / 2
+        if (!back) return null
+        logger.d(TAG, "Phase: pull -> IDLE (wrists back at the start)")
+        return PhaseTransitionResult(
+            newState = state.withCurrentPhase(MovementPhase.IDLE).withOlympicLiftData(firstPullStartTime = null),
+            repCompleted = false,
+            debugInfo = "Back at the start, waiting for the pull"
         )
     }
 
@@ -322,7 +378,7 @@ class CleanStrategy @Inject constructor(
         // Catch detected when the bar stops rising and reverses downward: with the
         // upward-positive convention that is the velocity dropping below
         // CATCH_WRIST_VELOCITY (-0.2 m/s, i.e. descending at 0.2 m/s).
-        if (wristVelocity != null && wristVelocity < ExerciseThresholds.Clean.CATCH_WRIST_VELOCITY) {
+        if (isCatch(wristVelocity, state)) {
             logger.d(TAG, "Phase: BOTTOM/SECOND_PULL -> CONCENTRIC/CATCH (wristVelocity: %.2f m/s)".format(wristVelocity))
             return PhaseTransitionResult(
                 newState = updatedState
@@ -339,11 +395,79 @@ class CleanStrategy @Inject constructor(
             )
         }
 
+        backAtStart(updatedState, wristsY)?.let { return it }
+
         return PhaseTransitionResult(
             newState = updatedState,
             repCompleted = false,
             debugInfo = "Second pull in progress"
         )
+    }
+
+    /**
+     * The bar reverses downward (below CATCH_WRIST_VELOCITY, upward-positive) with the bar in the
+     * rack: a reversal lower down is noise in the pull, not the catch.
+     */
+    private fun isCatch(wristVelocity: Float?, state: ExercisePhaseState): Boolean =
+        wristVelocity != null && wristVelocity < ExerciseThresholds.Clean.CATCH_WRIST_VELOCITY && isRacked(state)
+
+    /** True once SETTLE_MS have passed since the catch began (no catch time counts as settled). */
+    private fun catchSettled(state: ExercisePhaseState, timestampUs: Long): Boolean =
+        state.catchTime?.let { timestampUs / 1000 - it >= ExerciseThresholds.Catch.SETTLE_MS } ?: true
+
+    /**
+     * CONCENTRIC (CATCH/RECOVERY) → IDLE when the bar was dropped, else null.
+     * After the settle time the wrists (and the elbows, when tracked) are well below the hips
+     * and shoulders, which a rack never is. The attempt ends without a rep. The start is seeded
+     * again from the next IDLE frames, so the floor is where the bar now lies; standing up from
+     * the bar can still read as a pull, but no rep counts without the rack (see isRacked).
+     */
+    private fun detectBarDropped(state: ExercisePhaseState, timestampUs: Long): PhaseTransitionResult? {
+        if (!isBarDropped(state, timestampUs)) return null
+        logger.d(TAG, "Phase: CONCENTRIC -> IDLE (bar dropped)")
+        return PhaseTransitionResult(
+            newState = state
+                .withCurrentPhase(MovementPhase.IDLE)
+                .withOlympicLiftData(
+                    peakPullVelocity = null,
+                    catchPosition = null,
+                    firstPullStartTime = null,
+                    secondPullStartTime = null,
+                    catchTime = null
+                )
+                .withStartingWristsY(null)
+                .withStartingPosition(null, null, null)
+                .withPreviousPositions(wristsY = null, hipsY = null, timestamp = null),
+            repCompleted = false,
+            debugInfo = "Bar dropped at the catch"
+        )
+    }
+
+    private fun isBarDropped(state: ExercisePhaseState, timestampUs: Long): Boolean {
+        val wristsY = state.currentWristsY
+        val shouldersY = state.currentShouldersY
+        val hipsY = state.currentHipsY
+        if (wristsY == null || shouldersY == null || hipsY == null) return false
+        val elbowsLow = state.currentElbowsY?.let { it - shouldersY >= BAR_DROPPED_ELBOWS_BELOW_SHOULDERS } ?: false
+        return catchSettled(state, timestampUs) && elbowsLow && wristsY - hipsY >= BAR_DROPPED_BELOW_HIPS
+    }
+
+    /**
+     * At lockout, the bar has left the rack: lowered to the hang, the blocks or the floor. Waiting
+     * then follows the wrists down to wherever the bar rests, so the next pull starts from there.
+     */
+    private fun leftRack(state: ExercisePhaseState, wristsY: Float): Boolean {
+        val shouldersY = state.currentShouldersY ?: return false
+        // Tracked elbows must have left the rack too, so a stray pair of wrist frames does not end it.
+        val elbowsOut = state.currentElbowsY?.let { it - shouldersY >= BAR_DROPPED_ELBOWS_BELOW_SHOULDERS } ?: true
+        return elbowsOut && wristsY - shouldersY > RACK_MAX_BELOW_SHOULDERS + RACK_LEFT_MARGIN
+    }
+
+    /** Bar in the rack: the wrists are near the shoulders (a missing value passes). */
+    private fun isRacked(state: ExercisePhaseState): Boolean {
+        val wristsY = state.currentWristsY
+        val shouldersY = state.currentShouldersY
+        return wristsY == null || shouldersY == null || wristsY - shouldersY < RACK_MAX_BELOW_SHOULDERS
     }
 
     /**
@@ -379,9 +503,9 @@ class CleanStrategy @Inject constructor(
         }
 
         // Still extended from the pull is not yet a recovery: wait for any re-bend to show.
-        val settled = state.catchTime?.let { poseResult.timestampUs / 1000 - it >= ExerciseThresholds.Catch.SETTLE_MS } ?: true
+        val settled = catchSettled(state, poseResult.timestampUs)
 
-        if (recoveryAchieved && settled) {
+        if (recoveryAchieved && settled && isRacked(state)) {
             logger.d(TAG, "Phase: CONCENTRIC/CATCH -> TOP/LOCKOUT (rep completed)")
             return PhaseTransitionResult(
                 newState = state.withCurrentPhase(MovementPhase.TOP),
@@ -414,28 +538,28 @@ class CleanStrategy @Inject constructor(
             )
         }
 
+        // Wrists returning to near starting (floor) position, or the bar lowered out of the rack
         val startingWristsY = state.startingWristsY
-
-        if (startingWristsY != null) {
-            // Wrists returning to near starting (floor) position
-            val returnDistance = abs(wristsY - startingWristsY)
-            if (returnDistance <= criteriaRef.get().returnTolerance.value) {
-                logger.d(TAG, "Phase: TOP/LOCKOUT -> IDLE (bar returned to floor)")
-                return PhaseTransitionResult(
-                    newState = state
-                        .withCurrentPhase(MovementPhase.IDLE)
-                        .withOlympicLiftData(
-                            peakPullVelocity = null,
-                            catchPosition = null,
-                            firstPullStartTime = null,
-                            secondPullStartTime = null,
-                            catchTime = null
-                        )
-                        .withPreviousPositions(wristsY = null, hipsY = null, timestamp = null),
-                    repCompleted = false,
-                    debugInfo = "Bar on floor, ready for next rep"
-                )
-            }
+        val backOnFloor = startingWristsY != null &&
+            abs(wristsY - startingWristsY) <= criteriaRef.get().returnTolerance.value
+        if (backOnFloor || leftRack(state, wristsY)) {
+            logger.d(TAG, "Phase: TOP/LOCKOUT -> IDLE (bar lowered)")
+            return PhaseTransitionResult(
+                newState = state
+                    .withCurrentPhase(MovementPhase.IDLE)
+                    .withOlympicLiftData(
+                        peakPullVelocity = null,
+                        catchPosition = null,
+                        firstPullStartTime = null,
+                        secondPullStartTime = null,
+                        catchTime = null
+                    )
+                    // The start is where the bar is now; waiting follows it down to where it rests.
+                    .withStartingWristsY(wristsY)
+                    .withPreviousPositions(wristsY = null, hipsY = null, timestamp = null),
+                repCompleted = false,
+                debugInfo = "Bar lowered, ready for next rep"
+            )
         }
 
         return PhaseTransitionResult(
