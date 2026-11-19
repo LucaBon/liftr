@@ -221,6 +221,21 @@ class WorkoutViewModel @Inject constructor(
     /** Tap re-analyses in flight, by raw recording path: which set each will replace. */
     private val pendingReanalyses = mutableMapOf<String, PlateReanalysis>()
 
+    /**
+     * What each analysis handed to the service was asked to do, by recording path, so a failed
+     * one can be run again exactly as it was (lift, load, calibration, tempo and capture rate
+     * of the time, not the athlete's current selection).
+     */
+    private class AnalysisRequest(
+        val exercise: ExerciseType,
+        val weight: Kilograms,
+        val targetReps: Int,
+        val calibration: CalibrationData,
+        val tempoPrescription: TempoPrescription?,
+        val plateSeed: Pair<Float, Float>?
+    )
+    private val analysisRequests = mutableMapOf<String, AnalysisRequest>()
+
     /** Capture rate of each analyzed recording, so a re-analysis reads the file the same way. */
     private val analysisCaptureFps = mutableMapOf<String, Int?>()
     private var workoutStartTime: Long = 0L
@@ -376,6 +391,7 @@ class WorkoutViewModel @Inject constructor(
                     is VideoAnalysisService.AnalysisState.Error -> {
                         logger.e(TAG, "Analysis error: ${result.message}")
                         analysisSettled()
+                        recordFailure(result.recordingPath, result.message)
                         // An analysis that failed to start never ran, so no
                         // Idle follows to drop its banner: drop it here unless
                         // another analysis is still running.
@@ -409,8 +425,46 @@ class WorkoutViewModel @Inject constructor(
         }
     }
 
+    /**
+     * An analysis that finished no longer needs its request. A [VideoAnalysisService.AnalysisState.Complete]
+     * always carries its source path; requests left behind are errors without a recording path.
+     */
+    private fun forgetRequest(recordingPath: String?) {
+        recordingPath?.let {
+            analysisRequests.remove(it)
+            dropFailedAnalysis(it)
+        }
+    }
+
+    /**
+     * Keeps a failed analysis that left its recording behind, so it can be retried. A repeat
+     * failure replaces its entry where it stands.
+     */
+    private fun recordFailure(path: String?, message: String) {
+        val request = path?.let { analysisRequests[it] } ?: return
+        val failed = FailedAnalysis(
+            recordingPath = path,
+            exercise = request.exercise,
+            weight = request.weight,
+            targetReps = RepCount(request.targetReps),
+            message = message,
+            failedAtMs = System.currentTimeMillis()
+        )
+        _uiState.update { state ->
+            val known = state.failedAnalyses.any { it.recordingPath == path }
+            state.copy(
+                failedAnalyses = if (known) {
+                    state.failedAnalyses.map { if (it.recordingPath == path) failed else it }
+                } else {
+                    state.failedAnalyses + failed
+                }
+            )
+        }
+    }
+
     private fun onAnalysisComplete(state: VideoAnalysisService.AnalysisState.Complete) {
         analysisSettled()
+        forgetRequest(state.sourceVideoPath)
         val playbackFile = java.io.File(state.recordedVideoPath)
             .takeIf { it.exists() && it.length() > 0 }
         val tapped = state.sourceVideoPath?.let { pendingReanalyses.remove(it) }
@@ -1545,17 +1599,31 @@ class WorkoutViewModel @Inject constructor(
     ) {
         val state = _uiState.value
         analysisCaptureFps[videoFile.absolutePath] = captureFps
+        val request = AnalysisRequest(
+            exercise = reanalyzing?.exerciseType ?: state.selectedExercise,
+            weight = reanalyzing?.weight ?: state.weight,
+            targetReps = reanalyzing?.targetReps?.value ?: state.targetReps.value,
+            calibration = calibration,
+            tempoPrescription = if (state.tempoModeEnabled) state.tempoPrescription else null,
+            plateSeed = plateSeed
+        )
+        analysisRequests[videoFile.absolutePath] = request
+        dispatchAnalysis(videoFile, request)
+    }
+
+    /** Hands [request] for [videoFile] to the service under the current owner; the caller has counted it in flight. */
+    private fun dispatchAnalysis(videoFile: File, request: AnalysisRequest) {
         val intent = VideoAnalysisService.createIntent(
             context = context,
             owner = analysisOwner.value,
             videoFile = videoFile,
-            exerciseType = reanalyzing?.exerciseType ?: state.selectedExercise,
-            weight = reanalyzing?.weight ?: state.weight,
-            targetReps = reanalyzing?.targetReps?.value ?: state.targetReps.value,
-            calibrationData = calibration,
-            tempoPrescription = if (state.tempoModeEnabled) state.tempoPrescription else null,
-            knownCaptureFps = captureFps,
-            plateSeed = plateSeed
+            exerciseType = request.exercise,
+            weight = request.weight,
+            targetReps = request.targetReps,
+            calibrationData = request.calibration,
+            tempoPrescription = request.tempoPrescription,
+            knownCaptureFps = analysisCaptureFps[videoFile.absolutePath],
+            plateSeed = request.plateSeed
         )
         try {
             ContextCompat.startForegroundService(context, intent)
@@ -1574,7 +1642,17 @@ class WorkoutViewModel @Inject constructor(
         // The recording stays on disk: it is the athlete's only copy of the set.
         logger.e(TAG, "Could not start the analysis service; recording kept at ${videoFile.absolutePath}", cause)
         analysisSettled()
-        _uiState.update { it.copy(analysisError = context.getString(R.string.analysis_start_failed)) }
+        val message = context.getString(R.string.analysis_start_failed)
+        recordFailure(videoFile.absolutePath, message)
+        // Nothing ran, so no Idle follows to drop the placeholder: drop it unless another analysis runs.
+        val running = VideoAnalysisService.analysisState.value !is VideoAnalysisService.AnalysisState.Idle
+        _uiState.update {
+            if (running) {
+                it.copy(analysisError = message)
+            } else {
+                it.copy(analysisError = message, analysisProgress = null, analysisProgressDismissed = false)
+            }
+        }
     }
 
     /**
@@ -1881,18 +1959,76 @@ class WorkoutViewModel @Inject constructor(
             VideoAnalysisService.release(analysisOwner.value)
             analysisOwner.value = java.util.UUID.randomUUID().toString()
             // Their plate re-analyses are over with them; the bus deletes those recordings.
-            pendingReanalyses.clear()
+            pendingReanalyses.keys.retainAll(_uiState.value.failedAnalyses.map { it.recordingPath }.toSet())
+            // The requests of the analyses in flight go with them. Failed entries stay: the athlete
+            // did not discard those, and a retry dispatches under the new owner.
+            val failedPaths = _uiState.value.failedAnalyses.map { it.recordingPath }.toSet()
+            analysisRequests.keys.retainAll(failedPaths)
             // An idle service will never emit again to drop the placeholder a stop shows while
             // its file is written. A busy one keeps driving the banner with its own state: that
             // is the global queue (the athlete's other analyses too), so it is left alone.
             val serviceIdle = VideoAnalysisService.analysisState.value is VideoAnalysisService.AnalysisState.Idle
             _uiState.update {
                 if (serviceIdle) {
-                    it.copy(analysesInFlight = 0, analysisProgress = null, analysisProgressDismissed = false)
+                    it.copy(
+                        analysesInFlight = 0,
+                        analysisProgress = null,
+                        analysisProgressDismissed = false,
+                        failedAnalyses = it.failedAnalyses.map { f -> f.copy(retrying = false) }
+                    )
                 } else {
-                    it.copy(analysesInFlight = 0)
+                    it.copy(
+                        analysesInFlight = 0,
+                        failedAnalyses = it.failedAnalyses.map { f -> f.copy(retrying = false) }
+                    )
                 }
             }
+        }
+    }
+
+    /**
+     * Runs a failed analysis again with the lift, load, calibration and tempo it had, whatever
+     * is selected now. It goes through the normal hand-over: counted in flight, under the
+     * current owner. The entry stays in place marked retrying, so a second call does nothing;
+     * success removes it ([forgetRequest]) and a failure, also a refused start, updates it in
+     * place ([recordFailure]).
+     */
+    fun retryFailedAnalysis(recordingPath: String) {
+        val request = analysisRequests[recordingPath]
+        val entry = _uiState.value.failedAnalyses.firstOrNull { it.recordingPath == recordingPath }
+        if (request == null || entry == null || entry.retrying) return
+        val videoFile = File(recordingPath)
+        if (videoFile.exists()) {
+            _uiState.update {
+                it.copy(
+                    failedAnalyses = it.failedAnalyses.map { f ->
+                        if (f.recordingPath == recordingPath) f.copy(retrying = true) else f
+                    },
+                    analysisProgress = it.analysisProgress ?: AnalysisProgress(0, 1, 0f, 0),
+                    analysisProgressDismissed = false,
+                    analysesInFlight = it.analysesInFlight + 1
+                )
+            }
+            dispatchAnalysis(videoFile, request)
+        } else {
+            dropFailedAnalysis(recordingPath)
+            logger.w(TAG, "Retry skipped, recording gone: $recordingPath")
+            analysisRequests.remove(recordingPath)
+            pendingReanalyses.remove(recordingPath)
+            _uiState.update { it.copy(analysisError = context.getString(R.string.analysis_retry_recording_gone)) }
+        }
+    }
+
+    /** Forgets a failed analysis; its recording stays on disk for the sweep. */
+    fun dismissFailedAnalysis(recordingPath: String) {
+        dropFailedAnalysis(recordingPath)
+        analysisRequests.remove(recordingPath)
+        pendingReanalyses.remove(recordingPath)
+    }
+
+    private fun dropFailedAnalysis(recordingPath: String) {
+        _uiState.update {
+            it.copy(failedAnalyses = it.failedAnalyses.filterNot { f -> f.recordingPath == recordingPath })
         }
     }
 
@@ -1983,19 +2119,28 @@ class WorkoutViewModel @Inject constructor(
         )
     }
 
+    private var gallerySaveInProgress = false
+
     /** Copy the annotated workout video into the device gallery. */
     fun saveAnnotatedVideoToGallery() {
         val info = _uiState.value.annotatedVideo ?: return
+        if (gallerySaveInProgress) return  // a second tap would copy the video again
+        gallerySaveInProgress = true
         viewModelScope.launch {
-            val saved = runCatching {
-                videoShareManager.saveToGallery(java.io.File(info.path))
-            }.getOrDefault(false)
-            val message = if (saved) {
-                context.getString(R.string.video_saved_to_gallery)
-            } else {
-                context.getString(R.string.video_save_failed)
+            try {
+                // A large video copy: off the main thread. The message is set back on main below.
+                val saved = withContext(Dispatchers.IO) {
+                    runCatching { videoShareManager.saveToGallery(java.io.File(info.path)) }.getOrDefault(false)
+                }
+                val message = if (saved) {
+                    context.getString(R.string.video_saved_to_gallery)
+                } else {
+                    context.getString(R.string.video_save_failed)
+                }
+                _uiState.update { it.copy(videoMessage = message) }
+            } finally {
+                gallerySaveInProgress = false
             }
-            _uiState.update { it.copy(videoMessage = message) }
         }
     }
 

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="analysis_retry_recording_gone">The recording is no longer available, so it cannot be analyzed again.</string>
+</resources>

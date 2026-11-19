@@ -98,7 +98,14 @@ data class WorkoutState(
      */
     val pendingResults: List<PendingSetResult> = emptyList(),
     /** Before a jump set: the camera sees the athlete from the front instead of side-on. */
-    val cameraViewWarning: Boolean = false
+    val cameraViewWarning: Boolean = false,
+    /**
+     * Analyses that failed but left their recording on disk, oldest first, each with what
+     * the athlete needs to recognise it. One stays until it is retried, dismissed or the
+     * screen is left. A retry marks it [FailedAnalysis.retrying]; success removes it and a
+     * repeat failure updates it in place.
+     */
+    val failedAnalyses: List<FailedAnalysis> = emptyList()
 ) {
     /** Finished analyses whose summary has not been opened yet. */
     val unseenAnalysisCount: Int get() = pendingResults.size
@@ -127,6 +134,24 @@ data class WorkoutState(
 
 /** What leaving the workout screen has to ask first. */
 enum class LeaveDialog { NONE, STOP_RECORDING, WAIT_FOR_ANALYSIS, SAVE }
+
+/**
+ * An analysis that failed with its recording still on disk, as it was asked for: the lift
+ * and load are the original ones, whatever the athlete has selected since.
+ *
+ * @property recordingPath Identifies the entry (one analysis per recording at a time)
+ * @property failedAtMs Wall-clock time the failure reached the screen
+ */
+data class FailedAnalysis(
+    val recordingPath: String,
+    val exercise: ExerciseType,
+    val weight: Kilograms,
+    val targetReps: RepCount,
+    val message: String,
+    val failedAtMs: Long,
+    /** A retry is running: the entry stays in its place until it succeeds or fails again. */
+    val retrying: Boolean = false
+)
 
 /** A finished analysis whose summary has not been opened yet. */
 data class PendingSetResult(

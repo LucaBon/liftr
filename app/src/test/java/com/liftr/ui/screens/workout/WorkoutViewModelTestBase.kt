@@ -13,6 +13,7 @@ import com.liftr.domain.model.CalibrationData
 import com.liftr.domain.model.ExerciseType
 import com.liftr.domain.model.RepQualityScore
 import com.liftr.domain.model.SetSummary
+import com.liftr.domain.model.TempoPrescription
 import com.liftr.domain.model.Workout
 import com.liftr.domain.repository.CalibrationRepository
 import com.liftr.domain.repository.CustomExerciseRepository
@@ -102,6 +103,29 @@ abstract class WorkoutViewModelTestBase {
     /** Owners handed to [VideoAnalysisService.createIntent], one per analysis handed over. */
     protected val handedOverOwners = mutableListOf<String>()
 
+    /** What each analysis handed to the service was asked to analyze, oldest first. */
+    protected data class HandedOver(
+        val file: java.io.File,
+        val exercise: ExerciseType,
+        val weight: Kilograms,
+        val targetReps: Int,
+        val calibration: CalibrationData,
+        val tempo: TempoPrescription?,
+        val captureFps: Int?,
+        val plateSeed: Pair<Float, Float>?
+    )
+    protected val handedOverRequests = mutableListOf<HandedOver>()
+
+    /** The stored calibration; a test can change it after a set was handed over. */
+    protected val calibration = MutableStateFlow<CalibrationData?>(
+        CalibrationData(pixelsPerMeter = 500f, userHeight = 1.8f, shoulderWidth = 0.45f)
+    )
+    protected val tempoEnabled = MutableStateFlow(false)
+    protected val tempoNotation = MutableStateFlow("")
+    protected val cameraManager = mockk<CameraManager>(relaxed = true)
+
+    protected val videoShareManager = mockk<VideoShareManager>(relaxed = true)
+
     /** The event callback of every recording started, oldest first. */
     protected val recordingCallbacks = mutableListOf<(VideoRecordEvent) -> Unit>()
     protected val releasedOwners = mutableListOf<String>()
@@ -131,6 +155,17 @@ abstract class WorkoutViewModelTestBase {
             VideoAnalysisService.createIntent(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
         } answers {
             handedOverOwners += secondArg<String>()
+            handedOverRequests += HandedOver(
+                file = thirdArg(),
+                exercise = arg(3),
+                // A value class may arrive boxed or as its raw float.
+                weight = arg<Any>(4).let { it as? Kilograms ?: Kilograms(it as Float) },
+                targetReps = arg(5),
+                calibration = arg(6),
+                tempo = arg(7),
+                captureFps = arg(8),
+                plateSeed = arg(9)
+            )
             mockk<Intent>(relaxed = true)
         }
     }
@@ -163,10 +198,10 @@ abstract class WorkoutViewModelTestBase {
         every { settingsRepository.getStringSetting(any(), any()) } answers { flowOf(secondArg<String>()) }
         every { settingsRepository.getStringSetting("analysis_mode", any()) } returns analysisMode
         every { settingsRepository.getBooleanSetting("lightweight_rep_counter", any()) } returns repCounterSetting
+        every { settingsRepository.getBooleanSetting("tempo_mode_enabled", any()) } returns tempoEnabled
+        every { settingsRepository.getStringSetting("last_tempo_prescription", any()) } returns tempoNotation
         val calibrationRepository = mockk<CalibrationRepository>()
-        every { calibrationRepository.getCalibrationData() } returns flowOf(
-            CalibrationData(pixelsPerMeter = 500f, userHeight = 1.8f, shoulderWidth = 0.45f)
-        )
+        every { calibrationRepository.getCalibrationData() } returns calibration
         val customExerciseRepository = mockk<CustomExerciseRepository>()
         every { customExerciseRepository.getExerciseNames() } returns flowOf(emptyList())
         val poseDetector = mockk<IPoseDetector>(relaxed = true)
@@ -186,8 +221,8 @@ abstract class WorkoutViewModelTestBase {
             videoRecordingManager = videoRecordingManager,
             postExerciseRecorder = postExerciseRecorder,
             videoStorageRepository = videoStorageRepository,
-            videoShareManager = mockk<VideoShareManager>(relaxed = true),
-            cameraManager = mockk<CameraManager>(relaxed = true),
+            videoShareManager = videoShareManager,
+            cameraManager = cameraManager,
             poseDetector = poseDetector,
             realTimeModeGate = realTimeModeGate,
             context = context,
