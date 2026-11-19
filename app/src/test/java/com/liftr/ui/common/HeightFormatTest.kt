@@ -30,4 +30,11 @@ class HeightFormatTest {
             assertEquals(cm.toString(), formatCm(cm / 100f))
         }
     }
+
+    @Test
+    fun `a non finite height is an empty field`() {
+        assertEquals("", formatCm(Float.NaN))
+        assertEquals("", formatCm(Float.POSITIVE_INFINITY))
+        assertEquals("", formatCm(Float.NEGATIVE_INFINITY))
+    }
 }

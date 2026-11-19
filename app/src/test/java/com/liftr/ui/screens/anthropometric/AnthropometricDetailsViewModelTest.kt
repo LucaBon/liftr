@@ -120,4 +120,88 @@ class AnthropometricDetailsViewModelTest {
         openAndSave { it.onUserHeightChanged("182") }
         assertEquals(1.82f, store.calibrationData.first()!!.userHeight, 1e-6f)
     }
+
+    /** Stores [data] as the calibration and returns what the store hands back. */
+    private suspend fun storeAnthropometrics(data: AnthropometricData): AnthropometricData {
+        store.saveCalibration(CalibrationData(800f, data.userHeight, 0.41f, data))
+        return store.calibrationData.first()!!.anthropometricData!!
+    }
+
+    private suspend fun stored(): AnthropometricData = store.calibrationData.first()!!.anthropometricData!!
+
+    /** The save stamps a new capture time on purpose; everything else must match. */
+    private fun AnthropometricData.sameButStamp(other: AnthropometricData) =
+        copy(captureTimestamp = other.captureTimestamp)
+
+    @Test
+    fun `an untouched height keeps a stored value the text cannot reproduce`() = runBlocking {
+        // 1.8555 m is shown as "185.6": re-parsing the text would store 1.856.
+        val original = storeAnthropometrics(AnthropometricData.getDefaultRatios(1.8555f, 82.5f))
+
+        editAnotherMeasurementAndSave()
+
+        assertEquals(1.8555f, store.calibrationData.first()!!.userHeight, 0f)
+        assertEquals(1.8555f, storedJsonHeight(), 0f)
+        assertEquals(original.userHeight, stored().userHeight, 0f)
+    }
+
+    @Test
+    fun `an untouched save changes no stored ratio and not the weight`() = runBlocking {
+        val original = storeAnthropometrics(AnthropometricData.getDefaultRatios(1.8555f, 82.5f))
+
+        openAndSave { }
+
+        assertEquals(original, stored().sameButStamp(original))
+        assertEquals(82.5f, stored().userWeight!!, 0f)
+    }
+
+    @Test
+    fun `five consecutive untouched saves still equal the original`() = runBlocking {
+        val original = storeAnthropometrics(AnthropometricData.getDefaultRatios(1.51f, 82.5f))
+
+        repeat(5) { openAndSave { } }
+
+        assertEquals(original, stored().sameButStamp(original))
+    }
+
+    @Test
+    fun `editing one segment changes only that ratio`() = runBlocking {
+        val original = storeAnthropometrics(AnthropometricData.getDefaultRatios(1.8555f, 82.5f))
+
+        openAndSave { it.onTorsoHeightChanged("50") }
+
+        val saved = stored()
+        assertEquals(0.5f / 1.8555f, saved.torsoHeightRatio, 1e-6f)
+        assertEquals(original.copy(torsoHeightRatio = saved.torsoHeightRatio), saved.sameButStamp(original))
+    }
+
+    @Test
+    fun `a 12 cm segment of a 151 cm athlete survives repeated saves`() = runBlocking {
+        val seed = AnthropometricData.getDefaultRatios(1.51f, 70f).copy(neckHeightRatio = 0.12f / 1.51f)
+        val original = storeAnthropometrics(seed)
+
+        repeat(3) { openAndSave { } }
+
+        assertEquals(original.neckHeightRatio, stored().neckHeightRatio, 0f)
+    }
+
+    @Test
+    fun `a failed save shows the error and does not close the screen`() = runBlocking {
+        val original = storeAnthropometrics(AnthropometricData.getDefaultRatios(1.80f, 82.5f))
+        val failing = object : DataStore<Preferences> by prefs {
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+                throw java.io.IOException("disk full")
+        }
+        val vm = AnthropometricDetailsViewModel(
+            CalibrationRepositoryImpl(SettingsDataStore(failing), mockk(relaxed = true))
+        )
+        withTimeout(TIMEOUT_MS) { vm.uiState.first { it.hasData } }
+        vm.onShoulderWidthChanged("43")
+        var completed = false
+        vm.onSave { completed = true }
+        withTimeout(TIMEOUT_MS) { vm.uiState.first { it.errorMessage != null } }
+
+        assertEquals(false, completed)
+        assertEquals(original, stored())
+    }
 }

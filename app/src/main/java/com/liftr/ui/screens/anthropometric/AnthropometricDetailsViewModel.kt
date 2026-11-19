@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.liftr.domain.model.AnthropometricData
 import com.liftr.domain.repository.CalibrationRepository
 import com.liftr.ui.common.formatCm
+import com.liftr.ui.common.formatWeightInput
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,17 +35,17 @@ class AnthropometricDetailsViewModel @Inject constructor(
                 // Convert measurements to centimeters for user display
                 _uiState.value = _uiState.value.copy(
                     userHeight = formatCm(anthropometricData.userHeight),
-                    neckHeight = (anthropometricData.getNeckHeight() * 100).toInt().toString(),
-                    torsoHeight = (anthropometricData.getTorsoHeight() * 100).toInt().toString(),
-                    upperLegHeight = (anthropometricData.getUpperLegHeight() * 100).toInt().toString(),
-                    lowerLegHeight = (anthropometricData.getLowerLegHeight() * 100).toInt().toString(),
-                    shoulderWidth = (anthropometricData.getShoulderWidth() * 100).toInt().toString(),
-                    hipWidth = (anthropometricData.getHipWidth() * 100).toInt().toString(),
-                    upperArmLength = (anthropometricData.getUpperArmLength() * 100).toInt().toString(),
-                    forearmLength = (anthropometricData.getForearmLength() * 100).toInt().toString(),
-                    thighLength = (anthropometricData.getThighLength() * 100).toInt().toString(),
-                    shinLength = (anthropometricData.getShinLength() * 100).toInt().toString(),
-                    userWeight = anthropometricData.userWeight?.toInt()?.toString() ?: "",
+                    neckHeight = formatCm(anthropometricData.getNeckHeight()),
+                    torsoHeight = formatCm(anthropometricData.getTorsoHeight()),
+                    upperLegHeight = formatCm(anthropometricData.getUpperLegHeight()),
+                    lowerLegHeight = formatCm(anthropometricData.getLowerLegHeight()),
+                    shoulderWidth = formatCm(anthropometricData.getShoulderWidth()),
+                    hipWidth = formatCm(anthropometricData.getHipWidth()),
+                    upperArmLength = formatCm(anthropometricData.getUpperArmLength()),
+                    forearmLength = formatCm(anthropometricData.getForearmLength()),
+                    thighLength = formatCm(anthropometricData.getThighLength()),
+                    shinLength = formatCm(anthropometricData.getShinLength()),
+                    userWeight = anthropometricData.userWeight?.let { formatWeightInput(it) } ?: "",
                     hasData = true,
                     captureQuality = anthropometricData.captureQuality,
                     alignmentMessage = anthropometricData.alignmentMessage,
@@ -125,33 +126,38 @@ class AnthropometricDetailsViewModel @Inject constructor(
                     return@launch
                 }
 
-                val neckHeight = state.neckHeight.toFloatOrNull()?.div(100) ?: originalData.getNeckHeight()
-                val torsoHeight = state.torsoHeight.toFloatOrNull()?.div(100) ?: originalData.getTorsoHeight()
-                val upperLegHeight = state.upperLegHeight.toFloatOrNull()?.div(100) ?: originalData.getUpperLegHeight()
-                val lowerLegHeight = state.lowerLegHeight.toFloatOrNull()?.div(100) ?: originalData.getLowerLegHeight()
-                val shoulderWidth = state.shoulderWidth.toFloatOrNull()?.div(100) ?: originalData.getShoulderWidth()
-                val hipWidth = state.hipWidth.toFloatOrNull()?.div(100) ?: originalData.getHipWidth()
-                val upperArmLength = state.upperArmLength.toFloatOrNull()?.div(100) ?: originalData.getUpperArmLength()
-                val forearmLength = state.forearmLength.toFloatOrNull()?.div(100) ?: originalData.getForearmLength()
-                val thighLength = state.thighLength.toFloatOrNull()?.div(100) ?: originalData.getThighLength()
-                val shinLength = state.shinLength.toFloatOrNull()?.div(100) ?: originalData.getShinLength()
-                val userWeight = state.userWeight.toFloatOrNull()
+                // A field whose text is unchanged keeps its stored ratio (the text is rounded to
+                // 0.1 cm and must not leak back into the data). A changed text is centimetres.
+                fun ratio(text: String, storedMeters: Float, storedRatio: Float): Float {
+                    val unchanged = text == formatCm(storedMeters)
+                    return when {
+                        unchanged && userHeight == originalData.userHeight -> storedRatio
+                        unchanged -> storedMeters / userHeight
+                        else -> (text.toFloatOrNull()?.div(100) ?: storedMeters) / userHeight
+                    }
+                }
+                val shownWeight = originalData.userWeight?.let { formatWeightInput(it) }.orEmpty()
+                val userWeight = if (state.userWeight == shownWeight) {
+                    originalData.userWeight
+                } else {
+                    state.userWeight.toFloatOrNull()
+                }
 
                 // Create updated anthropometric data with new ratios
                 val updatedData = AnthropometricData(
                     headHeightRatio = originalData.headHeightRatio, // Keep original (not editable)
-                    neckHeightRatio = neckHeight / userHeight,
-                    torsoHeightRatio = torsoHeight / userHeight,
-                    upperLegHeightRatio = upperLegHeight / userHeight,
-                    lowerLegHeightRatio = lowerLegHeight / userHeight,
+                    neckHeightRatio = ratio(state.neckHeight, originalData.getNeckHeight(), originalData.neckHeightRatio),
+                    torsoHeightRatio = ratio(state.torsoHeight, originalData.getTorsoHeight(), originalData.torsoHeightRatio),
+                    upperLegHeightRatio = ratio(state.upperLegHeight, originalData.getUpperLegHeight(), originalData.upperLegHeightRatio),
+                    lowerLegHeightRatio = ratio(state.lowerLegHeight, originalData.getLowerLegHeight(), originalData.lowerLegHeightRatio),
                     footHeightRatio = originalData.footHeightRatio, // Keep original (not editable)
-                    shoulderWidthRatio = shoulderWidth / userHeight,
-                    hipWidthRatio = hipWidth / userHeight,
+                    shoulderWidthRatio = ratio(state.shoulderWidth, originalData.getShoulderWidth(), originalData.shoulderWidthRatio),
+                    hipWidthRatio = ratio(state.hipWidth, originalData.getHipWidth(), originalData.hipWidthRatio),
                     kneeWidthRatio = originalData.kneeWidthRatio, // Keep original (not editable)
-                    upperArmLengthRatio = upperArmLength / userHeight,
-                    forearmLengthRatio = forearmLength / userHeight,
-                    thighLengthRatio = thighLength / userHeight,
-                    shinLengthRatio = shinLength / userHeight,
+                    upperArmLengthRatio = ratio(state.upperArmLength, originalData.getUpperArmLength(), originalData.upperArmLengthRatio),
+                    forearmLengthRatio = ratio(state.forearmLength, originalData.getForearmLength(), originalData.forearmLengthRatio),
+                    thighLengthRatio = ratio(state.thighLength, originalData.getThighLength(), originalData.thighLengthRatio),
+                    shinLengthRatio = ratio(state.shinLength, originalData.getShinLength(), originalData.shinLengthRatio),
                     userWeight = userWeight,
                     userHeight = userHeight,
                     captureTimestamp = System.currentTimeMillis(),
@@ -159,9 +165,15 @@ class AnthropometricDetailsViewModel @Inject constructor(
                 )
 
                 // Save to DataStore
-                calibrationRepository.saveAnthropometricData(updatedData)
-                _uiState.value = _uiState.value.copy(errorMessage = null)
-                onComplete()
+                val result = calibrationRepository.saveAnthropometricData(updatedData)
+                if (result.isSuccess) {
+                    _uiState.value = _uiState.value.copy(errorMessage = null)
+                    onComplete()
+                } else {
+                    _uiState.value = _uiState.value.copy(
+                        errorMessage = "Failed to save: ${result.exceptionOrNull()?.message ?: "Unknown error"}"
+                    )
+                }
             } catch (e: Exception) {
                 // IMPROVE-8: Surface error to UI instead of silently swallowing
                 _uiState.value = _uiState.value.copy(

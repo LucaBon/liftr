@@ -4,6 +4,7 @@ import androidx.camera.core.ImageProxy
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.liftr.BuildConfig
+import com.liftr.domain.calculator.AlignmentIssue
 import com.liftr.domain.model.AnthropometricData
 import com.liftr.domain.repository.CalibrationRepository
 import com.liftr.domain.model.CalibrationData
@@ -98,7 +99,10 @@ class AnthropometricCalibrationViewModel @Inject constructor(
                     state.copy(
                         poseResult = poseResult,
                         calibrationQuality = quality,
-                        bodyCenterX = alignmentResult.bodyCenterX,
+                        // Without key landmarks the centre is the 0.5 default, not a measurement
+                        bodyCenterX = alignmentResult.bodyCenterX.takeIf {
+                            alignmentResult.issue != AlignmentIssue.INSUFFICIENT_LANDMARKS
+                        },
                         alignmentMessage = alignmentResult.message
                     )
                 }

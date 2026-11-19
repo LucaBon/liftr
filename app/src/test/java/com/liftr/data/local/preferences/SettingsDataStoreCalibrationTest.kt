@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.liftr.data.repository.CalibrationRepositoryImpl
 import com.liftr.data.repository.SettingsRepositoryImpl
 import com.liftr.domain.model.AnthropometricData
 import com.liftr.domain.model.CalibrationData
@@ -156,6 +157,17 @@ class SettingsDataStoreCalibrationTest {
         collector.cancel()
 
         assertEquals(emptyList<Pair<Float?, Boolean?>>(), seen.filter { it.first == 1.82f && it.second != true })
+        // Neither half may land first: no state with the flag set but the old height.
+        assertEquals(emptyList<Pair<Float?, Boolean?>>(), seen.filter { it.second == true && it.first != 1.82f })
+    }
+
+    @Test
+    fun `the repository forwards the default flag to the store`() = runBlocking {
+        val repo = CalibrationRepositoryImpl(store, mockk(relaxed = true))
+        assertEquals(true, repo.saveCalibration(bareCalibration(1.70f), true).isSuccess)
+        assertEquals(true, flag())
+        repo.saveCalibration(bareCalibration(1.82f), false)
+        assertEquals(false, flag())
     }
 
     @Test
