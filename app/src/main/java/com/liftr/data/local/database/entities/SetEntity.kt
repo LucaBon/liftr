@@ -5,7 +5,9 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.liftr.domain.model.ExerciseType
+import kotlinx.serialization.Serializable
 
+@Serializable
 @Entity(
     tableName = "sets",
     foreignKeys = [

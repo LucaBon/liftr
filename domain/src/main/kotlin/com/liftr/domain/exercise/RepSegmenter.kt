@@ -122,6 +122,15 @@ object RepSegmenter {
     /** How close to the standing height the bar must come back for a rep, m. */
     const val RETURN_TOLERANCE = 0.03f
 
+    /** Share of the descent a rep must recover to count as locked out below the height it started from. */
+    const val LOCKOUT_SHARE = 0.85f
+
+    /** Most a lifter settles between reps, m; a lower rest is judged by where the bar goes next. */
+    private const val SETTLE_DROP = 0.05f
+
+    /** A bar that stays put this long near the top has finished its rep; a shorter stop may be a sticking point, µs. */
+    const val SETTLED_US = 1_000_000L
+
     /** Band below the standing height that still counts as the top, m. */
     const val TOP_TOLERANCE = 0.02f
 
@@ -131,7 +140,15 @@ object RepSegmenter {
     /** A dip below the top is reported as a shallow rejection from this share of the minimum descent. */
     private const val MIN_DIP_SHARE = 0.5f
 
-    private class Plateau(val start: Int, val end: Int, val level: Float)
+    private class Plateau(val start: Int, val end: Int, val level: Float) {
+        fun restUs(samples: List<Sample>): Long = samples[end].timestampUs - samples[start].timestampUs
+
+        /** The first sample up at this lockout after the bottom of the rep that left the top at [descent]. */
+        fun arrival(samples: List<Sample>, descent: Int): Int {
+            val bottom = (descent..start).minBy { samples[it].height }
+            return (bottom..start).first { samples[it].height >= level - RETURN_TOLERANCE }
+        }
+    }
 
     /**
      * @param minDescent bar travel away from the resting height a rep needs
@@ -190,6 +207,7 @@ object RepSegmenter {
         // Plateaus starting before this index belong to an earlier rep (a long pause at its bottom).
         var plateausFrom = 0
         var standing: Plateau? = null
+        var nextPlateau = 0
         // Diagnostics only: a dip below the top that never reached minDescent.
         var dipStart = -1
         var dipLow = 0f
@@ -208,7 +226,10 @@ object RepSegmenter {
         }
         var i = 0
         while (i < samples.size) {
-            plateaus.lastOrNull { it.end < i && it.start >= plateausFrom }?.let { standing = it }
+            while (nextPlateau < plateaus.size && plateaus[nextPlateau].end < i) {
+                val candidate = plateaus[nextPlateau++]
+                if (candidate.start >= plateausFrom && isTop(samples, candidate, standing)) standing = candidate
+            }
             val top = standing?.level
             if (top != null && i >= from) {
                 val h = samples[i].height
@@ -224,7 +245,9 @@ object RepSegmenter {
             dipStart = -1
             dipUnmeasured = false
             val descent = i
-            val back = (descent until samples.size).firstOrNull { samples[it].height >= top - RETURN_TOLERANCE }
+            val returned = (descent until samples.size).firstOrNull { samples[it].height >= top - RETURN_TOLERANCE }
+            val lowLockout = lowLockout(samples, plateaus, top, descent, returned)
+            val back = lowLockout?.arrival(samples, descent) ?: returned
             if (back == null) {
                 rejections += Rejection(
                     RejectionReason.NEVER_RETURNED, descent, samples.lastIndex, samples[descent].timestampUs,
@@ -241,6 +264,8 @@ object RepSegmenter {
             if (rep != null) {
                 reps += rep
                 plateausFrom = rep.concentricStart
+                // The next rep leaves from where this one locked out, also when it was short of the old top.
+                if (lowLockout != null) standing = lowLockout
                 from = rep.concentricEnd + 1
             } else {
                 from = back + 1
@@ -248,6 +273,55 @@ object RepSegmenter {
             i = from
         }
         return reps
+    }
+
+    /**
+     * Whether the bar resting at [candidate] is at the top of the reps, rather than stalled on the
+     * way down from (or back up to) the [standing] one: a hitch in a deadlift pull, a sticking point.
+     * A plateau well below the standing one is a new top only if the bar leaves it downward and turns
+     * around at its level again; passing through it on the way up means it was a stall. A long rest
+     * just below the old top is a lifter who settled there, wherever the next rep ends.
+     */
+    private fun isTop(samples: List<Sample>, candidate: Plateau, standing: Plateau?): Boolean {
+        if (standing == null || candidate.level >= standing.level - RETURN_TOLERANCE) return true
+        val settled = standing.level - candidate.level <= SETTLE_DROP && candidate.restUs(samples) >= SETTLED_US
+        return settled || turnsAround(samples, candidate)
+    }
+
+    /** Whether the bar goes down from [plateau] and comes back up to it without soon rising past it. */
+    private fun turnsAround(samples: List<Sample>, plateau: Plateau): Boolean {
+        val band = plateau.level - RETURN_TOLERANCE..plateau.level + RETURN_TOLERANCE
+        fun leaves(from: Int) = (from until samples.size).firstOrNull { samples[it].height !in band }
+        val back = leaves(plateau.end)?.takeIf { samples[it].height < band.start }
+            ?.let { left -> (left until samples.size).firstOrNull { samples[it].height >= band.start } }
+            ?: return false
+        val next = leaves(back)
+        return next == null || samples[next].height < band.start ||
+            samples[next].timestampUs - samples[back].timestampUs >= SETTLED_US
+    }
+
+    /**
+     * Where a rep that left [top] at [descent] locked out below it: the first plateau with at least
+     * [LOCKOUT_SHARE] of the descent recovered, before the bar [returned] to the top. Null when there
+     * is none, or when it was only a sticking point: a short stop the bar went on to the top from.
+     */
+    private fun lowLockout(
+        samples: List<Sample>,
+        plateaus: List<Plateau>,
+        top: Float,
+        descent: Int,
+        returned: Int?
+    ): Plateau? {
+        val until = returned ?: samples.size
+        var low = Float.MAX_VALUE
+        var seen = descent
+        return plateaus.filter { it.start in descent + 1 until until }.firstOrNull { plateau ->
+            while (seen <= plateau.start) low = minOf(low, samples[seen++].height)
+            val wentOnUp = returned != null &&
+                (plateau.end..returned).none { samples[it].height < plateau.level - RETURN_TOLERANCE }
+            plateau.level >= low + (top - low) * LOCKOUT_SHARE &&
+                (!wentOnUp || plateau.restUs(samples) >= SETTLED_US)
+        }
     }
 
     /**

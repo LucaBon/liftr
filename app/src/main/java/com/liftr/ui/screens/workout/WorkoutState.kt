@@ -18,6 +18,9 @@ import com.liftr.domain.value.Meters
 import com.liftr.domain.value.RepCount
 import com.liftr.ui.common.UiError
 
+/** [sets] sets of an interrupted workout, back in this session or, when too old, saved as their own workout. */
+data class RecoveredSession(val sets: Int, val savedToHistory: Boolean)
+
 data class WorkoutState(
     val isActive: Boolean = false,
     val selectedExercise: ExerciseType = ExerciseType.FRONT_SQUAT,
@@ -53,6 +56,8 @@ data class WorkoutState(
     val completedSetCount: Int = 0,
     val newPersonalRecords: List<PersonalRecord> = emptyList(),
     val workoutSaved: Boolean = false,
+    /** One-shot message: sets of an interrupted workout were found on disk. */
+    val recoveredSession: RecoveredSession? = null,
     // Manual entry
     val isManualEntryMode: Boolean = false,
     val customExerciseNames: List<String> = emptyList(),
@@ -61,7 +66,8 @@ data class WorkoutState(
     val restTimerEnabled: Boolean = true,
     // Tempo training
     val tempoModeEnabled: Boolean = false,
-    val tempoPrescription: TempoPrescription? = null,
+    /** Never null: the tempo picker shows this one as selected, so it must be the one applied. */
+    val tempoPrescription: TempoPrescription = TempoPrescription.HYPERTROPHY,
     val tempoState: TempoState? = null,
     val tempoCue: TempoCue? = null,
     // Post-exercise analysis (Feature 17)

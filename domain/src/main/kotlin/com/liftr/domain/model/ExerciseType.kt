@@ -46,6 +46,9 @@ enum class ExerciseType {
      */
     fun startsWithConcentric(): Boolean = this == DEADLIFT
 
+    /** The barbell lifts tracked at the wrists from floor to catch. */
+    fun isOlympicLift(): Boolean = this == CLEAN || this == SNATCH
+
     /**
      * Whether [phase] is part of the lifting (concentric) movement whose mean
      * velocity is the rep's velocity. Squats and the bench lift in CONCENTRIC;

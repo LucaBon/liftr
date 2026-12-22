@@ -150,6 +150,7 @@ class WorkoutViewModelFeedbackTest {
             videoRecordingManager = videoRecordingManager,
             postExerciseRecorder = mockk(relaxed = true),
             videoStorageRepository = mockk(relaxed = true),
+            workoutDraftRepository = mockk(relaxed = true) { coEvery { load() } returns null },
             videoShareManager = videoShareManager,
             cameraManager = cameraManager,
             poseDetector = poseDetector,
@@ -167,6 +168,7 @@ class WorkoutViewModelFeedbackTest {
         every { settingsRepository.getStringSetting("analysis_mode", any()) } returns flowOf("post_exercise")
         every { settingsRepository.getBooleanSetting("lightweight_rep_counter", false) } returns flowOf(false)
         every { settingsRepository.getFloatSetting("get_ready_countdown_seconds", any()) } returns flowOf(0f)
+        every { settingsRepository.getFloatSetting("rest_duration_default", any()) } returns flowOf(90f)
         every { settingsRepository.getBooleanSetting("volume_key_start_stop", any()) } returns flowOf(false)
         every { settingsRepository.getBooleanSetting("calibration_is_default", any()) } returns flowOf(false)
     }
@@ -203,6 +205,7 @@ class WorkoutViewModelFeedbackTest {
             videoRecordingManager = videoRecordingManager,
             postExerciseRecorder = mockk(relaxed = true),
             videoStorageRepository = mockk(relaxed = true),
+            workoutDraftRepository = mockk(relaxed = true) { coEvery { load() } returns null },
             videoShareManager = videoShareManager,
             cameraManager = cameraManager,
             poseDetector = poseDetector,

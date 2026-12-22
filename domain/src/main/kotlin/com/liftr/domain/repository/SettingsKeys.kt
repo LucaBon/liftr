@@ -65,6 +65,9 @@ object SettingsKeys {
     const val REST_TIMER_ENABLED = "rest_timer_enabled"
     const val REST_DURATION_DEFAULT = "rest_duration_default"
 
+    /** Rest in seconds until the athlete sets one. */
+    const val DEFAULT_REST_DURATION_SECONDS = 90
+
     // Tempo Training
     const val TEMPO_MODE_ENABLED = "tempo_mode_enabled"
     const val LAST_TEMPO_PRESCRIPTION = "last_tempo_prescription"

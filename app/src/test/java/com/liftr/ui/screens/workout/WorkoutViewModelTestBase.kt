@@ -15,10 +15,12 @@ import com.liftr.domain.model.RepQualityScore
 import com.liftr.domain.model.SetSummary
 import com.liftr.domain.model.TempoPrescription
 import com.liftr.domain.model.Workout
+import com.liftr.domain.model.WorkoutDraft
 import com.liftr.domain.repository.CalibrationRepository
 import com.liftr.domain.repository.CustomExerciseRepository
 import com.liftr.domain.repository.SettingsRepository
 import com.liftr.domain.repository.VideoStorageRepository
+import com.liftr.domain.repository.WorkoutDraftRepository
 import com.liftr.domain.usecase.AnalyzeRepUseCase
 import com.liftr.domain.usecase.CheckPersonalRecordsUseCase
 import com.liftr.domain.usecase.LogManualSetUseCase
@@ -148,6 +150,23 @@ abstract class WorkoutViewModelTestBase {
     protected lateinit var context: Context
     protected lateinit var viewModel: WorkoutViewModel
 
+    /** The draft on the phone's disk: it outlives a ViewModel. */
+    protected class FakeWorkoutDraftRepository : WorkoutDraftRepository {
+        var stored: WorkoutDraft? = null
+        override suspend fun load(): WorkoutDraft? = stored
+        override suspend fun save(draft: WorkoutDraft) { stored = draft }
+        override suspend fun clear() { stored = null }
+    }
+    protected val draftRepository = FakeWorkoutDraftRepository()
+
+    /** The stored default rest duration in seconds. */
+    protected val restDurationSetting = MutableStateFlow(90f)
+    protected val logManualSetUseCase = mockk<LogManualSetUseCase>(relaxed = true)
+    private lateinit var settingsRepository: SettingsRepository
+    private lateinit var calibrationRepository: CalibrationRepository
+    private lateinit var customExerciseRepository: CustomExerciseRepository
+    private lateinit var poseDetector: IPoseDetector
+
     /** Every workout handed to the (mocked) persistence, in call order. */
     protected val savedWorkouts = mutableListOf<Workout>()
 
@@ -202,7 +221,7 @@ abstract class WorkoutViewModelTestBase {
         every { capture.start(any(), capture(recordingCallbacks)) } returns true
         every { postExerciseRecorder.acquire() } returns capture
 
-        val settingsRepository = mockk<SettingsRepository>()
+        settingsRepository = mockk<SettingsRepository>()
         every { settingsRepository.getBooleanSetting(any(), any()) } answers { flowOf(secondArg<Boolean>()) }
         every { settingsRepository.getFloatSetting(any(), any()) } answers { flowOf(secondArg<Float>()) }
         every { settingsRepository.getStringSetting(any(), any()) } answers { flowOf(secondArg<String>()) }
@@ -213,20 +232,25 @@ abstract class WorkoutViewModelTestBase {
         every { settingsRepository.getFloatSetting("get_ready_countdown_seconds", any()) } returns countdownSetting
         stubPanelSettings(settingsRepository)
         every { settingsRepository.getStringSetting("last_tempo_prescription", any()) } returns tempoNotation
-        val calibrationRepository = mockk<CalibrationRepository>()
+        calibrationRepository = mockk<CalibrationRepository>()
         every { calibrationRepository.getCalibrationData() } returns calibration
-        val customExerciseRepository = mockk<CustomExerciseRepository>()
+        customExerciseRepository = mockk<CustomExerciseRepository>()
         every { customExerciseRepository.getExerciseNames() } returns flowOf(emptyList())
-        val poseDetector = mockk<IPoseDetector>(relaxed = true)
+        poseDetector = mockk<IPoseDetector>(relaxed = true)
         every { poseDetector.isAvailable() } returns true
         every { poseDetector.availability } returns poseAvailability
 
+        openScreen()
+    }
+
+    /** Opens the workout screen: a new ViewModel over the same phone. */
+    protected fun openScreen() {
         viewModel = WorkoutViewModel(
             processFrameUseCase = processFrameUseCase,
             analyzeRepUseCase = analyzeRepUseCase,
             saveWorkoutUseCase = saveWorkoutUseCase,
             checkPersonalRecordsUseCase = mockk<CheckPersonalRecordsUseCase>(relaxed = true),
-            logManualSetUseCase = mockk<LogManualSetUseCase>(relaxed = true),
+            logManualSetUseCase = logManualSetUseCase,
             customExerciseRepository = customExerciseRepository,
             calibrationRepository = calibrationRepository,
             settingsRepository = settingsRepository,
@@ -234,6 +258,7 @@ abstract class WorkoutViewModelTestBase {
             videoRecordingManager = videoRecordingManager,
             postExerciseRecorder = postExerciseRecorder,
             videoStorageRepository = videoStorageRepository,
+            workoutDraftRepository = draftRepository,
             videoShareManager = videoShareManager,
             cameraManager = cameraManager,
             poseDetector = poseDetector,
@@ -248,6 +273,7 @@ abstract class WorkoutViewModelTestBase {
     /** The volume-key and default-height settings. */
     private fun stubPanelSettings(settingsRepository: SettingsRepository) {
         every { settingsRepository.getBooleanSetting("volume_key_start_stop", any()) } returns volumeKeySetting
+        every { settingsRepository.getFloatSetting("rest_duration_default", any()) } returns restDurationSetting
         every { settingsRepository.getBooleanSetting("calibration_is_default", any()) } returns calibrationIsDefault
     }
 

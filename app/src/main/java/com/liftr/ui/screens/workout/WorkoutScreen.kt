@@ -69,6 +69,7 @@ import com.liftr.ui.components.ScoreBreakdownRow
 import com.liftr.ui.common.depthPartLabelRes
 import com.liftr.ui.common.formatKg
 import com.liftr.ui.common.formatWeightInput
+import com.liftr.ui.common.parseTargetReps
 import com.liftr.ui.common.parseWeightKg
 import com.liftr.ui.common.shouldRequestNotificationPermission
 import com.liftr.ui.common.weightFieldHasError
@@ -296,6 +297,7 @@ fun WorkoutScreen(
                 },
                 dismissButton = {
                     TextButton(onClick = {
+                        viewModel.discardSession()
                         leaveRequested = false
                         onNavigateBack()
                     }) {
@@ -304,6 +306,18 @@ fun WorkoutScreen(
                 }
             )
             LeaveDialog.NONE -> Unit
+        }
+    }
+
+    uiState.recoveredSession?.let { recovered ->
+        val message = pluralStringResource(
+            if (recovered.savedToHistory) R.plurals.session_recovered_to_history else R.plurals.session_recovered,
+            recovered.sets,
+            recovered.sets
+        )
+        LaunchedEffect(recovered) {
+            snackbarHostState.showSnackbar(message = message, duration = SnackbarDuration.Long)
+            viewModel.dismissRecoveredSession()
         }
     }
 
@@ -1394,12 +1408,18 @@ fun CameraPreview(
         update = { /* No updates needed */ }
     )
 
+    // A set that ends rebinds the camera: keep the lens the athlete switched to. The first
+    // bind of the screen is always the back camera, whatever another screen left selected.
+    var boundHere by remember { mutableStateOf(false) }
+
     // (Re)bind the camera when the view is ready or the binding mode changes.
     // Never rebind mid-recording — that would tear down VideoCapture and corrupt
     // the in-progress MP4.
     LaunchedEffect(previewView.value, cameraManager, lifecycleOwner, recordingMode, repCounterEnabled, isVideoRecording, preferHighSpeed) {
         if (isVideoRecording) return@LaunchedEffect
         previewView.value?.let { view ->
+            val useFrontCamera = boundHere && cameraManager.isFrontCamera()
+            boundHere = true
             cameraManager.stopCamera()
             if (recordingMode && videoRecordingManager != null) {
                 Timber.tag(TAG_WORKOUT).i("Starting camera in RECORDING mode (repCounter=$repCounterEnabled)")
@@ -1409,6 +1429,7 @@ fun CameraPreview(
                     videoRecordingManager = videoRecordingManager,
                     withRepCounter = repCounterEnabled,
                     onFrameAnalyzed = if (repCounterEnabled) onFrameAnalyzed else null,
+                    useFrontCamera = useFrontCamera,
                     preferHighSpeed = preferHighSpeed
                 )
             } else {
@@ -1416,7 +1437,8 @@ fun CameraPreview(
                 cameraManager.startCamera(
                     lifecycleOwner = lifecycleOwner,
                     previewView = view,
-                    onFrameAnalyzed = onFrameAnalyzed
+                    onFrameAnalyzed = onFrameAnalyzed,
+                    useFrontCamera = useFrontCamera
                 )
             }
         } ?: Timber.tag(TAG_WORKOUT).w("LaunchedEffect: PreviewView is null")
@@ -1552,8 +1574,10 @@ fun WorkoutSetupPanel(
                 value = repsText,
                 onValueChange = { text ->
                     repsText = text
-                    text.toIntOrNull()?.let { onTargetRepsChanged(it) }
+                    parseTargetReps(text)?.let { onTargetRepsChanged(it) }
                 },
+                // Blank or invalid text keeps the last valid target and is flagged.
+                isError = parseTargetReps(repsText) == null,
                 label = { Text(stringResource(R.string.target_reps)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,

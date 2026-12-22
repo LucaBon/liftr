@@ -48,13 +48,16 @@ object BidirectionalVelocityCalculator {
     /**
      * Calculate smoothed velocities from a chronologically ordered series of
      * positions. The returned list is aligned 1:1 with [positions].
+     *
+     * @param accelerationNoise see [signedVelocities]; null keeps [processNoise].
      */
     fun calculateVelocities(
         positions: List<PositionSample>,
         processNoise: Float = DEFAULT_PROCESS_NOISE,
-        measurementNoise: Float = DEFAULT_MEASUREMENT_NOISE
+        measurementNoise: Float = DEFAULT_MEASUREMENT_NOISE,
+        accelerationNoise: Float? = null
     ): List<VelocityData> {
-        val signed = signedVelocities(positions, processNoise, measurementNoise)
+        val signed = signedVelocities(positions, processNoise, measurementNoise, accelerationNoise)
         return positions.mapIndexed { i, sample ->
             VelocityData(
                 instantaneous = MetersPerSecond(abs(signed[i])),

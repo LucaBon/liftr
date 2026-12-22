@@ -42,6 +42,8 @@ In a database in the app's private storage (`liftr_db`):
 - Sets: exercise, weight, target and completed repetitions, average and peak velocity, power, jump height, time, notes, and whether the set was entered by hand.
 - Repetitions: velocity, range of motion, timing, quality scores, and for jumps the measured jump data and the path of the body's centre of mass; for jumps this includes the mass used in the power calculation (your body weight plus any load).
 
+While a workout is in progress, its finished sets are also kept in a file in private storage (`no_backup/workout_draft.json`), so they are not lost if the app closes unexpectedly. The file holds the same data as the sets and repetitions above, is deleted when you save or discard the workout, and is not part of a phone transfer.
+
 In the app's settings store (private storage, `datastore/settings.preferences_pb`):
 
 - Your settings (for example squat depth, plate size, feedback and rest timer options, and whether you finished the onboarding).

@@ -327,7 +327,15 @@ fun SettingsScreen(
                             )
                         }
                     }
+                }
+            }
 
+            AnimatedVisibility(
+                visible = postExerciseAnalysisEnabled,
+                enter = expandVertically(),
+                exit = shrinkVertically()
+            ) {
+                Column {
                     Spacer(modifier = Modifier.height(Spacing.sm + Spacing.xs))
 
                     // Annotated video (Feature 09): shareable clip with overlays
@@ -365,59 +373,62 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(Spacing.lg))
 
-            // ── VBT Settings Section ──
-            SectionHeader(stringResource(R.string.vbt_settings_title))
+            // Only the real-time mode reads these: without it they would do nothing.
+            if (viewModel.realTimeSwitchVisible) {
+                // ── VBT Settings Section ──
+                SectionHeader(stringResource(R.string.vbt_settings_title))
 
-            Spacer(modifier = Modifier.height(Spacing.sm))
+                Spacer(modifier = Modifier.height(Spacing.sm))
 
-            // VBT Zones Toggle
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .toggleable(
-                            value = vbtZonesEnabled,
-                            role = Role.Switch,
-                            onValueChange = { viewModel.updateVbtZonesEnabled(it) }
-                        )
-                        .padding(Spacing.md),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.vbt_zones_enabled),
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        Text(
-                            text = stringResource(R.string.vbt_zones_enabled_description),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                // VBT Zones Toggle
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = vbtZonesEnabled,
+                                role = Role.Switch,
+                                onValueChange = { viewModel.updateVbtZonesEnabled(it) }
+                            )
+                            .padding(Spacing.md),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.vbt_zones_enabled),
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Text(
+                                text = stringResource(R.string.vbt_zones_enabled_description),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = vbtZonesEnabled,
+                            onCheckedChange = null
                         )
                     }
-                    Switch(
-                        checked = vbtZonesEnabled,
-                        onCheckedChange = null
-                    )
                 }
-            }
 
-            // Velocity Loss Threshold — collapse when VBT zones disabled
-            AnimatedVisibility(
-                visible = vbtZonesEnabled,
-                enter = expandVertically(),
-                exit = shrinkVertically()
-            ) {
-                Column {
-                    Spacer(modifier = Modifier.height(Spacing.sm + Spacing.xs))
+                // Velocity Loss Threshold — collapse when VBT zones disabled
+                AnimatedVisibility(
+                    visible = vbtZonesEnabled,
+                    enter = expandVertically(),
+                    exit = shrinkVertically()
+                ) {
+                    Column {
+                        Spacer(modifier = Modifier.height(Spacing.sm + Spacing.xs))
 
-                    VelocityLossThresholdSelector(
-                        currentThreshold = velocityLossThreshold,
-                        onThresholdSelected = { viewModel.updateVelocityLossThreshold(it) }
-                    )
+                        VelocityLossThresholdSelector(
+                            currentThreshold = velocityLossThreshold,
+                            onThresholdSelected = { viewModel.updateVelocityLossThreshold(it) }
+                        )
+                    }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(Spacing.lg))
+                Spacer(modifier = Modifier.height(Spacing.lg))
+            }
 
             // ── Feedback Settings Section ──
             SectionHeader(stringResource(R.string.feedback_settings_title))
@@ -553,42 +564,45 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(Spacing.lg))
 
-            // ── Set Control Settings Section ──
-            SectionHeader(stringResource(R.string.set_control_settings_title))
+            // Only the real-time mode reads these: without it they would do nothing.
+            if (viewModel.realTimeSwitchVisible) {
+                // ── Set Control Settings Section ──
+                SectionHeader(stringResource(R.string.set_control_settings_title))
 
-            Spacer(modifier = Modifier.height(Spacing.sm))
+                Spacer(modifier = Modifier.height(Spacing.sm))
 
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .toggleable(
-                            value = autoStopOnTargetReps,
-                            role = Role.Switch,
-                            onValueChange = { viewModel.updateAutoStopOnTargetReps(it) }
-                        )
-                        .padding(Spacing.md),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.auto_stop_on_target_reps),
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        Text(
-                            text = stringResource(R.string.auto_stop_on_target_reps_description),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = autoStopOnTargetReps,
+                                role = Role.Switch,
+                                onValueChange = { viewModel.updateAutoStopOnTargetReps(it) }
+                            )
+                            .padding(Spacing.md),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.auto_stop_on_target_reps),
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Text(
+                                text = stringResource(R.string.auto_stop_on_target_reps_description),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = autoStopOnTargetReps,
+                            onCheckedChange = null
                         )
                     }
-                    Switch(
-                        checked = autoStopOnTargetReps,
-                        onCheckedChange = null
-                    )
                 }
-            }
 
-            Spacer(modifier = Modifier.height(Spacing.lg))
+                Spacer(modifier = Modifier.height(Spacing.lg))
+            }
 
             // ── Rest Timer Settings Section ──
             SectionHeader(stringResource(R.string.rest_timer_settings_title))

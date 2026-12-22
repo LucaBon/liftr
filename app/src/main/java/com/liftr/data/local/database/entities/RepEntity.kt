@@ -8,7 +8,9 @@ import com.liftr.domain.model.CatchType
 import com.liftr.domain.model.PositionProfile
 import com.liftr.domain.model.RepJumpData
 import com.liftr.domain.model.VelocityProfile
+import kotlinx.serialization.Serializable
 
+@Serializable
 @Entity(
     tableName = "reps",
     foreignKeys = [

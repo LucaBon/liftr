@@ -157,12 +157,15 @@ class CameraAlignmentChecker {
 
     /**
      * Calculate tilt angle between two landmarks (e.g., shoulders or hips)
-     * Returns angle in degrees. 0° = horizontal, positive = tilted clockwise
+     * Returns angle in degrees, -90..90. 0° = horizontal, positive = tilted clockwise
+     *
+     * It is the tilt of the line through both points, whichever is further left in the image:
+     * facing the camera, the person's left is at the image's right, or at its left once mirrored.
      */
     private fun calculateTiltAngle(left: PoseKeypoint, right: PoseKeypoint, xScale: Float): Float {
         val dx = (right.x - left.x) * xScale
         val dy = right.y - left.y
-        val angleRadians = atan2(dy, dx)
+        val angleRadians = if (dx < 0f) atan2(-dy, -dx) else atan2(dy, dx)
         return Math.toDegrees(angleRadians.toDouble()).toFloat()
     }
 }

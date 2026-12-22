@@ -80,6 +80,14 @@
     <string name="analysis_complete_snackbar">Set analysis complete</string>
     <string name="analysis_view_results">View results</string>
     <string name="analysis_paused_recording">Paused while you record, resumes when you stop</string>
+    <plurals name="session_recovered">
+        <item quantity="one">Interrupted workout recovered: %1$d set</item>
+        <item quantity="other">Interrupted workout recovered: %1$d sets</item>
+    </plurals>
+    <plurals name="session_recovered_to_history">
+        <item quantity="one">Interrupted workout saved to History: %1$d set</item>
+        <item quantity="other">Interrupted workout saved to History: %1$d sets</item>
+    </plurals>
     <plurals name="analysis_queued">
         <item quantity="one">%1$d more set waiting</item>
         <item quantity="other">%1$d more sets waiting</item>
