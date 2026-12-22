@@ -7,6 +7,7 @@ import com.liftr.R
 import com.liftr.domain.model.CatchType
 import com.liftr.domain.model.ExerciseType
 import com.liftr.domain.model.Set
+import com.liftr.domain.value.MetersPerSecond
 import java.util.Locale
 
 /** Localized name of the exercise, for display. */
@@ -52,17 +53,28 @@ fun Map<CatchType, Int>.catchCountsText(): String =
 @Composable
 fun Set.label(): String = exerciseName ?: exerciseType.label()
 
-/** One-line description of a tracked set for workout lists: load, reps and velocity, or best height for jumps. */
+/** A mean or peak velocity for a stat tile: "0.52", or "-" when nothing was measured. */
+fun formatVelocity(velocity: MetersPerSecond): String =
+    if (velocity.value > 0f) "%.2f".format(velocity.value) else "-"
+
+/**
+ * One-line description of a set for workout lists: load, reps and velocity, best height
+ * for jumps, or load, reps and notes for a manual set, which measured no velocity.
+ */
 @Composable
-fun Set.trackedSummaryLine(setNumber: Int): String {
+fun Set.summaryLine(setNumber: Int): String {
     // Snatch and clean reps also say how the bar was caught.
     val catches = reps.mapNotNull { it.catchType }.groupingBy { it }.eachCount().toSortedMap(compareBy { it.ordinal })
-    return trackedSummaryText(setNumber, label(), if (catches.isEmpty()) null else catches.catchCountsText())
+    return summaryText(setNumber, label(), if (catches.isEmpty()) null else catches.catchCountsText())
 }
 
-/** The text of [trackedSummaryLine] once the localized pieces are known. */
-internal fun Set.trackedSummaryText(setNumber: Int, label: String, catchText: String?): String {
+/** The text of [summaryLine] once the localized pieces are known. */
+internal fun Set.summaryText(setNumber: Int, label: String, catchText: String?): String {
     val prefix = "Set $setNumber: $label - "
+    if (isManual) {
+        val note = if (notes.isBlank()) "" else " \u00B7 $notes"
+        return prefix + "${formatKg(weight.value)} x ${completedReps.value} reps" + note
+    }
     val height = jumpHeight
     return if (exerciseType.isJumpExercise() && height != null) {
         val load = if (exerciseType == ExerciseType.LOADED_JUMP) " @ ${formatKg(weight.value)}" else ""

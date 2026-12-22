@@ -4,26 +4,26 @@ import com.liftr.domain.model.ExportConfig
 import com.liftr.domain.model.ExportFormat
 import com.liftr.domain.model.ExportResult
 import com.liftr.domain.model.Rep
+import com.liftr.domain.model.RepJumpData
+import com.liftr.domain.model.RepScoreParts
 import com.liftr.domain.model.Set
 import com.liftr.domain.model.Workout
 import com.liftr.domain.repository.WorkoutRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
-import kotlinx.serialization.json.addJsonArray
 import kotlinx.serialization.json.addJsonObject
-import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
-import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.Locale
-import java.util.TimeZone
 import javax.inject.Inject
 
 /**
@@ -49,7 +49,7 @@ class GenerateExportUseCase @Inject constructor(
             ExportFormat.JSON -> generateJson(workouts)
         }
 
-        val timestamp = FILE_TIMESTAMP_FORMAT.format(Date())
+        val timestamp = FILE_TIMESTAMP_FORMAT.format(LocalDateTime.now())
         ExportResult(
             content = content,
             fileName = "liftr_export_$timestamp.${params.format.extension}",
@@ -68,28 +68,30 @@ class GenerateExportUseCase @Inject constructor(
 
     private fun Workout.filterSets(config: ExportConfig): Workout {
         if (config.exerciseType == null) return this
-        return copy(sets = sets.filter { it.exerciseType == config.exerciseType })
+        // A manual set's type is only a placeholder: its exercise is the typed name.
+        return copy(sets = sets.filter { !it.isManual && it.exerciseType == config.exerciseType })
     }
 
     private fun generateCsvSets(workouts: List<Workout>): String {
         val sb = StringBuilder()
         sb.appendLine(
             "date,exercise,weight_kg,target_reps,completed_reps," +
-                "avg_velocity_ms,peak_velocity_ms,quality_score,is_manual,notes"
+                "avg_velocity_ms,peak_velocity_ms,quality_score,is_manual,notes,jump_height_cm"
         )
         for (workout in workouts) {
-            val date = DATE_FORMAT.format(workout.date)
+            val date = localDate(workout.date)
             for (set in workout.sets) {
                 sb.append(date).append(',')
                     .append(csvField(set.displayName)).append(',')
                     .append(formatFloat(set.weight.value)).append(',')
                     .append(set.targetReps.value).append(',')
                     .append(set.completedReps.value).append(',')
-                    .append(formatFloat(set.avgVelocity.value)).append(',')
-                    .append(formatFloat(set.peakVelocity.value)).append(',')
+                    .append(setVelocity(set, set.avgVelocity.value)).append(',')
+                    .append(setVelocity(set, set.peakVelocity.value)).append(',')
                     .append(averageQualityScore(set)).append(',')
                     .append(set.isManual).append(',')
-                    .append(csvField(set.notes))
+                    .append(csvField(set.notes)).append(',')
+                    .append(optional(set.jumpHeight?.let { it.value * CM_PER_M }))
                     .append('\n')
             }
         }
@@ -100,11 +102,12 @@ class GenerateExportUseCase @Inject constructor(
         val sb = StringBuilder()
         sb.appendLine(
             "date,exercise,weight_kg,set_number,rep_number,avg_velocity_ms," +
-                "peak_velocity_ms,eccentric_s,concentric_s,rom_m,quality_score"
+                "peak_velocity_ms,eccentric_s,concentric_s,rom_m,quality_score," +
+                "jump_height_cm,contact_time_ms,rsi,peak_power_w,jump_quality,catch_type"
         )
         for (workout in workouts) {
             var setNumber = 0
-            val date = DATE_FORMAT.format(workout.date)
+            val date = localDate(workout.date)
             for (set in workout.sets) {
                 setNumber++
                 for (rep in set.reps) {
@@ -118,7 +121,13 @@ class GenerateExportUseCase @Inject constructor(
                         .append(formatFloat(rep.eccentricDuration)).append(',')
                         .append(formatFloat(rep.concentricDuration)).append(',')
                         .append(formatFloat(rep.rangeOfMotion.value)).append(',')
-                        .append(rep.qualityScore)
+                        .append(rep.qualityScore).append(',')
+                        .append(optional(rep.jump?.flightHeightCm)).append(',')
+                        .append(optional(rep.jump?.contactTimeMs)).append(',')
+                        .append(optional(rep.jump?.reactiveStrengthIndex)).append(',')
+                        .append(optional(rep.jump?.peakPowerW)).append(',')
+                        .append(rep.jump?.quality?.name.orEmpty()).append(',')
+                        .append(rep.catchType?.name.orEmpty())
                         .append('\n')
                 }
             }
@@ -128,13 +137,13 @@ class GenerateExportUseCase @Inject constructor(
 
     private fun generateJson(workouts: List<Workout>): String {
         val root: JsonObject = buildJsonObject {
-            put("exportDate", DATE_FORMAT.format(Date()))
+            put("exportDate", localDate(Date()))
             put("workoutCount", workouts.size)
             putJsonArray("workouts") {
                 workouts.forEach { workout ->
                     addJsonObject {
                         put("id", workout.id)
-                        put("date", DATE_FORMAT.format(workout.date))
+                        put("date", localDate(workout.date))
                         put("timestamp", workout.date.time)
                         put("durationMs", workout.duration)
                         if (workout.notes.isNotEmpty()) put("notes", workout.notes)
@@ -150,13 +159,15 @@ class GenerateExportUseCase @Inject constructor(
 
     private fun Set.toJson(): JsonObject = buildJsonObject {
         put("id", id)
-        put("exercise", exerciseType.name)
+        put("exercise", if (isManual) displayName else exerciseType.name)
         put("displayName", displayName)
         put("weightKg", weight.value)
         put("targetReps", targetReps.value)
         put("completedReps", completedReps.value)
-        put("avgVelocityMs", avgVelocity.value)
-        put("peakVelocityMs", peakVelocity.value)
+        // Null, not 0: a manual set measured no velocity.
+        put("avgVelocityMs", avgVelocity.value.takeUnless { isManual })
+        put("peakVelocityMs", peakVelocity.value.takeUnless { isManual })
+        jumpHeight?.let { put("jumpHeightCm", it.value * CM_PER_M) }
         put("timestamp", timestamp)
         put("isManual", isManual)
         if (notes.isNotEmpty()) put("notes", notes)
@@ -174,7 +185,44 @@ class GenerateExportUseCase @Inject constructor(
         put("romM", rangeOfMotion.value)
         put("qualityScore", qualityScore)
         put("timestamp", timestamp)
+        scoreParts?.let { put("scoreParts", it.toJson()) }
+        jump?.let { put("jump", it.toJson()) }
+        catchType?.let { put("catchType", it.name) }
     }
+
+    private fun RepScoreParts.toJson(): JsonObject = buildJsonObject {
+        put("depth", depth)
+        put("barPath", barPath)
+        put("tempo", tempo)
+        put("form", form)
+    }
+
+    /** What the jump measured, without the frame-by-frame path. Values not measured are null. */
+    private fun RepJumpData.toJson(): JsonObject = buildJsonObject {
+        put("quality", quality.name)
+        put("heightCm", flightHeightCm)
+        put("apexHeightCm", apexHeightCm)
+        put("comFlightRiseCm", comFlightRiseCm)
+        put("takeoffVelocityMs", takeoffVelocity)
+        put("velocityHeightCm", velocityHeightCm)
+        put("countermovementCm", countermovementCm)
+        put("contactTimeMs", contactTimeMs)
+        put("rsi", reactiveStrengthIndex)
+        put("peakPowerW", peakPowerW)
+        put("pushOffCm", pushOffCm)
+        put("meanForceN", meanForceN)
+        put("meanVelocityMs", meanVelocity)
+        put("meanPowerW", meanPowerW)
+        put("systemMassKg", systemMassKg)
+    }
+
+    /** The day on the athlete's calendar: in UTC a late or early workout lands on another day. */
+    private fun localDate(date: Date): String =
+        DATE_FORMAT.format(Instant.ofEpochMilli(date.time).atZone(ZoneId.systemDefault()))
+
+    private fun setVelocity(set: Set, value: Float): String = if (set.isManual) "" else formatFloat(value)
+
+    private fun optional(value: Float?): String = value?.let(::formatFloat).orEmpty()
 
     private fun averageQualityScore(set: Set): String {
         val scored = set.reps.filter { it.qualityScore > 0 }
@@ -206,9 +254,9 @@ class GenerateExportUseCase @Inject constructor(
         /** Leading characters that make a spreadsheet treat a cell as a formula. */
         private val FORMULA_TRIGGERS = charArrayOf('=', '+', '-', '@', '\t', '\r')
 
-        private val DATE_FORMAT = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
-            timeZone = TimeZone.getTimeZone("UTC")
-        }
-        private val FILE_TIMESTAMP_FORMAT = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US)
+        private const val CM_PER_M = 100f
+
+        private val DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.US)
+        private val FILE_TIMESTAMP_FORMAT = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss", Locale.US)
     }
 }

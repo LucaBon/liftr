@@ -220,4 +220,17 @@ class WorkoutTest {
             timestamp = System.currentTimeMillis()
         )
     }
+
+    @Test
+    fun `average velocity ignores manual and unmeasured sets`() {
+        val tracked = createTestSet(avgVelocity = MetersPerSecond(0.6f))
+        val manual = createTestSet(avgVelocity = MetersPerSecond(0f)).copy(isManual = true, exerciseName = "Curl")
+        val unmeasured = createTestSet(avgVelocity = MetersPerSecond(0f))
+
+        val mixed = Workout(date = Date(), duration = 1L, sets = listOf(tracked, manual, unmeasured))
+        assertEquals(0.6f, mixed.getAverageVelocity().value, 0.001f)
+
+        val manualOnly = Workout(date = Date(), duration = 1L, sets = listOf(manual))
+        assertEquals(0f, manualOnly.getAverageVelocity().value, 0f)
+    }
 }

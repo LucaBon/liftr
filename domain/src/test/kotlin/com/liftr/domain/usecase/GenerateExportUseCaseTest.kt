@@ -1,9 +1,12 @@
 package com.liftr.domain.usecase
 
+import com.liftr.domain.model.CatchType
 import com.liftr.domain.model.ExerciseType
 import com.liftr.domain.model.ExportConfig
 import com.liftr.domain.model.ExportFormat
 import com.liftr.domain.model.Rep
+import com.liftr.domain.model.RepJumpData
+import com.liftr.domain.model.RepScoreParts
 import com.liftr.domain.model.Set
 import com.liftr.domain.model.Workout
 import com.liftr.domain.repository.WorkoutRepository
@@ -17,7 +20,10 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.float
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -26,7 +32,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.Instant
 import java.util.Date
+import java.util.TimeZone
 
 class GenerateExportUseCaseTest {
 
@@ -129,7 +137,8 @@ class GenerateExportUseCaseTest {
         // Exported files are read by spreadsheets and scripts: a renamed or reordered column breaks them.
         assertEquals(
             "date,exercise,weight_kg,set_number,rep_number,avg_velocity_ms," +
-                "peak_velocity_ms,eccentric_s,concentric_s,rom_m,quality_score\n",
+                "peak_velocity_ms,eccentric_s,concentric_s,rom_m,quality_score," +
+                "jump_height_cm,contact_time_ms,rsi,peak_power_w,jump_quality,catch_type\n",
             result.content
         )
     }
@@ -279,6 +288,92 @@ class GenerateExportUseCaseTest {
         assertTrue(result.content.contains("felt strong"))
         assertFalse(result.content.contains("'felt strong"))
     }
+
+    @Test
+    fun `dates follow the athlete's time zone`() = runTest {
+        val saved = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("Europe/Rome"))
+        try {
+            // 00:30 on 10 July in Rome is still 9 July in UTC.
+            val justAfterMidnight = Date.from(Instant.parse("2026-07-09T22:30:00Z"))
+            repository.workouts = listOf(workout(justAfterMidnight, listOf(squatSet(100f, 1))))
+
+            for (format in listOf(ExportFormat.CSV_SETS, ExportFormat.CSV_REPS)) {
+                val row = useCase(ExportConfig(format = format)).content.lines()[1]
+                assertTrue(row, row.startsWith("2026-07-10,"))
+            }
+            val json = Json.parseToJsonElement(useCase(ExportConfig(format = ExportFormat.JSON)).content).jsonObject
+            assertEquals("2026-07-10", json["workouts"]!!.jsonArray[0].jsonObject["date"]!!.jsonPrimitive.content)
+        } finally {
+            TimeZone.setDefault(saved)
+        }
+    }
+
+    @Test
+    fun `a manual set exports its own name and no velocity`() = runTest {
+        repository.workouts = listOf(workout(Date(), listOf(curlSet())))
+
+        val row = useCase(ExportConfig(format = ExportFormat.CSV_SETS)).content.lines()[1]
+        assertTrue(row, row.endsWith(",Curl,20.0000,10,10,,,,true,,"))
+
+        val set = exportedSet()
+        assertEquals("Curl", set["exercise"]!!.jsonPrimitive.content)
+        assertEquals(JsonNull, set["avgVelocityMs"])
+        assertEquals(JsonNull, set["peakVelocityMs"])
+    }
+
+    @Test
+    fun `an exercise filter leaves manual sets out`() = runTest {
+        repository.workouts = listOf(workout(Date(), listOf(squatSet(100f, 5), curlSet())))
+
+        val result = useCase(ExportConfig(format = ExportFormat.CSV_SETS, exerciseType = ExerciseType.BACK_SQUAT))
+
+        assertEquals(1, result.setCount)
+        assertFalse(result.content.contains("Curl"))
+    }
+
+    @Test
+    fun `jump measurements are exported without the path`() = runTest {
+        val jump = RepJumpData(
+            flightHeightCm = 40f, contactTimeMs = 200f, reactiveStrengthIndex = 2.5f, peakPowerW = 4000f
+        )
+        val set = squatSet(0f, 1).copy(
+            exerciseType = ExerciseType.VERTICAL_JUMP, jumpHeight = Meters(0.4f),
+            reps = listOf(repOf(1).copy(jump = jump))
+        )
+        repository.workouts = listOf(workout(Date(), listOf(set)))
+
+        val setRow = useCase(ExportConfig(format = ExportFormat.CSV_SETS)).content.lines()[1]
+        assertTrue(setRow, setRow.endsWith(",40.0000"))
+        val repRow = useCase(ExportConfig(format = ExportFormat.CSV_REPS)).content.lines()[1]
+        assertTrue(repRow, repRow.endsWith(",40.0000,200.0000,2.5000,4000.0000,UNCHECKED,"))
+        val json = exportedSet()["reps"]!!.jsonArray[0].jsonObject["jump"]!!.jsonObject
+        assertEquals(40f, json["heightCm"]!!.jsonPrimitive.float, 0.001f)
+        assertEquals(JsonNull, json["apexHeightCm"])
+        assertFalse("path" in json)
+    }
+
+    @Test
+    fun `catch type and score parts are exported`() = runTest {
+        val rep = repOf(1).copy(catchType = CatchType.POWER, scoreParts = RepScoreParts(30, 20, 15, 25))
+        val set = squatSet(60f, 1).copy(exerciseType = ExerciseType.SNATCH, reps = listOf(rep))
+        repository.workouts = listOf(workout(Date(), listOf(set)))
+
+        val row = useCase(ExportConfig(format = ExportFormat.CSV_REPS)).content.lines()[1]
+        assertTrue(row, row.endsWith(",80,,,,,,POWER"))
+        val json = exportedSet()["reps"]!!.jsonArray[0].jsonObject
+        assertEquals("POWER", json["catchType"]!!.jsonPrimitive.content)
+        assertEquals(15, json["scoreParts"]!!.jsonObject["tempo"]!!.jsonPrimitive.int)
+    }
+
+    private suspend fun exportedSet(): JsonObject =
+        Json.parseToJsonElement(useCase(ExportConfig(format = ExportFormat.JSON)).content)
+            .jsonObject["workouts"]!!.jsonArray[0].jsonObject["sets"]!!.jsonArray[0].jsonObject
+
+    private fun curlSet(): Set = squatSet(20f, 10).copy(
+        isManual = true, exerciseName = "Curl", reps = emptyList(),
+        avgVelocity = MetersPerSecond(0f), peakVelocity = MetersPerSecond(0f)
+    )
 
     private fun workout(date: Date, sets: List<Set>): Workout =
         Workout(id = 0, date = date, duration = 60_000L, sets = sets)

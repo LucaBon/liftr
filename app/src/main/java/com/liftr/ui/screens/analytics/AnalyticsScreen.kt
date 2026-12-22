@@ -40,8 +40,9 @@ import com.liftr.ui.components.charts.VelocityTrendChart
 import com.liftr.ui.components.charts.VolumeTonnageChart
 import java.text.SimpleDateFormat
 import java.util.Locale
+import com.liftr.ui.common.formatVelocity
 import com.liftr.ui.common.label
-import com.liftr.ui.common.trackedSummaryLine
+import com.liftr.ui.common.summaryLine
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -436,7 +437,7 @@ private fun RecentWorkoutCard(workout: Workout, modifier: Modifier = Modifier) {
                 StatItem(label = stringResource(R.string.home_stat_reps), value = "${workout.getTotalReps()}")
                 StatItem(
                     label = stringResource(R.string.home_stat_avg_vel),
-                    value = "%.2f".format(workout.getAverageVelocity().value),
+                    value = formatVelocity(workout.getAverageVelocity()),
                     valueColor = MaterialTheme.colorScheme.primary
                 )
             }
@@ -448,7 +449,7 @@ private fun RecentWorkoutCard(workout: Workout, modifier: Modifier = Modifier) {
 
                 workout.sets.forEachIndexed { index, set ->
                     Text(
-                        text = set.trackedSummaryLine(index + 1),
+                        text = set.summaryLine(index + 1),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
