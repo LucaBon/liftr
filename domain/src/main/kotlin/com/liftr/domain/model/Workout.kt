@@ -30,11 +30,14 @@ data class Workout(
     fun getTotalReps(): Int = sets.sumOf { it.completedReps.value }
 
     /**
-     * Returns the average velocity across all sets.
+     * Returns the average velocity across the sets that measured one, 0 when none did.
+     * Manual sets carry no velocity, and a tracked set at 0 is a failed measurement:
+     * counting either would drag the average down.
      */
     fun getAverageVelocity(): MetersPerSecond {
-        if (sets.isEmpty()) return MetersPerSecond(0f)
-        return MetersPerSecond(sets.map { it.avgVelocity.value }.average().toFloat())
+        val measured = sets.filter { !it.isManual && it.avgVelocity.value > 0f }
+        if (measured.isEmpty()) return MetersPerSecond(0f)
+        return MetersPerSecond(measured.map { it.avgVelocity.value }.average().toFloat())
     }
 
     /**

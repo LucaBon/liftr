@@ -41,6 +41,7 @@ import com.liftr.ui.theme.Brand
 import com.liftr.ui.theme.Spacing
 import java.text.SimpleDateFormat
 import java.util.Locale
+import com.liftr.ui.common.formatVelocity
 import com.liftr.ui.common.label
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -268,7 +269,7 @@ private fun LastWorkoutCard(workout: Workout) {
                 )
                 StatItem(
                     label = stringResource(R.string.home_stat_avg_vel),
-                    value = "%.2f".format(workout.getAverageVelocity().value),
+                    value = formatVelocity(workout.getAverageVelocity()),
                     valueColor = MaterialTheme.colorScheme.primary
                 )
             }
@@ -279,7 +280,7 @@ private fun LastWorkoutCard(workout: Workout) {
                 Spacer(modifier = Modifier.height(Spacing.sm))
 
                 val exercises = workout.sets
-                    .map { it.exerciseType.label() }
+                    .map { it.label() }
                     .distinct()
                     .joinToString(", ")
 

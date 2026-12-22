@@ -20,9 +20,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.liftr.R
 import com.liftr.domain.model.Workout
-import com.liftr.ui.common.formatKg
-import com.liftr.ui.common.label
-import com.liftr.ui.common.trackedSummaryLine
+import com.liftr.ui.common.formatVelocity
+import com.liftr.ui.common.summaryLine
 import com.liftr.ui.screens.workout.concentricMeanHeaderRes
 import com.liftr.ui.screens.workout.concentricPeakHeaderRes
 import com.liftr.ui.screens.workout.eccentricHistoryLabelRes
@@ -168,12 +167,12 @@ private fun WorkoutCard(
                 StatItem(label = stringResource(R.string.home_stat_reps), value = "${workout.getTotalReps()}")
                 StatItem(
                     label = stringResource(R.string.home_stat_avg_vel),
-                    value = "%.2f".format(workout.getAverageVelocity().value),
+                    value = formatVelocity(workout.getAverageVelocity()),
                     valueColor = MaterialTheme.colorScheme.primary
                 )
                 StatItem(
                     label = stringResource(R.string.history_stat_peak_vel),
-                    value = "%.2f".format(workout.getPeakVelocity().value),
+                    value = formatVelocity(workout.getPeakVelocity()),
                     valueColor = MaterialTheme.colorScheme.secondary
                 )
             }
@@ -184,39 +183,29 @@ private fun WorkoutCard(
                 Spacer(modifier = Modifier.height(Spacing.sm))
 
                 workout.sets.forEachIndexed { index, set ->
-                    if (set.isManual) {
+                    Text(
+                        text = set.summaryLine(index + 1),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    set.reps.forEach { rep ->
+                        val ecc = rep.meanEccentricVelocity ?: return@forEach
+                        val pause = rep.bottomPauseMs?.let { "%.1f s".format(it / 1000f) } ?: "-"
                         Text(
-                            text = "Set ${index + 1}: ${set.label()} - " +
-                                    "${formatKg(set.weight.value)} x ${set.completedReps.value} reps" +
-                                    if (set.notes.isNotBlank()) " \u00B7 ${set.notes}" else "",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = stringResource(
+                                R.string.history_rep_metrics_format,
+                                rep.repNumber, "%.2f".format(ecc), pause,
+                                stringResource(set.exerciseType.eccentricHistoryLabelRes()),
+                                stringResource(set.exerciseType.pauseLabelRes()),
+                                stringResource(set.exerciseType.concentricMeanHeaderRes()),
+                                "%.2f".format(rep.avgVelocity.value),
+                                stringResource(set.exerciseType.concentricPeakHeaderRes()),
+                                "%.2f".format(rep.peakVelocity.value)
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = Spacing.md)
                         )
-                    } else {
-                        Text(
-                            text = set.trackedSummaryLine(index + 1),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        set.reps.forEach { rep ->
-                            val ecc = rep.meanEccentricVelocity ?: return@forEach
-                            val pause = rep.bottomPauseMs?.let { "%.1f s".format(it / 1000f) } ?: "-"
-                            Text(
-                                text = stringResource(
-                                    R.string.history_rep_metrics_format,
-                                    rep.repNumber, "%.2f".format(ecc), pause,
-                                    stringResource(set.exerciseType.eccentricHistoryLabelRes()),
-                                    stringResource(set.exerciseType.pauseLabelRes()),
-                                    stringResource(set.exerciseType.concentricMeanHeaderRes()),
-                                    "%.2f".format(rep.avgVelocity.value),
-                                    stringResource(set.exerciseType.concentricPeakHeaderRes()),
-                                    "%.2f".format(rep.peakVelocity.value)
-                                ),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = Spacing.md)
-                            )
-                        }
                     }
                 }
             }
