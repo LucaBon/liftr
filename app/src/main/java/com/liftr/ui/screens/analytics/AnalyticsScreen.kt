@@ -150,7 +150,10 @@ fun AnalyticsScreen(
                         )
                         }
                         item {
-                            PersonalRecordsCard(records = summary.personalRecords)
+                            PersonalRecordsCard(
+                                records = summary.personalRecords,
+                                showExercise = uiState.selectedExercise == null
+                            )
                         }
                     }
 

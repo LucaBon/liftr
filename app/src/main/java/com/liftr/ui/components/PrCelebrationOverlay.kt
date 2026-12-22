@@ -21,6 +21,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.liftr.R
 import com.liftr.domain.model.PersonalRecord
+import com.liftr.ui.common.label
 import com.liftr.ui.theme.PrGold
 import kotlinx.coroutines.delay
 
@@ -97,6 +98,12 @@ fun PrCelebrationOverlay(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 records.forEach { record ->
+                    Text(
+                        text = record.exerciseType.label(),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
                     Text(
                         text = "${recordLabel(record)}: ${record.value}",
                         style = MaterialTheme.typography.titleMedium,

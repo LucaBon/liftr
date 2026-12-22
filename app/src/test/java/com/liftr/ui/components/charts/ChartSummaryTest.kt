@@ -1,5 +1,6 @@
 package com.liftr.ui.components.charts
 
+import com.liftr.domain.model.ExerciseType
 import com.liftr.domain.model.WeeklyVolume
 import com.liftr.domain.value.Kilograms
 import org.junit.Assert.assertEquals
@@ -81,5 +82,20 @@ class ChartSummaryTest {
         )
 
         assertEquals(listOf(250f, 300f), totals)
+    }
+
+    @Test
+    fun `weekly stacks make one bar per week with the same exercise order`() {
+        val stacks = weeklyStacks(
+            listOf(
+                WeeklyVolume(2000L, ExerciseType.DEADLIFT, Kilograms(300f)),
+                WeeklyVolume(1000L, ExerciseType.DEADLIFT, Kilograms(100f)),
+                WeeklyVolume(1000L, ExerciseType.BACK_SQUAT, Kilograms(150f))
+            )
+        )
+
+        assertEquals(listOf(1000L, 2000L), stacks.weekStarts)
+        assertEquals(listOf(ExerciseType.BACK_SQUAT, ExerciseType.DEADLIFT), stacks.exercises)
+        assertEquals(listOf(listOf(150f, 100f), listOf(0f, 300f)), stacks.tonnage.map { it.toList() })
     }
 }

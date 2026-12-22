@@ -20,6 +20,7 @@ import com.github.mikephil.charting.data.BarEntry
 import com.github.mikephil.charting.formatter.ValueFormatter
 import com.liftr.domain.model.ExerciseType
 import com.liftr.domain.model.WeeklyVolume
+import com.liftr.ui.common.label
 import com.liftr.ui.theme.*
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -38,6 +39,9 @@ fun VolumeTonnageChart(
         ::formatChartKg
     )
 
+    val stacks = weeklyStacks(weeklyVolumes)
+    val exerciseNames = stacks.exercises.map { it?.label().orEmpty() }
+
     AndroidView(
         modifier = modifier
             .fillMaxWidth()
@@ -48,7 +52,8 @@ fun VolumeTonnageChart(
                 description.isEnabled = false
                 setTouchEnabled(true)
                 setDrawGridBackground(false)
-                legend.isEnabled = false
+                legend.textColor = AndroidColor.GRAY
+                legend.isWordWrapEnabled = true
                 setNoDataText("")
 
                 xAxis.apply {
@@ -70,25 +75,22 @@ fun VolumeTonnageChart(
             }
         },
         update = { chart ->
-            val entries = weeklyVolumes.mapIndexed { index, volume ->
-                BarEntry(index.toFloat(), volume.tonnage.value)
-            }
+            val entries = stacks.tonnage.mapIndexed { index, parts -> BarEntry(index.toFloat(), parts) }
 
-            val barColor = weeklyVolumes.firstOrNull()?.exerciseType?.let {
-                getExerciseColor(it)
-            } ?: ChartPrimary.toArgb()
-
-            val dataSet = BarDataSet(entries, "Volume").apply {
-                color = barColor
+            val dataSet = BarDataSet(entries, "").apply {
+                colors = stacks.exercises.map { it?.let(::getExerciseColor) ?: ChartPrimary.toArgb() }
+                stackLabels = exerciseNames.toTypedArray()
                 setDrawValues(false)
             }
+            // One exercise needs no key: the filter chip already names it.
+            chart.legend.isEnabled = stacks.exercises.size > 1
 
             chart.xAxis.valueFormatter = object : ValueFormatter() {
                 private val dateFormat = SimpleDateFormat("MMM dd", Locale.getDefault())
                 override fun getFormattedValue(value: Float): String {
                     val index = value.toInt()
-                    if (index < 0 || index >= weeklyVolumes.size) return ""
-                    return dateFormat.format(Date(weeklyVolumes[index].weekStartTimestamp))
+                    if (index < 0 || index >= stacks.weekStarts.size) return ""
+                    return dateFormat.format(Date(stacks.weekStarts[index]))
                 }
             }
 
@@ -101,7 +103,7 @@ fun VolumeTonnageChart(
 }
 
 private fun getExerciseColor(exerciseType: ExerciseType): Int = when (exerciseType) {
-    ExerciseType.BACK_SQUAT, ExerciseType.AIR_SQUAT -> ChartBackSquat.toArgb()
+    ExerciseType.BACK_SQUAT -> ChartBackSquat.toArgb()
     ExerciseType.FRONT_SQUAT -> ChartFrontSquat.toArgb()
     ExerciseType.BENCH_PRESS -> ChartBenchPress.toArgb()
     ExerciseType.DEADLIFT -> ChartDeadlift.toArgb()

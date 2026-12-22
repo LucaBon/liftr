@@ -14,6 +14,7 @@ import com.liftr.R
 import com.liftr.domain.model.ExerciseType
 import com.liftr.domain.model.PersonalRecord
 import com.liftr.domain.model.PersonalRecordType
+import com.liftr.ui.common.label
 import com.liftr.ui.theme.PrGold
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -22,6 +23,8 @@ import java.util.Locale
 @Composable
 fun PersonalRecordsCard(
     records: List<PersonalRecord>,
+    /** Whether to name each record's exercise: needed when the list mixes several. */
+    showExercise: Boolean,
     modifier: Modifier = Modifier
 ) {
     if (records.isEmpty()) return
@@ -52,6 +55,13 @@ fun PersonalRecordsCard(
                                 text = recordLabel(record),
                                 style = MaterialTheme.typography.bodyMedium
                             )
+                            if (showExercise) {
+                                Text(
+                                    text = record.exerciseType.label(),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                             Text(
                                 text = dateFormat.format(Date(record.date)),
                                 style = MaterialTheme.typography.labelSmall,
