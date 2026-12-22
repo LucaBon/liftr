@@ -90,4 +90,29 @@ class CalibrationViewModelTest {
         val withShoulders = CalibrationData.fromUserInput(heightCm = 180f, shoulderWidthCm = 41f)
         assertEquals("41", vm(withShoulders).uiState.value.shoulderWidth)
     }
+
+    @Test
+    fun `a decimal comma is accepted in both fields`() {
+        val model = vm()
+        model.onHeightChanged("175,5")
+        model.onShoulderWidthChanged("45,5")
+        model.onContinue { }
+        coVerify(exactly = 1) {
+            calibrationRepo.saveCalibration(match { it.userHeight == 1.755f && it.shoulderWidth == 0.455f }, false)
+        }
+    }
+
+    @Test
+    fun `an unreadable shoulder width is an error and a blank one is not`() {
+        val model = vm()
+        model.onHeightChanged("175")
+        model.onShoulderWidthChanged("abc")
+        model.onContinue { }
+        assertNotNull(model.uiState.value.shoulderWidthError)
+        coVerify(exactly = 0) { calibrationRepo.saveCalibration(any(), any()) }
+
+        model.onShoulderWidthChanged("")
+        model.onContinue { }
+        coVerify(exactly = 1) { calibrationRepo.saveCalibration(any(), false) }
+    }
 }

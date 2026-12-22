@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.liftr.domain.model.CalibrationData
 import com.liftr.domain.repository.CalibrationRepository
 import com.liftr.ui.common.formatCm
+import com.liftr.ui.common.parseDecimal
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -52,8 +53,9 @@ class CalibrationViewModel @Inject constructor(
     }
 
     fun onContinue(onComplete: () -> Unit) {
-        val height = _uiState.value.height.toFloatOrNull()
-        val shoulderWidth = _uiState.value.shoulderWidth.toFloatOrNull()
+        val height = parseDecimal(_uiState.value.height)
+        val shoulderWidthText = _uiState.value.shoulderWidth
+        val shoulderWidth = parseDecimal(shoulderWidthText)
 
         // Validation
         if (height == null || height !in MIN_HEIGHT_CM..MAX_HEIGHT_CM) {
@@ -63,7 +65,9 @@ class CalibrationViewModel @Inject constructor(
             return
         }
 
-        if (shoulderWidth != null && (shoulderWidth < 20 || shoulderWidth > 80)) {
+        // Optional, but text that isn't a width must not be dropped in silence.
+        val widthIsValid = shoulderWidth != null && shoulderWidth in MIN_SHOULDER_CM..MAX_SHOULDER_CM
+        if (shoulderWidthText.isNotBlank() && !widthIsValid) {
             _uiState.value = _uiState.value.copy(
                 shoulderWidthError = "Please enter a valid shoulder width (20-80 cm)"
             )
@@ -105,6 +109,8 @@ class CalibrationViewModel @Inject constructor(
 
 private const val MIN_HEIGHT_CM = 100f
 private const val MAX_HEIGHT_CM = 250f
+private const val MIN_SHOULDER_CM = 20f
+private const val MAX_SHOULDER_CM = 80f
 
 data class CalibrationState(
     val height: String = "",
