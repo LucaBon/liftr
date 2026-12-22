@@ -3,6 +3,7 @@ package com.liftr.ui.components.charts
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.liftr.R
+import com.liftr.domain.model.ExerciseType
 import com.liftr.domain.model.WeeklyVolume
 import com.liftr.ui.common.formatCm
 import com.liftr.ui.common.formatKg
@@ -92,6 +93,31 @@ fun formatChartKg(kg: Float): String = formatKg(kg)
 
 /** Heights in cm, through [formatCm] (which takes metres). */
 fun formatChartCm(cm: Float): String = "${formatCm(cm / CM_PER_M)} cm"
+
+/**
+ * Weekly tonnage as stacked bars: one bar per entry of [weekStarts], oldest first, whose
+ * parts in [tonnage] follow the order of [exercises] (0 for an exercise not done that week).
+ */
+class WeeklyStacks(
+    val weekStarts: List<Long>,
+    val exercises: List<ExerciseType?>,
+    val tonnage: List<FloatArray>
+)
+
+/** Groups [volumes] by week, then by exercise, with the same exercise order in every week. */
+fun weeklyStacks(volumes: List<WeeklyVolume>): WeeklyStacks {
+    val exercises = volumes.map { it.exerciseType }.distinct().sortedBy { it?.ordinal ?: -1 }
+    val weeks = volumes.groupBy { it.weekStartTimestamp }.toSortedMap()
+    return WeeklyStacks(
+        weekStarts = weeks.keys.toList(),
+        exercises = exercises,
+        tonnage = weeks.values.map { week ->
+            FloatArray(exercises.size) { i ->
+                week.filter { it.exerciseType == exercises[i] }.sumOf { it.tonnage.value.toDouble() }.toFloat()
+            }
+        }
+    )
+}
 
 /** Tonnage per week, all exercises together, oldest week first. */
 fun weeklyTotals(volumes: List<WeeklyVolume>): List<Float> =

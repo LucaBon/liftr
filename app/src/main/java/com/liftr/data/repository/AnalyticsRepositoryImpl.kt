@@ -188,6 +188,8 @@ class AnalyticsRepositoryImpl @Inject constructor(
         val sets = setDao.getAllSetsInRange(fromTimestamp)
             .filter { it.completedReps > 0 }
             .filter { exerciseType == null || it.exerciseType == exerciseType }
+            // Tonnage means nothing for jumps, and an unloaded set adds an empty bar.
+            .filter { !it.exerciseType.isJumpExercise() && it.weight > 0f }
 
         return sets
             .groupBy { getWeekStart(it.timestamp) }

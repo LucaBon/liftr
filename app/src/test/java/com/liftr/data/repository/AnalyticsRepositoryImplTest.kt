@@ -344,4 +344,18 @@ class AnalyticsRepositoryImplTest {
             Locale.setDefault(saved)
         }
     }
+
+    @Test
+    fun `weekly volume leaves out jumps and unloaded sets`() = runTest {
+        val squat = velocitySet(100f, 0.5f, 1_000L)
+        coEvery { setDao.getAllSetsInRange(any()) } returns listOf(
+            squat,
+            squat.copy(exerciseType = ExerciseType.LOADED_JUMP),
+            squat.copy(exerciseType = ExerciseType.AIR_SQUAT, weight = 0f)
+        )
+
+        val volumes = repository.getWeeklyVolumes(null, TimeRange.ALL)
+
+        assertEquals(listOf(ExerciseType.BACK_SQUAT), volumes.map { it.exerciseType })
+    }
 }
