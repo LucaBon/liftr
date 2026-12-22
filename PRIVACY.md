@@ -20,6 +20,7 @@ The app declares these permissions:
 
 - Camera: to film your sets and to calibrate. Camera frames are analysed on the phone by the MediaPipe Pose Landmarker model.
 - Vibrate: for haptic feedback during a set.
+- Wake lock: keeps the processor running while a video is analysed, so the analysis goes on with the screen off. It is released when the analysis ends.
 - Foreground service (data sync) and notifications: video analysis runs in a foreground service. Android ties such a service to a notification, which shows the analysis progress. On Android 13 and later the app asks for the notification permission once on the phone, after the first set of a visit to the workout screen has been handed over for analysis and no set is being recorded. If you decline, or turn notifications off in Android settings, the analysis still runs and only the progress notification is missing. On Android 12 and earlier the app asks nothing.
 
 The app does not declare microphone, location, contacts, storage or network permissions. Recordings are made without sound.

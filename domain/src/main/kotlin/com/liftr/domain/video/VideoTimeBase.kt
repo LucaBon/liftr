@@ -39,6 +39,19 @@ object VideoTimeBase {
     private const val MIN_SLOWMO_SCALE = 1.5f
     private const val VARIABLE_RATIO = 1.8
     private const val WINDOW = 5
+    private const val MS_PER_S = 1_000f
+
+    /**
+     * Playback frame rate of the container, or null when it can't be counted.
+     * [frameCount] is the count the metadata declares (Android 9 and later);
+     * before that the track's [sampleCount] gives the same number. The capture rate
+     * must not stand in for it: on a slow-motion file both rates would then agree
+     * and the stretched timestamps would pass for real time.
+     */
+    fun containerFps(frameCount: Int?, sampleCount: Int, durationMs: Long): Float? {
+        val frames = frameCount?.takeIf { it > 0 } ?: sampleCount
+        return if (frames > 0 && durationMs > 0) frames * MS_PER_S / durationMs else null
+    }
 
     fun resolve(
         containerFps: Float,

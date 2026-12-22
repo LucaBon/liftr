@@ -108,10 +108,10 @@ class VideoFrameExtractor(
             } else null
             val (trackFormat, ptsDeltasUs) = readVideoTrack()
             val metadataCaptureFps = captureFps(retriever, trackFormat)
-            fps = when {
-                frameCount != null && frameCount > 0 && durationMs > 0 -> frameCount * 1_000f / durationMs
-                else -> metadataCaptureFps ?: DEFAULT_FPS
-            }
+            // The gaps between samples are one fewer than the samples; no gaps, nothing was read.
+            val sampleCount = if (ptsDeltasUs.isEmpty()) 0 else ptsDeltasUs.size + 1
+            fps = VideoTimeBase.containerFps(frameCount, sampleCount, durationMs)
+                ?: metadataCaptureFps ?: DEFAULT_FPS
             timeBase = VideoTimeBase.resolve(fps, knownCaptureFps, metadataCaptureFps, ptsDeltasUs)
         } finally {
             runCatching { retriever.release() }
