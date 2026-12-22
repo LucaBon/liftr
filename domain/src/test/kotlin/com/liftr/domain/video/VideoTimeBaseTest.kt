@@ -2,6 +2,7 @@ package com.liftr.domain.video
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -124,5 +125,20 @@ class VideoTimeBaseTest {
     fun `real time frames keep their presentation time`() {
         val r = VideoTimeBase.resolve(60f, null, null, deltas(60.0))
         assertEquals(16_900L, r.frameRealTimeUs(5, 16_900L))
+    }
+
+    @Test
+    fun `without a declared frame count the samples give the container rate`() {
+        // 240 fps capture stretched to 30 fps playback, on a phone before Android 9.
+        val fps = VideoTimeBase.containerFps(frameCount = null, sampleCount = 300, durationMs = 10_000L)!!
+        assertEquals(30f, fps, 0.001f)
+        assertEquals(8f, VideoTimeBase.resolve(fps, null, 240f, deltas(30.0)).timeScale, 0.001f)
+    }
+
+    @Test
+    fun `the declared frame count wins and nothing countable gives no rate`() {
+        assertEquals(60f, VideoTimeBase.containerFps(600, 300, 10_000L)!!, 0.001f)
+        assertNull(VideoTimeBase.containerFps(null, 0, 10_000L))
+        assertNull(VideoTimeBase.containerFps(null, 300, 0L))
     }
 }

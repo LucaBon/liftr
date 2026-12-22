@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.PowerManager
 import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.lifecycle.LifecycleService
@@ -151,7 +152,7 @@ class VideoAnalysisService : LifecycleService() {
                     // be moved off that thread explicitly — otherwise minutes of
                     // frame decoding and ML inference block the UI and the app
                     // ANRs. Service lifecycle calls below stay on Main.
-                    withContext(Dispatchers.Default) { runAnalysis(request) }
+                    withContext(Dispatchers.Default) { keepingCpuAwake { runAnalysis(request) } }
                 } catch (e: CancellationException) {
                     // The service is going down mid-analysis: the owner still gets its one result.
                     val interrupted = failed(request.videoFile, getString(R.string.analysis_interrupted))
@@ -338,6 +339,23 @@ class VideoAnalysisService : LifecycleService() {
                 }
             logger.i(TAG, "Debug copy of the recording: ${copy.absolutePath}")
         }.onFailure { logger.w(TAG, "Could not keep a debug copy of the recording: ${it.message}") }
+    }
+
+    /**
+     * Holds the CPU awake for one analysis: a foreground service alone lets the phone
+     * sleep once the screen is off. The timeout is only a safety net, well past any
+     * real analysis; the lock is released when [block] ends, however it ends.
+     */
+    private suspend fun keepingCpuAwake(block: suspend () -> Unit) {
+        val wakeLock = getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG)
+        wakeLock.setReferenceCounted(false)
+        wakeLock.acquire(WAKE_LOCK_TIMEOUT_MS)
+        try {
+            block()
+        } finally {
+            wakeLock.release()
+        }
     }
 
     private suspend fun runAnalysis(request: AnalysisRequest) {
@@ -633,6 +651,8 @@ class VideoAnalysisService : LifecycleService() {
         private const val TAG = "VideoAnalysisService"
         private const val CHANNEL_ID = "video_analysis"
         private const val NOTIFICATION_ID = 1001
+        private const val WAKE_LOCK_TAG = "liftr:video_analysis"
+        private const val WAKE_LOCK_TIMEOUT_MS = 2 * 60 * 60 * 1000L
 
         private const val EXTRA_VIDEO_PATH = "video_path"
         private const val EXTRA_EXERCISE_TYPE = "exercise_type"

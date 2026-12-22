@@ -15,6 +15,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- A foreground service does not keep the CPU awake: with the screen off the
+         analysis would stall until the phone is unlocked. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- Offline-first: libraries (MediaPipe's transport stack) pull these in. The app
          never opens a socket, so strip them. The transport libraries stay as
@@ -22,6 +25,13 @@
          is removed so queued events are dropped on purpose. -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+
+    <!-- From Android 11 the speech engine is invisible, and voice cues stay silent, unless asked for. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
 
     <application
         android:name=".LiftrApplication"
