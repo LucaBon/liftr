@@ -305,4 +305,81 @@ class RepSegmenterTest {
         assertEquals(emptyList<RepSegmenter.Rejection>(), result.rejections)
         assertEquals(RepSegmenter.segment(s, minDescent), result.reps)
     }
+
+    @Test
+    fun `lockouts short of the first standing height keep counting`() {
+        // Standing tall at 1.40 m, then every rep is finished 4 cm lower.
+        val track = Track(1.40f).hold(1f)
+        repeat(5) { track.moveTo(0.80f, 1.2f).moveTo(1.36f, 1.0f).hold(1f) }
+        val result = RepSegmenter.segmentDetailed(samples(track.heights), minDescent)
+
+        assertEquals(5, result.reps.size)
+        assertEquals(emptyList<RepSegmenter.Rejection>(), result.rejections)
+        assertEquals(0.60f, result.reps[0].rangeOfMotion, 0.01f)
+        for (rep in result.reps.drop(1)) {
+            assertEquals(0.56f, rep.rangeOfMotion, 0.01f)
+            assertEquals(1.2f, rep.eccentricDurationS, 0.15f)
+        }
+    }
+
+    @Test
+    fun `a short lockout in the middle of a set does not merge it with the next rep`() {
+        val track = Track(1.40f).hold(1f)
+        track.moveTo(0.80f, 1.2f).moveTo(1.36f, 1.0f).hold(0.6f)
+        repeat(2) { track.moveTo(0.80f, 1.2f).moveTo(1.40f, 1.0f).hold(0.6f) }
+        val reps = segment(track.heights)
+
+        assertEquals(3, reps.size)
+        for (rep in reps) {
+            assertEquals(1.2f, rep.eccentricDurationS, 0.15f)
+            assertEquals(1.0f, rep.concentricDurationS, 0.15f)
+        }
+    }
+
+    @Test
+    fun `a pull that stalls is one rep over its whole travel`() {
+        for ((stallAt, stallS) in listOf(0.25f to 0.5f, 0.15f to 0.7f)) {
+            val track = Track(0f).hold(1f)
+            track.moveTo(stallAt, stallAt / 0.4f).hold(stallS).moveTo(0.52f, (0.52f - stallAt) / 0.4f).hold(1f)
+            track.moveTo(0f, 1f).hold(1f)
+            val reps = RepSegmenter.segment(samples(track.heights), 0.30f, RepSegmenter.Direction.UP_FIRST)
+
+            assertEquals("stall at $stallAt m", 1, reps.size)
+            assertEquals(0.52f, reps[0].rangeOfMotion, 0.02f)
+            // The stall is part of the pull.
+            assertEquals(1.3f + stallS, reps[0].concentricDurationS, 0.15f)
+        }
+    }
+
+    @Test
+    fun `a sticking point with a brief lockout does not become the next rep's top`() {
+        val track = Track(1.40f).hold(1f)
+        repeat(3) { track.moveTo(0.80f, 1.2f).moveTo(1.10f, 0.6f).hold(0.5f).moveTo(1.40f, 0.6f).hold(0.15f) }
+        track.hold(1f)
+        val reps = segment(track.heights)
+
+        assertEquals(3, reps.size)
+        for (rep in reps) assertEquals(0.60f, rep.rangeOfMotion, 0.02f)
+    }
+
+    @Test
+    fun `a short stop near lockout stays inside the rep`() {
+        val track = Track(1.40f).hold(1f)
+        track.moveTo(0.80f, 1.2f).moveTo(1.34f, 1.0f).hold(0.5f).moveTo(1.40f, 0.2f).hold(1f)
+        val reps = segment(track.heights)
+
+        assertEquals(1, reps.size)
+        assertEquals(1.7f, reps[0].concentricDurationS, 0.2f)
+    }
+
+    @Test
+    fun `resting lower between reps is not part of the next descent`() {
+        val track = Track(1.40f).hold(1f)
+        squat(track)
+        track.moveTo(1.36f, 0.3f).hold(1.5f).moveTo(0.80f, 1.1f).moveTo(1.40f, 1.0f).hold(1f)
+        val reps = segment(track.heights)
+
+        assertEquals(2, reps.size)
+        assertEquals(1.1f, reps[1].eccentricDurationS, 0.2f)
+    }
 }

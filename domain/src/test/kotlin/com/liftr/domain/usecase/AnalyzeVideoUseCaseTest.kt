@@ -329,7 +329,8 @@ class AnalyzeVideoUseCaseTest {
     private suspend fun analyzeSquat(
         poses: List<PoseResult>,
         plates: List<PlateObservation?>?,
-        exerciseType: ExerciseType = ExerciseType.FRONT_SQUAT
+        exerciseType: ExerciseType = ExerciseType.FRONT_SQUAT,
+        noPoseAt: (Int) -> Boolean = { false }
     ): SetSummary {
         val settings = mockk<SettingsRepository>(relaxed = true) {
             every { getFloatSetting(any(), any()) } returns flowOf(0.45f)
@@ -340,7 +341,10 @@ class AnalyzeVideoUseCaseTest {
         val source = object : VideoPoseSource {
             override val totalFrames = poses.size
             override fun poses(include: (Long) -> Boolean): Flow<VideoPoseSource.Frame> = flow {
-                poses.forEachIndexed { i, pose -> emit(VideoPoseSource.Frame(pose.timestamp, pose, plates?.get(i))) }
+                poses.forEachIndexed { i, pose ->
+                    include(pose.timestampUs)
+                    emit(VideoPoseSource.Frame(pose.timestamp, pose.takeUnless { noPoseAt(i) }, plates?.get(i)))
+                }
             }
             override fun close() = Unit
         }
@@ -679,5 +683,74 @@ class AnalyzeVideoUseCaseTest {
 
         assertEquals(BarTrackSource.LANDMARKS, summary.barTrackSource)
         assertEquals(2, summary.completedReps.value)
+    }
+
+    // Frames 150..180 hold the second squat's descent (it leaves the top at frame 150).
+    private val lostInSecondDescent = 155..180
+
+    @Test
+    fun `the plate still measures a rep where no pose is found`() = runBlocking {
+        val drops = twoSquats()
+        val poses = drops.indices.map { poseAt(0.3f, it * 33L) }
+        val plates = drops.map { PlateObservation(0.5f, 0.3f + it * 333.33f / imageHeight, 0.15f, 1f) }
+
+        val summary = analyzeSquat(poses, plates, noPoseAt = { it in lostInSecondDescent })
+
+        assertEquals(BarTrackSource.PLATE, summary.barTrackSource)
+        assertTwoSquats(summary)
+    }
+
+    @Test
+    fun `without a plate a rep through a long stretch of no poses is dropped, not invented`() = runBlocking {
+        val poses = twoSquats().mapIndexed { i, drop -> poseAt(0.2f + drop, i * 33L) }
+
+        val summary = analyzeSquat(poses, plates = null, noPoseAt = { it in lostInSecondDescent })
+
+        assertEquals(1, summary.completedReps.value)
+        assertEquals(0.6f, summary.repRangeOfMotion[0].value, 0.02f)
+    }
+
+    @Test
+    fun `a clean's pull reads its real speed`() = runBlocking {
+        // 60 fps: 1 s on the floor, 1.1 m up in 1 s along a half cosine (mean 1.1, peak 1.73 m/s), 1 s held.
+        val pull = 60..120
+        val rise = (0..180).map { i ->
+            val t = ((i - 60) / 60.0).coerceIn(0.0, 1.0)
+            (1.1 * (1 - Math.cos(Math.PI * t)) / 2).toFloat()
+        }
+        var frame = 0
+        val strategy = mockk<ExerciseStrategy> {
+            every { detectPhase(any(), any(), any()) } answers {
+                val i = frame++
+                val phase = if (i in pull) MovementPhase.ECCENTRIC else MovementPhase.TOP
+                PhaseTransitionResult(ExercisePhaseState(currentPhase = phase), repCompleted = i == 121)
+            }
+        }
+        val factory = mockk<ExerciseStrategyFactory> { every { getStrategy(any()) } returns strategy }
+        val useCase = AnalyzeVideoUseCase(
+            calculator(), factory, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)
+        )
+        val poses = rise.mapIndexed { i, up -> poseAt(1.5f - up, i * 1000L / 60) }
+        val source = object : VideoPoseSource {
+            override val totalFrames = poses.size
+            override fun poses(include: (Long) -> Boolean): Flow<VideoPoseSource.Frame> =
+                flow { poses.forEach { emit(VideoPoseSource.Frame(it.timestamp, it)) } }
+            override fun close() = Unit
+        }
+
+        val summary = useCase.invoke(
+            AnalyzeVideoUseCase.Params(
+                videoFile = File("set.mp4"),
+                exerciseType = ExerciseType.CLEAN,
+                weight = Kilograms(60f),
+                targetReps = 1,
+                calibrationData = CalibrationData(pixelsPerMeter, 1.75f, 0.45f)
+            ),
+            source,
+            onProgress = {}
+        ).getOrThrow()
+
+        assertEquals(1.1f, summary.repVelocities.single().value, 0.08f)
+        assertEquals(1.73f, summary.repPeakVelocities.single().value, 0.12f)
     }
 }

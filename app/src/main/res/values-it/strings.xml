@@ -45,6 +45,16 @@
     <string name="import_video_as">Importa video come %1$s</string>
     <string name="jump_head_out_of_frame">Durante il salto la testa è uscita dall\'inquadratura: allontana il telefono o alzalo, lasciando spazio sopra la testa.</string>
     <string name="high_speed_unavailable_hint">La registrazione nell\'app è limitata a 60 fps. Per salti, clean e snatch registra in slow-motion con la fotocamera del telefono e importa il video.</string>
+    <plurals name="session_recovered">
+        <item quantity="one">Allenamento interrotto recuperato: %1$d serie</item>
+        <item quantity="many">Allenamento interrotto recuperato: %1$d serie</item>
+        <item quantity="other">Allenamento interrotto recuperato: %1$d serie</item>
+    </plurals>
+    <plurals name="session_recovered_to_history">
+        <item quantity="one">Allenamento interrotto salvato nella cronologia: %1$d serie</item>
+        <item quantity="many">Allenamento interrotto salvato nella cronologia: %1$d serie</item>
+        <item quantity="other">Allenamento interrotto salvato nella cronologia: %1$d serie</item>
+    </plurals>
     <plurals name="jump_suspect_excluded">
         <item quantity="one">%1$d salto escluso: il tracciamento non corrisponde alla caduta libera</item>
         <item quantity="many">%1$d salti esclusi: il tracciamento non corrisponde alla caduta libera</item>

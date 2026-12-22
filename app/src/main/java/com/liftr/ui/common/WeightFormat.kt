@@ -35,6 +35,10 @@ fun parseDecimal(text: String, maxDecimals: Int = MAX_DECIMALS): Float? {
  */
 fun parseWeightKg(text: String): Float? = parseDecimal(text)?.takeIf { it <= MAX_WEIGHT_KG }
 
+/** Parses a typed rep target: a whole number from 1 up, or null (blank, zero, signs, other text). */
+fun parseTargetReps(text: String): Int? =
+    text.trim().takeIf { t -> t.all { it.isDigit() } }?.toIntOrNull()?.takeIf { it >= 1 }
+
 /**
  * Whether a weight field shows its error state. Invalid text is always an error; blank
  * text is one only after the athlete edited the field (a fresh, untouched field is empty

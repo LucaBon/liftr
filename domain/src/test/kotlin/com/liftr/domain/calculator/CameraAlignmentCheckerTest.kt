@@ -87,7 +87,7 @@ class CameraAlignmentCheckerTest {
 
     /**
      * Test 3: Front camera produces consistent shoulder width ratio
-     * Note: Front camera mirroring causes TILTED detection due to landmark order
+     * Mirroring swaps the landmark order, not the tilt
      */
     @Test
     fun testFrontCamera_consistentMeasurements() {
@@ -100,9 +100,9 @@ class CameraAlignmentCheckerTest {
         val backResult = checker.checkAlignment(backCameraPose, aspectRatio, isPortrait)
         val frontResult = checker.checkAlignment(frontCameraPose, aspectRatio, isPortrait)
 
-        // Assert - back camera should be aligned, front camera shows as tilted due to mirroring
+        // Assert
         assertEquals("Back camera should have no alignment issues", AlignmentIssue.NONE, backResult.issue)
-        assertEquals("Front camera shows as tilted due to landmark mirroring", AlignmentIssue.TILTED, frontResult.issue)
+        assertEquals("Front camera should have no alignment issues", AlignmentIssue.NONE, frontResult.issue)
 
         // Shoulder width ratio should be approximately equal (measurements are still valid)
         assertEquals(
@@ -308,11 +308,11 @@ class CameraAlignmentCheckerTest {
     fun testAllCombinations_matrix() {
         val testCases = listOf(
             Triple("Portrait Back", PoseResultTestFixtures.createPortraitPose(false), AlignmentIssue.NONE),
-            Triple("Portrait Front", PoseResultTestFixtures.createPortraitPose(true), AlignmentIssue.TILTED), // Mirroring causes perceived tilt
+            Triple("Portrait Front", PoseResultTestFixtures.createPortraitPose(true), AlignmentIssue.NONE),
             Triple("Landscape Back", PoseResultTestFixtures.createLandscapePose(false), AlignmentIssue.NONE),
-            Triple("Landscape Front", PoseResultTestFixtures.createLandscapePose(true), AlignmentIssue.TILTED), // Mirroring causes perceived tilt
+            Triple("Landscape Front", PoseResultTestFixtures.createLandscapePose(true), AlignmentIssue.NONE),
             Triple("Square Back", PoseResultTestFixtures.createSquarePose(false), AlignmentIssue.NONE),
-            Triple("Square Front", PoseResultTestFixtures.createSquarePose(true), AlignmentIssue.TILTED), // Mirroring causes perceived tilt
+            Triple("Square Front", PoseResultTestFixtures.createSquarePose(true), AlignmentIssue.NONE),
         )
 
         testCases.forEach { (name, poseResult, expectedIssue) ->
@@ -397,5 +397,40 @@ class CameraAlignmentCheckerTest {
         assertInsufficient(checker.checkAlignment(PoseResult(nanShoulderY, 0L), 1f, false))
         val nanHipY = full.toMutableList().also { it[24] = PoseKeypoint(0.55f, Float.NaN, 0f, 0.9f) }
         assertInsufficient(checker.checkAlignment(PoseResult(nanHipY, 0L), 1f, false))
+    }
+
+    @Test
+    fun `facing the camera, a level body is not tilted whatever the landmark noise`() {
+        // Unmirrored: the person's left is at the image's right.
+        val level = poseWith(0f, 0.8f, leftShoulderX = 0.6f, rightShoulderX = 0.4f).landmarks.toMutableList()
+        level[23] = PoseKeypoint(0.55f, 0.5f, 0f, 0.9f)
+        level[24] = PoseKeypoint(0.45f, 0.5f, 0f, 0.9f)
+        for (dy in listOf(-0.002f, 0f, 0.002f)) {
+            val noisy = level.toMutableList().also { it[12] = PoseKeypoint(0.4f, 0.3f + dy, 0f, 0.9f) }
+            val result = checker.checkAlignment(PoseResult(noisy, 0L), 1f, false)
+
+            assertEquals("dy=$dy: ${result.message}", AlignmentIssue.NONE, result.issue)
+            assertEquals(0f, result.tiltAngleDegrees, 1f)
+        }
+    }
+
+    @Test
+    fun `a tilted body reads the same tilt whichever side its left is on`() {
+        val kp = MutableList(33) { PoseKeypoint(0.5f, 0.5f, 0f, 0.9f) }
+        kp[0] = PoseKeypoint(0.5f, 0f, 0f, 0.9f)
+        kp[27] = PoseKeypoint(0.5f, 0.8f, 0f, 0.9f)
+        fun tilt(left: Int, right: Int, leftHip: Int, rightHip: Int): Float {
+            val pose = kp.toMutableList()
+            pose[left] = PoseKeypoint(0.4f, 0.28f, 0f, 0.9f)
+            pose[right] = PoseKeypoint(0.6f, 0.34f, 0f, 0.9f)
+            pose[leftHip] = PoseKeypoint(0.45f, 0.48f, 0f, 0.9f)
+            pose[rightHip] = PoseKeypoint(0.55f, 0.51f, 0f, 0.9f)
+            val result = checker.checkAlignment(PoseResult(pose, 0L), 1f, false)
+            assertEquals(AlignmentIssue.TILTED, result.issue)
+            return result.tiltAngleDegrees
+        }
+
+        assertEquals(16.7f, tilt(11, 12, 23, 24), 0.5f)
+        assertEquals(16.7f, tilt(12, 11, 24, 23), 0.5f)
     }
 }

@@ -167,18 +167,27 @@ class AnalyzeVideoUseCase @Inject constructor(
                     PassResult(
                         (coarse.poses + dense.poses).sortedBy { it.timestampUs },
                         coarse.plates + dense.plates,
-                        coarse.skippedFrames
+                        coarse.skippedFrames,
+                        coarse.analyzedUs + dense.analyzedUs
                     )
                 }
             } finally {
                 poseSource.close()
             }
-            val poseResults = detected.poses
+            // A bar track also needs the frames where the model found no one: the plate may
+            // still be seen there, and without them a gap looks like two adjacent frames.
+            val poseResults = if (params.exerciseType.isSquat() || params.exerciseType.tracksBarPlate()) {
+                withPoselessFrames(detected.poses, detected.analyzedUs)
+            } else detected.poses
             // Barbell plate per analyzed frame time (ms), when the source tracks it.
             val plateTrack = detected.plates
 
             val timeScale = poseSource.timeScale
-            logger.i(TAG, "Pose detection complete: ${poseResults.size} poses, ${plateTrack.size} plate observations")
+            logger.i(
+                TAG,
+                "Pose detection complete: ${detected.poses.size} poses in ${poseResults.size} frames, " +
+                    "${plateTrack.size} plate observations"
+            )
             if (poseResults.isEmpty()) {
                 return@withContext Result.failure(IllegalStateException("No poses detected in video"))
             }
@@ -210,7 +219,10 @@ class AnalyzeVideoUseCase @Inject constructor(
                 val position = trackingPositionMeters(pose, params, calculator)
                 scaleAtFrame.add(calculator.lockedScale())
                 when {
-                    position == null -> null.also { lostBecause[i] = "tracking point not visible" }
+                    position == null -> null.also {
+                        val nobody = pose.landmarks === NO_LANDMARKS
+                        lostBecause[i] = if (nobody) "no pose" else "tracking point not visible"
+                    }
                     isSquat && !PoseSanity.isPlausible(pose, standingTorso) -> null.also { lostBecause[i] = "sanity" }
                     else -> position
                 }
@@ -231,7 +243,16 @@ class AnalyzeVideoUseCase @Inject constructor(
             // A plate-tracked lift's kinematics come from its bar track: the plate
             // when it was followed, else the landmark track above.
             val barTrack = if (isSquat || params.exerciseType.tracksBarPlate()) barTrack(params, poseResults, plateTrack, kept) else null
-            val velocities = barTrack?.velocities() ?: BidirectionalVelocityCalculator.calculateVelocities(positionSamples)
+            val velocities = barTrack?.velocities() ?: if (params.exerciseType.isOlympicLift()) {
+                // The default noise model lags a pull of about a second so badly that it reads a fifth of its peak.
+                BidirectionalVelocityCalculator.calculateVelocities(
+                    positionSamples,
+                    measurementNoise = LANDMARK_MEASUREMENT_NOISE,
+                    accelerationNoise = OLYMPIC_ACCELERATION_NOISE
+                )
+            } else {
+                BidirectionalVelocityCalculator.calculateVelocities(positionSamples)
+            }
 
             // --- Phase 3: phase detection, rep counting, scoring ---
             // Strategies convert positions again, from the first frame on, with
@@ -259,7 +280,9 @@ class AnalyzeVideoUseCase @Inject constructor(
     private class PassResult(
         val poses: List<PoseResult>,
         val plates: Map<Long, PlateObservation>,
-        val skippedFrames: Int
+        val skippedFrames: Int,
+        /** Times of the frames the pose model ran on, whether or not it found anyone. */
+        val analyzedUs: List<Long>
     )
 
     /** Runs one decoding pass, analyzing the frames [include] accepts. */
@@ -274,7 +297,8 @@ class AnalyzeVideoUseCase @Inject constructor(
         val plates = HashMap<Long, PlateObservation>()
         var frameIndex = 0
         var skipped = 0
-        poseSource.poses { t -> include(t).also { if (!it) skipped++ } }.collect { frame ->
+        val analyzedUs = mutableListOf<Long>()
+        poseSource.poses { t -> include(t).also { if (it) analyzedUs += t else skipped++ } }.collect { frame ->
             frame.pose?.let { poses.add(it) }
             frame.plate?.let { plates[frame.timestampMs] = it }
             frameIndex++
@@ -290,7 +314,7 @@ class AnalyzeVideoUseCase @Inject constructor(
                 )
             )
         }
-        return PassResult(poses, plates, skipped)
+        return PassResult(poses, plates, skipped, analyzedUs)
     }
 
     /** Accepts frames (by µs time) at least [intervalMs] apart, thinning faster video to that rate. */
@@ -1144,6 +1168,21 @@ class AnalyzeVideoUseCase @Inject constructor(
     companion object {
         private const val TAG = "AnalyzeVideoUseCase"
 
+        private const val US_PER_MS = 1_000L
+        private const val LANDMARK_COUNT = 33
+
+        /** Landmarks of an analyzed frame in which no one was found: all there, none visible. */
+        private val NO_LANDMARKS = List(LANDMARK_COUNT) { PoseKeypoint(0f, 0f, 0f, visibility = 0f) }
+
+        /** [poses] plus a pose with nothing visible for each of [analyzedUs] that has none, in time order. */
+        internal fun withPoselessFrames(poses: List<PoseResult>, analyzedUs: List<Long>): List<PoseResult> {
+            val first = poses.firstOrNull() ?: return poses
+            val withPose = poses.mapTo(HashSet()) { it.timestampUs / US_PER_MS }
+            val poseless = analyzedUs.filter { it / US_PER_MS !in withPose }
+                .map { first.copy(landmarks = NO_LANDMARKS, timestamp = it / US_PER_MS, timestampUs = it) }
+            return if (poseless.isEmpty()) poses else (poses + poseless).sortedBy { it.timestampUs }
+        }
+
         /** Longest tracking gap bridged by a straight line; longer gaps hold the last position. */
         internal const val MAX_INTERPOLATED_GAP_US = 200_000L
 
@@ -1251,6 +1290,12 @@ class AnalyzeVideoUseCase @Inject constructor(
 
         /** Bar track Kalman acceleration noise (m²/s³), see [BidirectionalVelocityCalculator.signedVelocities]. */
         private const val BAR_ACCELERATION_NOISE = 0.5f
+
+        /**
+         * The same for a clean's or snatch's wrists, which accelerate harder. Simulated 1.1 m pulls
+         * with 2 cm of landmark noise read within 6% of their true mean and peak speed.
+         */
+        private const val OLYMPIC_ACCELERATION_NOISE = 5f
 
         /** How long after a squat's lockout its frames read TOP. */
         private const val TOP_HOLD_US = 1_000_000L

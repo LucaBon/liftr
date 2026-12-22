@@ -4,11 +4,13 @@ import com.liftr.data.repository.AnalyticsRepositoryImpl
 import com.liftr.data.repository.CalibrationRepositoryImpl
 import com.liftr.data.repository.CustomExerciseRepositoryImpl
 import com.liftr.data.repository.SettingsRepositoryImpl
+import com.liftr.data.repository.WorkoutDraftRepositoryImpl
 import com.liftr.data.repository.WorkoutRepositoryImpl
 import com.liftr.domain.repository.AnalyticsRepository
 import com.liftr.domain.repository.CalibrationRepository
 import com.liftr.domain.repository.CustomExerciseRepository
 import com.liftr.domain.repository.SettingsRepository
+import com.liftr.domain.repository.WorkoutDraftRepository
 import com.liftr.domain.repository.WorkoutRepository
 import dagger.Binds
 import dagger.Module
@@ -35,6 +37,12 @@ abstract class RepositoryModule {
     abstract fun bindWorkoutRepository(
         impl: WorkoutRepositoryImpl
     ): WorkoutRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindWorkoutDraftRepository(
+        impl: WorkoutDraftRepositoryImpl
+    ): WorkoutDraftRepository
 
     /**
      * Binds CalibrationRepositoryImpl to CalibrationRepository interface.
