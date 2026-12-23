@@ -59,8 +59,9 @@ class AnnotatedVideoGenerator @Inject constructor(
 
         try {
             extractor.extractFrames().collect { frame ->
+                val bitmap = frame.bitmap ?: return@collect
                 if (abortIf()) {
-                    frame.bitmap.recycle()
+                    bitmap.recycle()
                     throw Aborted()
                 }
                 if (encoder == null) {
@@ -80,14 +81,14 @@ class AnnotatedVideoGenerator @Inject constructor(
 
                 val ptsUs = pacer.ptsFor(frame.timestampUs)
                 if (ptsUs == null) {
-                    frame.bitmap.recycle()
+                    bitmap.recycle()
                     return@collect
                 }
                 val annotation = timeline.annotationFor(frame.timestampMs)
-                val composited = compositor!!.composite(frame.bitmap, annotation, params.header)
+                val composited = compositor!!.composite(bitmap, annotation, params.header)
                 encoder!!.encodeFrame(composited, ptsUs)
                 composited.recycle()
-                frame.bitmap.recycle()
+                bitmap.recycle()
                 frameCount++
             }
 

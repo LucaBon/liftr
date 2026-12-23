@@ -204,7 +204,6 @@
     <ID>MaxLineLength:VelocityCalculator.kt$VelocityCalculator$logger.d(TAG, "Front Squat - ${bodyPartVelocities.joinToString(", ")} | Instant: %.2f m/s (smoothed) | Bar Speed: %.2f m/s".format(smoothedInstantVelocity, avgVelocity))</ID>
     <ID>MaxLineLength:VideoFilePoseSource.kt$VideoFilePoseSource$exerciseType?.let { PlateTracker.barHint(p, it) } ?: PlateTracker.shoulderHint(p)</ID>
     <ID>MaxLineLength:VideoFrameExtractor.kt$VideoFrameExtractor$logger.i(TAG, "Time base: capture ${timeBase.captureFps}fps, scale ${timeBase.timeScale}, variable=${timeBase.isVariableSpeed}, slowMo=${timeBase.isSlowMotion}")</ID>
-    <ID>MaxLineLength:VideoFrameExtractor.kt$VideoFrameExtractor$send(VideoFrame(frame.bitmap, timeBase.frameRealTimeUs(frameIndex, frame.presentationTimeUs - startUs), frameIndex))</ID>
     <ID>MaxLineLength:VideoRecordingManager.kt$VideoRecordingManager$"path=${outputFile.absolutePath} exists=${outputFile.exists()} size=${outputFile.length()}"</ID>
     <ID>MaxLineLength:VideoRecordingManager.kt$VideoRecordingManager$logger.e(TAG, "Recording finalized but file is missing or empty: ${outputFile.absolutePath}")</ID>
     <ID>MaxLineLength:WorkoutScreen.kt$.</ID>

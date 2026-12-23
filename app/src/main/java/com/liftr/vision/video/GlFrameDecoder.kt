@@ -25,8 +25,9 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 /**
- * Decodes every frame of a video in order with [MediaCodec], rendering to a
- * [SurfaceTexture] and reading pixels back with OpenGL.
+ * Decodes every frame of a video in order with [MediaCodec]. The frames asked
+ * for are rendered to a [SurfaceTexture] and read back with OpenGL; the others
+ * are released without rendering.
  *
  * This avoids [android.media.MediaMetadataRetriever], which on some devices
  * returns only sync frames (seek by time) or the same frame for every index
@@ -36,10 +37,7 @@ import kotlin.concurrent.withLock
  * All calls must happen on one thread: the EGL context is bound to the thread
  * that creates it.
  */
-internal class GlFrameDecoder(private val videoFile: File) : AutoCloseable {
-
-    /** One decoded frame. [bitmap] is upright; the caller must recycle it. */
-    class Frame(val bitmap: Bitmap, val presentationTimeUs: Long)
+internal class GlFrameDecoder(private val videoFile: File) : FrameDecoder {
 
     private val extractor = MediaExtractor()
     private val decoder: MediaCodec
@@ -64,6 +62,12 @@ internal class GlFrameDecoder(private val videoFile: File) : AutoCloseable {
 
     private var inputDone = false
     private var outputDone = false
+
+    /** Output buffer of the current frame, still held by us; [NO_BUFFER] once released. */
+    private var pendingBuffer = NO_BUFFER
+
+    override val uprightWidth: Int get() = if (rotationDegrees % HALF_TURN_DEGREES == 0) width else height
+    override val uprightHeight: Int get() = if (rotationDegrees % HALF_TURN_DEGREES == 0) height else width
 
     init {
         extractor.setDataSource(videoFile.absolutePath)
@@ -100,8 +104,8 @@ internal class GlFrameDecoder(private val videoFile: File) : AutoCloseable {
         decoder.start()
     }
 
-    /** Returns the next frame in display order, or null at end of stream. */
-    fun nextFrame(): Frame? {
+    override fun nextFrameTimeUs(): Long? {
+        releasePending(render = false)
         val info = MediaCodec.BufferInfo()
         while (!outputDone) {
             if (!inputDone) feedInput()
@@ -110,14 +114,25 @@ internal class GlFrameDecoder(private val videoFile: File) : AutoCloseable {
             if (index < 0) continue // try again later, format or buffers changed
 
             if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outputDone = true
-            val render = info.size > 0
-            decoder.releaseOutputBuffer(index, render)
-            if (render) {
-                awaitFrame()
-                return Frame(readFrame(), info.presentationTimeUs)
-            }
+            pendingBuffer = index
+            if (info.size > 0) return info.presentationTimeUs
+            releasePending(render = false)
         }
         return null
+    }
+
+    override fun readFrame(): Bitmap {
+        check(pendingBuffer != NO_BUFFER) { "No frame to read" }
+        releasePending(render = true)
+        awaitFrame()
+        return readPixels()
+    }
+
+    private fun releasePending(render: Boolean) {
+        if (pendingBuffer == NO_BUFFER) return
+        val index = pendingBuffer
+        pendingBuffer = NO_BUFFER
+        decoder.releaseOutputBuffer(index, render)
     }
 
     private fun feedInput() {
@@ -148,7 +163,7 @@ internal class GlFrameDecoder(private val videoFile: File) : AutoCloseable {
     }
 
     /** Draws the current texture and reads it back as an upright ARGB bitmap. */
-    private fun readFrame(): Bitmap {
+    private fun readPixels(): Bitmap {
         surfaceTexture.getTransformMatrix(texMatrix)
         GLES20.glViewport(0, 0, width, height)
         GLES20.glUseProgram(program)
@@ -259,6 +274,8 @@ internal class GlFrameDecoder(private val videoFile: File) : AutoCloseable {
     private companion object {
         const val TIMEOUT_US = 10_000L
         const val FRAME_TIMEOUT_MS = 2_000L
+        const val NO_BUFFER = -1
+        const val HALF_TURN_DEGREES = 180
 
         const val VERTEX_SHADER = """
             uniform mat4 uTexMatrix;

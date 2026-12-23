@@ -50,14 +50,15 @@ class VideoFilePoseSource(
         val bodyScale = BodyPositionCalculator(logger)
         val hintAtPlate = exerciseType?.let(PlateTracker::hintAtPlate) ?: false
         createPoseDetector().use { detector ->
-            extractor.extractFrames().collect { frame ->
+            extractor.extractFrames(include).collect { frame ->
+                val bitmap = frame.bitmap
                 try {
                     var plate: PlateObservation? = null
-                    val pose = if (include(frame.timestampUs)) {
+                    val pose = if (bitmap != null) {
                         beforeFrame()
-                        detector.detectPose(frame.bitmap, frame.timestampUs).also { pose ->
+                        detector.detectPose(bitmap, frame.timestampUs).also { pose ->
                             plate = plateTracker?.let { tracker ->
-                                gray.from(frame.bitmap)
+                                gray.from(bitmap)
                                 tracker.track(
                                     gray.luma, gray.width, gray.height, frame.timestampMs,
                                     hint = pose?.let { p ->
@@ -74,7 +75,7 @@ class VideoFilePoseSource(
                     } else null
                     emit(VideoPoseSource.Frame(frame.timestampMs, pose, plate))
                 } finally {
-                    frame.bitmap.recycle()
+                    bitmap?.recycle()
                 }
             }
         }
