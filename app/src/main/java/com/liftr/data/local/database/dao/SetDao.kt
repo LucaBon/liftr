@@ -8,6 +8,9 @@ import kotlinx.coroutines.flow.Flow
 /** Counts over a range of tracked sets: distinct workouts, sets, and completed reps. */
 data class SetTotals(val workouts: Int, val sets: Int, val reps: Int)
 
+/** A tracked set's load and the mean velocity of its fastest rep. */
+data class SetFastestRep(val timestamp: Long, val weight: Float, val velocity: Float)
+
 @Dao
 interface SetDao {
     @Insert
@@ -47,6 +50,20 @@ interface SetDao {
         ORDER BY timestamp ASC
     """)
     suspend fun getSetsForExerciseInRange(exerciseType: ExerciseType, fromTimestamp: Long): List<SetEntity>
+
+    /**
+     * The rep with the highest mean velocity of each set, oldest set first. Reps without
+     * a velocity are no measurement; a set with none of them measured is left out.
+     */
+    @Query("""
+        SELECT s.timestamp AS timestamp, s.weight AS weight, MAX(r.avgVelocity) AS velocity
+        FROM sets s INNER JOIN reps r ON r.setId = s.id
+        WHERE s.exerciseType = :exerciseType AND s.isManual = 0 AND s.completedReps > 0
+              AND s.timestamp >= :fromTimestamp AND r.avgVelocity > 0
+        GROUP BY s.id
+        ORDER BY s.timestamp ASC, s.id ASC
+    """)
+    suspend fun getFastestRepPerSet(exerciseType: ExerciseType, fromTimestamp: Long): List<SetFastestRep>
 
     @Query("""
         SELECT COUNT(DISTINCT workoutId) AS workouts, COUNT(*) AS sets,

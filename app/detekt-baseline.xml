@@ -226,7 +226,6 @@
     <ID>NestedBlockDepth:AnalyticsRepositoryImpl.kt$AnalyticsRepositoryImpl$override suspend fun getPersonalRecords(exerciseType: ExerciseType?): List&lt;PersonalRecord&gt;</ID>
     <ID>NestedBlockDepth:AnnotatedVideoEncoder.kt$AnnotatedVideoEncoder$private fun bitmapToYuv(bitmap: Bitmap, format: Int, out: ByteArray)</ID>
     <ID>NestedBlockDepth:OverlayCoordinateTransformTest.kt$OverlayCoordinateTransformTest$@Test fun `transform stays within unit range`()</ID>
-    <ID>ReturnCount:AnalyticsRepositoryImpl.kt$AnalyticsRepositoryImpl$override suspend fun getEstimated1RMTrend( exerciseType: ExerciseType, timeRange: TimeRange ): List&lt;TrendDataPoint&gt;</ID>
     <ID>ReturnCount:AnnotatedVideoEncoder.kt$AnnotatedVideoEncoder$private fun drain(endOfStream: Boolean)</ID>
     <ID>ReturnCount:AnthropometricCalibrationViewModel.kt$AnthropometricCalibrationViewModel$private fun calculateFrameQualityScore(frame: com.liftr.domain.model.PoseResult): Float</ID>
     <ID>ReturnCount:CameraManager.kt$CameraManager$fun ensureRecordingBinding( videoRecordingManager: VideoRecordingManager, withRepCounter: Boolean ): Boolean</ID>
