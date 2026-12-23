@@ -18,7 +18,7 @@
     <ID>CyclomaticComplexMethod:WorkoutScreen.kt$@Composable private fun PlateRepMetricsTable(summary: SetSummary)</ID>
     <ID>CyclomaticComplexMethod:WorkoutScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun SetSummarySheet( summary: SetSummary, onDismiss: () -&gt; Unit, annotatedVideo: AnnotatedVideoInfo? = null, playbackIsAnnotated: Boolean = false, plateReanalysis: PlateReanalysis? = null, loadPlateFrame: suspend (String) -&gt; android.graphics.Bitmap? = { null }, onPlateTapped: (Pair&lt;Float, Float&gt;) -&gt; Unit = {}, onShareVideo: () -&gt; Unit = {}, onSaveVideo: () -&gt; Unit = {}, onDeleteVideo: () -&gt; Unit = {} )</ID>
     <ID>CyclomaticComplexMethod:WorkoutScreen.kt$@OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class) @Composable fun WorkoutScreen( onNavigateBack: () -&gt; Unit, onNavigateToCalibration: () -&gt; Unit = {}, viewModel: WorkoutViewModel = hiltViewModel() )</ID>
-    <ID>CyclomaticComplexMethod:WorkoutViewModel.kt$WorkoutViewModel$private fun saveAnalyzedSet(summary: SetSummary, reanalysis: PlateReanalysis? = null): Long?</ID>
+    <ID>CyclomaticComplexMethod:WorkoutSession.kt$WorkoutSession$fun saveAnalyzedSet(summary: SetSummary, reanalysis: PlateReanalysis? = null): Long?</ID>
     <ID>CyclomaticComplexMethod:WorkoutViewModel.kt$WorkoutViewModel$private suspend fun collectRepQualityData( result: FrameProcessingResult.Success, newPhase: MovementPhase, repJustCounted: Boolean )</ID>
     <ID>CyclomaticComplexMethod:WorkoutViewModel.kt$WorkoutViewModel$private suspend fun handleFrameProcessingResult(result: FrameProcessingResult)</ID>
     <ID>CyclomaticComplexMethod:WorkoutViewModel.kt$WorkoutViewModel$private suspend fun scoreCurrentRep(result: FrameProcessingResult.Success, now: Long)</ID>
@@ -35,7 +35,7 @@
     <ID>LongMethod:FeedbackManager.kt$FeedbackManager$override fun emit(event: FeedbackEvent)</ID>
     <ID>LongMethod:UiError.kt$fun Throwable.toUiError( onRetry: (() -&gt; Unit)? = null, onNavigateToSettings: (() -&gt; Unit)? = null ): UiError</ID>
     <ID>LongMethod:VelocityCalculator.kt$VelocityCalculator$private fun calculateFrontSquatVelocity( poseResult: PoseResult, calibrationData: CalibrationData, timestamp: Long ): VelocityData?</ID>
-    <ID>LongMethod:WorkoutViewModel.kt$WorkoutViewModel$private fun saveAnalyzedSet(summary: SetSummary, reanalysis: PlateReanalysis? = null): Long?</ID>
+    <ID>LongMethod:WorkoutSession.kt$WorkoutSession$fun saveAnalyzedSet(summary: SetSummary, reanalysis: PlateReanalysis? = null): Long?</ID>
     <ID>LongMethod:WorkoutViewModel.kt$WorkoutViewModel$private suspend fun collectRepQualityData( result: FrameProcessingResult.Success, newPhase: MovementPhase, repJustCounted: Boolean )</ID>
     <ID>LongMethod:WorkoutViewModel.kt$WorkoutViewModel$private suspend fun handleFrameProcessingResult(result: FrameProcessingResult)</ID>
     <ID>LongMethod:WorkoutViewModel.kt$WorkoutViewModel$private suspend fun scoreCurrentRep(result: FrameProcessingResult.Success, now: Long)</ID>
@@ -52,7 +52,8 @@
     <ID>LongParameterList:VideoAnalysisService.kt$VideoAnalysisService.Companion$( context: Context, owner: String, videoFile: File, exerciseType: ExerciseType, weight: Kilograms, targetReps: Int, calibrationData: CalibrationData, tempoPrescription: TempoPrescription? = null, knownCaptureFps: Int? = null, plateSeed: Pair&lt;Float, Float&gt;? = null )</ID>
     <ID>LongParameterList:VideoFilePoseSource.kt$VideoFilePoseSource$( videoFile: File, private val createPoseDetector: () -&gt; VideoFramePoseDetector, private val logger: Logger, knownCaptureFps: Int? = null, private val beforeFrame: suspend () -&gt; Unit = {}, private val createPlateTracker: (() -&gt; PlateTracker)? = null, private val exerciseType: ExerciseType? = null, private val calibrationData: CalibrationData? = null, private val plateDiameterM: Float = SettingsKeys.DEFAULT_PLATE_DIAMETER_M, /** Normalized (x, y) the user tapped on the plate; seeds the tracker without a pose. */ private val plateSeed: Pair&lt;Float, Float&gt;? = null )</ID>
     <ID>LongParameterList:WorkoutRepositoryImpl.kt$WorkoutRepositoryImpl$( private val database: LiftDatabase, private val workoutDao: WorkoutDao, private val setDao: SetDao, private val repDao: RepDao, private val mapper: WorkoutMapper, private val setMapper: SetMapper, private val repMapper: RepMapper, private val logger: Logger, /** Where the list flows map rows to domain models. */ @DefaultDispatcher private val mappingDispatcher: CoroutineDispatcher )</ID>
-    <ID>LongParameterList:WorkoutViewModel.kt$WorkoutViewModel$( private val processFrameUseCase: ProcessWorkoutFrameUseCase, private val analyzeRepUseCase: AnalyzeRepUseCase, private val saveWorkoutUseCase: SaveWorkoutUseCase, private val checkPersonalRecordsUseCase: CheckPersonalRecordsUseCase, private val logManualSetUseCase: LogManualSetUseCase, private val customExerciseRepository: CustomExerciseRepository, private val calibrationRepository: CalibrationRepository, private val settingsRepository: SettingsRepository, private val feedbackEmitter: IFeedbackEmitter, private val videoRecordingManager: VideoRecordingManager, private val postExerciseRecorder: PostExerciseRecorder, private val videoStorageRepository: VideoStorageRepository, private val workoutDraftRepository: WorkoutDraftRepository, private val videoShareManager: VideoShareManager, private val cameraManager: CameraManager, private val poseDetector: IPoseDetector, private val realTimeModeGate: RealTimeModeGate, elapsedClock: ElapsedClock, @ApplicationContext private val context: Context, private val logger: Logger, private val savedStateHandle: SavedStateHandle )</ID>
+    <ID>LongParameterList:WorkoutSession.kt$WorkoutSession$( private val scope: CoroutineScope, private val uiState: MutableStateFlow&lt;WorkoutState&gt;, private val saveWorkoutUseCase: SaveWorkoutUseCase, private val checkPersonalRecordsUseCase: CheckPersonalRecordsUseCase, private val workoutDraftRepository: WorkoutDraftRepository, private val feedbackEmitter: IFeedbackEmitter, private val logger: Logger )</ID>
+    <ID>LongParameterList:WorkoutViewModel.kt$WorkoutViewModel$( private val processFrameUseCase: ProcessWorkoutFrameUseCase, private val analyzeRepUseCase: AnalyzeRepUseCase, saveWorkoutUseCase: SaveWorkoutUseCase, checkPersonalRecordsUseCase: CheckPersonalRecordsUseCase, private val logManualSetUseCase: LogManualSetUseCase, private val customExerciseRepository: CustomExerciseRepository, private val calibrationRepository: CalibrationRepository, private val settingsRepository: SettingsRepository, private val feedbackEmitter: IFeedbackEmitter, private val videoRecordingManager: VideoRecordingManager, private val postExerciseRecorder: PostExerciseRecorder, private val videoStorageRepository: VideoStorageRepository, workoutDraftRepository: WorkoutDraftRepository, private val videoShareManager: VideoShareManager, private val cameraManager: CameraManager, private val poseDetector: IPoseDetector, private val realTimeModeGate: RealTimeModeGate, elapsedClock: ElapsedClock, @ApplicationContext private val context: Context, private val logger: Logger, private val savedStateHandle: SavedStateHandle )</ID>
     <ID>MagicNumber:AnalyticsRepositoryImpl.kt$AnalyticsRepositoryImpl$100</ID>
     <ID>MagicNumber:AnalyticsRepositoryImpl.kt$AnalyticsRepositoryImpl$100f</ID>
     <ID>MagicNumber:AnnotatedVideoEncoder.kt$AnnotatedVideoEncoder$0xFF</ID>
@@ -219,7 +220,6 @@
     <ID>MaxLineLength:WorkoutViewModel.kt$WorkoutViewModel$"${if (prescription.isExplosiveConcentric) "X" else prescription.concentricSeconds.toInt().toString()}-"</ID>
     <ID>MaxLineLength:WorkoutViewModel.kt$WorkoutViewModel$logger.i(TAG, "Calibration data loaded: pixelsPerMeter=${calibration?.pixelsPerMeter}, isCalibrated=${calibration != null}")</ID>
     <ID>MaxLineLength:WorkoutViewModel.kt$WorkoutViewModel$logger.i(TAG, "Jump: dip %.1f cm, peak %.1f cm above standing".format(it.countermovementCm, it.peakRiseCm))</ID>
-    <ID>MaxLineLength:WorkoutViewModel.kt$WorkoutViewModel$logger.i(TAG, "Manual set logged: $exerciseName ${weight}kg x $reps (${completedSets.size} sets in session)")</ID>
     <ID>MaxLineLength:WorkoutViewModel.kt$WorkoutViewModel$logger.i(TAG, "START RECORDING - Exercise: ${_uiState.value.selectedExercise}, Weight: ${_uiState.value.weight.value}kg")</ID>
     <ID>MaxLineLength:WorkoutViewModel.kt$WorkoutViewModel$val excursion = window.excursion.takeUnless { _uiState.value.selectedExercise == ExerciseType.APPROACH_JUMP }</ID>
     <ID>NestedBlockDepth:AnalyticsRepositoryImpl.kt$AnalyticsRepositoryImpl$override suspend fun getPersonalRecords(exerciseType: ExerciseType?): List&lt;PersonalRecord&gt;</ID>
@@ -248,7 +248,7 @@
     <ID>ReturnCount:VideoRecordingManager.kt$VideoRecordingManager$suspend fun stopRecording(): File?</ID>
     <ID>ReturnCount:WorkoutAnalyses.kt$WorkoutAnalyses$fun importVideo(uri: Uri, calibration: CalibrationData?)</ID>
     <ID>ReturnCount:WorkoutAnalyses.kt$WorkoutAnalyses$fun reanalyzeWithPlateTap(seed: Pair&lt;Float, Float&gt;, calibration: CalibrationData?)</ID>
-    <ID>ReturnCount:WorkoutViewModel.kt$WorkoutViewModel$private fun saveAnalyzedSet(summary: SetSummary, reanalysis: PlateReanalysis? = null): Long?</ID>
+    <ID>ReturnCount:WorkoutSession.kt$WorkoutSession$fun saveAnalyzedSet(summary: SetSummary, reanalysis: PlateReanalysis? = null): Long?</ID>
     <ID>SpreadOperator:CameraManager.kt$CameraManager$( lifecycleOwner, currentCameraSelector, *useCases.toTypedArray() )</ID>
     <ID>SpreadOperator:DatabaseModule.kt$DatabaseModule$(*LiftDatabase.ALL_MIGRATIONS)</ID>
     <ID>SwallowedException:AnnotatedVideoGenerator.kt$AnnotatedVideoGenerator$e: Aborted</ID>
@@ -267,7 +267,7 @@
     <ID>TooGenericExceptionCaught:VideoFramePoseDetector.kt$VideoFramePoseDetector$t: Throwable</ID>
     <ID>TooGenericExceptionCaught:VideoMetadataProbe.kt$VideoMetadataProbe$e: Exception</ID>
     <ID>TooGenericExceptionCaught:VideoPreviewCard.kt$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:WorkoutViewModel.kt$WorkoutViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:WorkoutSession.kt$WorkoutSession$e: Exception</ID>
     <ID>TooManyFunctions:AnalyticsRepositoryImpl.kt$AnalyticsRepositoryImpl : AnalyticsRepository</ID>
     <ID>TooManyFunctions:AnthropometricDetailsViewModel.kt$AnthropometricDetailsViewModel : ViewModel</ID>
     <ID>TooManyFunctions:FeedbackManager.kt$FeedbackManager : IFeedbackEmitter</ID>
@@ -276,6 +276,7 @@
     <ID>TooManyFunctions:VideoAnalysisService.kt$VideoAnalysisService : LifecycleService</ID>
     <ID>TooManyFunctions:WorkoutScreen.kt$com.liftr.ui.screens.workout.WorkoutScreen.kt</ID>
     <ID>TooManyFunctions:WorkoutAnalyses.kt$WorkoutAnalyses</ID>
+    <ID>TooManyFunctions:WorkoutSession.kt$WorkoutSession</ID>
     <ID>TooManyFunctions:WorkoutViewModel.kt$WorkoutViewModel : ViewModel</ID>
     <ID>UnusedParameter:AnthropometricCalibrationScreen.kt$isFrontCamera: Boolean</ID>
     <ID>UnusedParameter:AnthropometricCalibrationScreen.kt$uiState: AnthropometricCalibrationState</ID>

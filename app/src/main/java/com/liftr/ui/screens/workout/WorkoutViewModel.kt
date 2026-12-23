@@ -5,7 +5,6 @@ import com.liftr.domain.exercise.RepFrame
 import com.liftr.domain.model.JumpExcursion
 import com.liftr.domain.model.JumpQuality
 import com.liftr.domain.model.aggregateFormIssues
-import com.liftr.domain.model.RepJumpData
 import com.liftr.domain.model.CameraView
 import com.liftr.domain.calculator.CameraViewClassifier
 import com.liftr.domain.calculator.CenterOfMassCalculator
@@ -54,8 +53,6 @@ import com.liftr.domain.model.RepQualityScore
 import com.liftr.domain.model.Set
 import com.liftr.domain.model.SetSummary
 import com.liftr.domain.model.VbtZone
-import com.liftr.domain.model.Workout
-import com.liftr.domain.model.WorkoutDraft
 import com.liftr.domain.repository.CalibrationRepository
 import com.liftr.domain.repository.SettingsKeys
 import com.liftr.domain.repository.countdownSecondsFrom
@@ -81,12 +78,10 @@ import com.liftr.domain.model.MovementPhase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.Date
 import java.util.concurrent.atomic.AtomicLong
 import java.io.File
 import javax.inject.Inject
@@ -96,8 +91,8 @@ import kotlin.math.roundToInt
 class WorkoutViewModel @Inject constructor(
     private val processFrameUseCase: ProcessWorkoutFrameUseCase,
     private val analyzeRepUseCase: AnalyzeRepUseCase,
-    private val saveWorkoutUseCase: SaveWorkoutUseCase,
-    private val checkPersonalRecordsUseCase: CheckPersonalRecordsUseCase,
+    saveWorkoutUseCase: SaveWorkoutUseCase,
+    checkPersonalRecordsUseCase: CheckPersonalRecordsUseCase,
     private val logManualSetUseCase: LogManualSetUseCase,
     private val customExerciseRepository: CustomExerciseRepository,
     private val calibrationRepository: CalibrationRepository,
@@ -106,7 +101,7 @@ class WorkoutViewModel @Inject constructor(
     private val videoRecordingManager: VideoRecordingManager,
     private val postExerciseRecorder: PostExerciseRecorder,
     private val videoStorageRepository: VideoStorageRepository,
-    private val workoutDraftRepository: WorkoutDraftRepository,
+    workoutDraftRepository: WorkoutDraftRepository,
     private val videoShareManager: VideoShareManager,
     private val cameraManager: CameraManager,
     private val poseDetector: IPoseDetector,
@@ -167,9 +162,6 @@ class WorkoutViewModel @Inject constructor(
      */
     @Volatile private var setGeneration = 0
 
-    /** Guards against a second save being started while one is in flight. */
-    private var isSaving = false
-
     // Track previous rep count to detect new reps
     private var previousRepCount = 0
 
@@ -216,17 +208,6 @@ class WorkoutViewModel @Inject constructor(
     // --- Per-set Rep domain objects for persistence ---
     private var setReps = mutableListOf<Rep>()
 
-    // --- Session-level accumulators for workout persistence ---
-    private val completedSets = mutableListOf<Set>()
-
-    /** Sets handed to [saveWorkout] whose write has not succeeded yet: still part of the draft. */
-    private var setsBeingSaved = emptyList<Set>()
-
-    /** Reads back the draft of an interrupted workout; nothing writes the draft before it ends. */
-    private val draftRestored: Job
-
-    private var workoutStartTime: Long = 0L
-
     // --- Tempo Training ---
     private var tempoState: TempoState? = null
     @Volatile private var tempoModeEnabled = false
@@ -253,6 +234,17 @@ class WorkoutViewModel @Inject constructor(
     @Volatile private var countdownSeconds = SettingsKeys.DEFAULT_GET_READY_COUNTDOWN_SECONDS
     @Volatile private var volumeKeyEnabled = false
 
+    // Above init: it starts reading the draft back, and nothing writes the draft before that ends.
+    private val session = WorkoutSession(
+        scope = viewModelScope,
+        uiState = _uiState,
+        saveWorkoutUseCase = saveWorkoutUseCase,
+        checkPersonalRecordsUseCase = checkPersonalRecordsUseCase,
+        workoutDraftRepository = workoutDraftRepository,
+        feedbackEmitter = feedbackEmitter,
+        logger = logger
+    )
+
     // Above init, which starts following them.
     private val analyses = WorkoutAnalyses(
         scope = viewModelScope,
@@ -260,12 +252,11 @@ class WorkoutViewModel @Inject constructor(
         context = context,
         videoStorageRepository = videoStorageRepository,
         logger = logger,
-        saveAnalyzedSet = ::saveAnalyzedSet
+        saveAnalyzedSet = session::saveAnalyzedSet
     )
 
     init {
         logger.d(TAG, "WorkoutViewModel initialized")
-        draftRestored = viewModelScope.launch { restoreDraft() }
         observePoseAvailability()
         viewModelScope.launch {
             calibrationRepository.getCalibrationData().collect { calibration ->
@@ -366,111 +357,6 @@ class WorkoutViewModel @Inject constructor(
         _uiState.update { it.copy(repCounterEnabled = enabled) }
         repCounterEnabled = enabled
     }
-
-    /**
-     * Persists a set produced by post-exercise analysis. Mirrors the tail of the
-     * real-time [stopRecording] (accumulate set, PR check). It never touches the rest timer.
-     *
-     * A tap re-analysis ([reanalysis]) replaces the set it was made from instead of
-     * adding one: the session holds it once and the PR check sees only the replacing
-     * set (session tonnage is counted once).
-     *
-     * @return the key ([Set.timestamp]) of the session set this result stands for, or null
-     */
-    private fun saveAnalyzedSet(summary: SetSummary, reanalysis: PlateReanalysis? = null): Long? {
-        // A recording started and stopped by mistake: nothing to keep.
-        if (summary.completedReps.value == 0) {
-            logger.i(TAG, "Analyzed ${summary.exerciseType} set has no reps, not saved")
-            return reanalysis?.setKey
-        }
-        if (completedSets.isEmpty() && workoutStartTime == 0L) {
-            workoutStartTime = System.currentTimeMillis()
-        }
-        val now = System.currentTimeMillis()
-        val reps = summary.repScores.mapIndexed { index, score ->
-            val v = summary.repVelocities.getOrNull(index) ?: MetersPerSecond(0f)
-            val eccentric = summary.repEccentricDurations.getOrNull(index) ?: 0f
-            val concentric = summary.repConcentricDurations.getOrNull(index) ?: 0f
-            val pauseMs = summary.repPauseMs.getOrNull(index)
-            Rep(
-                setId = 0,
-                repNumber = index + 1,
-                peakVelocity = summary.repPeakVelocities.getOrNull(index) ?: v,
-                avgVelocity = v,
-                timeUnderTension = eccentric + (pauseMs ?: 0L) / 1000f + concentric,
-                rangeOfMotion = summary.repRangeOfMotion.getOrNull(index) ?: Meters(0f),
-                startPosition = Meters(0f),
-                endPosition = Meters(0f),
-                eccentricDuration = eccentric,
-                concentricDuration = concentric,
-                velocityProfile = emptyList(),
-                positionProfile = emptyList(),
-                timestamp = now,
-                qualityScore = score.totalScore,
-                scoreParts = score.parts,
-                meanEccentricVelocity = summary.repEccentricVelocities.getOrNull(index)?.value,
-                bottomPauseMs = pauseMs
-            )
-        }
-        val completedSet = Set(
-            workoutId = 0,
-            exerciseType = summary.exerciseType,
-            weight = summary.weight,
-            targetReps = summary.targetReps,
-            completedReps = summary.completedReps,
-            avgVelocity = summary.avgVelocity,
-            peakVelocity = summary.peakVelocity,
-            // Suspect jumps never make a personal record.
-            jumpHeight = summary.recordJumpHeight,
-            timestamp = now,
-            reps = withCatchTypes(withJumpData(reps, summary), summary)
-        )
-        val update = applyAnalyzedSet(completedSets, completedSet, reanalysis)
-        if (update.action == AnalyzedSetAction.SKIP) {
-            logger.i(TAG, "Re-analyzed set is no longer in the session, not saved again")
-            return reanalysis?.setKey
-        }
-        completedSets.clear()
-        completedSets.addAll(update.sets)
-        _uiState.update { it.copy(completedSetCount = completedSets.size) }
-        syncDraft()
-        logger.i(TAG, "Analyzed set ${update.action} (${completedSets.size} sets in session)")
-
-        checkForPersonalRecords(completedSet)
-
-        // A re-analysis is not a new set: no rest to start.
-        if (update.action == AnalyzedSetAction.REPLACE) return completedSet.timestamp
-
-        // No rest timer here: rest counts from the Stop press (stopPostExerciseRecording),
-        // however late the result arrives, and an imported video is not a set just ended.
-        return completedSet.timestamp
-    }
-
-    /**
-     * Attach each jump's measurements and center-of-mass path to its rep, so
-     * they are saved with the set; reps of other exercises are unchanged.
-     */
-    private fun withJumpData(reps: List<Rep>, summary: SetSummary): List<Rep> {
-        if (!summary.exerciseType.isJumpExercise()) return reps
-        return reps.mapIndexed { index, rep ->
-            val height = summary.repJumpHeights.getOrNull(index) ?: return@mapIndexed rep
-            rep.copy(
-                jump = RepJumpData.from(
-                    flightHeightCm = height.value * 100f,
-                    apexHeightCm = summary.repApexHeights.getOrNull(index)?.let { it.value * 100f },
-                    barPath = summary.repBarPaths.getOrNull(index),
-                    peakPowerW = summary.repPeakPowers.getOrNull(index)?.value,
-                    mechanics = summary.repMechanics.getOrNull(index),
-                    contactTimeMs = summary.repContactTimesMs.getOrNull(index),
-                    reactiveStrengthIndex = summary.repReactiveStrengthIndices.getOrNull(index)
-                )
-            )
-        }
-    }
-
-    /** Attach each rep's catch (snatch, clean) so it is saved with the set. */
-    private fun withCatchTypes(reps: List<Rep>, summary: SetSummary): List<Rep> =
-        reps.mapIndexed { index, rep -> rep.copy(catchType = summary.repCatchTypes.getOrNull(index)) }
 
     /** Dismiss the post-analysis error banner. */
     fun clearAnalysisError() {
@@ -1207,9 +1093,7 @@ class WorkoutViewModel @Inject constructor(
 
     /** Start the actual recording once a video capture is confirmed bound. */
     private fun beginPostExerciseRecording(capture: PostExerciseRecorder.Capture) {
-        if (completedSets.isEmpty() && workoutStartTime == 0L) {
-            workoutStartTime = System.currentTimeMillis()
-        }
+        session.startIfNew()
 
         logger.i(TAG, "START VIDEO RECORDING - Exercise: ${_uiState.value.selectedExercise}")
         exerciseState = ExercisePhaseState.initial()
@@ -1292,9 +1176,7 @@ class WorkoutViewModel @Inject constructor(
     private fun startRealTimeRecording() {
         setGeneration++
         // Initialize workout start time on first set
-        if (completedSets.isEmpty()) {
-            workoutStartTime = System.currentTimeMillis()
-        }
+        session.startIfEmpty()
 
         logger.i(TAG, "START RECORDING - Exercise: ${_uiState.value.selectedExercise}, Weight: ${_uiState.value.weight.value}kg")
         noPoseFrameCount = 0
@@ -1573,7 +1455,7 @@ class WorkoutViewModel @Inject constructor(
     private fun stopRealTimeRecording() {
         // Idempotence guard: generateSetSummary() stays non-null until the next
         // set starts, so a second stop would build the same Set again and append
-        // a duplicate to completedSets (and re-run the PR check). Reachable by
+        // a duplicate to the session (and re-run the PR check). Reachable by
         // double-tapping Stop, or by a queued user tap arriving just after
         // auto-stop already fired.
         if (!_uiState.value.isRecording) {
@@ -1601,12 +1483,11 @@ class WorkoutViewModel @Inject constructor(
                 timestamp = System.currentTimeMillis(),
                 reps = withCatchTypes(withJumpData(setReps.toList(), summary), summary)
             )
-            completedSets.add(completedSet)
-            syncDraft()
-            logger.i(TAG, "Set accumulated for persistence (${completedSets.size} sets in session)")
+            session.add(completedSet)
+            logger.i(TAG, "Set accumulated for persistence (${session.setCount} sets in session)")
 
             // Check for personal records
-            checkForPersonalRecords(completedSet)
+            session.checkForPersonalRecords(completedSet)
         }
 
         // Clear real-time bar path overlay
@@ -1617,7 +1498,7 @@ class WorkoutViewModel @Inject constructor(
                 isRecording = false,
                 lastSetSummary = summary,
                 isSetSummaryVisible = summary != null,
-                completedSetCount = completedSets.size,
+                completedSetCount = session.setCount,
                 velocityLossAlertDismissed = false
             )
         }
@@ -1642,174 +1523,23 @@ class WorkoutViewModel @Inject constructor(
         _uiState.update { it.copy(velocityLossAlertDismissed = true) }
     }
 
-    /**
-     * Saves the current workout session to the database.
-     * Creates a Workout from all accumulated sets and persists it.
-     */
-    fun saveWorkout() {
-        if (completedSets.isEmpty()) {
-            logger.w(TAG, "No sets to save")
-            return
-        }
-        // Re-entrancy guard: without it, two taps before the first write
-        // finishes both pass the isEmpty() check and persist the workout twice.
-        // A set still being analyzed would be lost with the screen: the caller
-        // asks the athlete first (analysesInFlight says why nothing was written).
-        if (isSaving || _uiState.value.analysesInFlight > 0) {
-            logger.w(TAG, "Save skipped: in progress=$isSaving, analyses in flight=${_uiState.value.analysesInFlight}")
-            return
-        }
-        isSaving = true
-
-        // Take the sets out of the accumulator up front. Clearing after the
-        // suspended write instead would discard anything appended in the
-        // meantime — a background analysis finishing mid-save, or a manual set —
-        // without ever having persisted it.
-        val setsToSave = completedSets.toList()
-        val startedAt = workoutStartTime
-        completedSets.clear()
-        setsBeingSaved = setsToSave
-        _uiState.update { it.copy(completedSetCount = 0) }
-
-        // The screen closes right after the tap. The write and the draft that goes with it
-        // must both finish, or the saved workout would come back as an interrupted one.
-        viewModelScope.launch {
-            withContext(NonCancellable) { persistSession(setsToSave, startedAt) }
-        }
-    }
-
-    private suspend fun persistSession(setsToSave: List<Set>, startedAt: Long) {
-        val workout = Workout(
-            date = Date(startedAt),
-            duration = System.currentTimeMillis() - startedAt,
-            sets = setsToSave
-        )
-
-        val result = saveWorkoutUseCase(SaveWorkoutUseCase.Params(workout))
-        result.onSuccess { id ->
-            logger.i(TAG, "Workout saved: id=$id, sets=${setsToSave.size}")
-            workoutStartTime = 0L
-            _uiState.update { it.copy(workoutSaved = true) }
-        }.onFailure { error ->
-            logger.e(TAG, "Failed to save workout: ${error.message}", error)
-            // Put the sets back so the session isn't lost, keeping any that
-            // arrived while the write was in flight.
-            completedSets.addAll(0, setsToSave)
-            _uiState.update {
-                it.copy(
-                    completedSetCount = completedSets.size,
-                    analysisError = "Could not save workout. Your sets are still here."
-                )
-            }
-        }
-        setsBeingSaved = emptyList()
-        writeDraft()
-        isSaving = false
-    }
+    /** Saves the finished sets of the session as a workout. */
+    fun saveWorkout() = session.saveWorkout()
 
     /** The athlete chose to leave without saving: the finished sets go, on disk too. */
-    fun discardSession() {
-        completedSets.clear()
-        _uiState.update { it.copy(completedSetCount = 0) }
-        syncDraft()
-    }
+    fun discardSession() = session.discardSession()
 
     fun dismissRecoveredSession() {
         _uiState.update { it.copy(recoveredSession = null) }
     }
 
-    /**
-     * Brings back the sets of a workout the app was closed in the middle of. They rejoin this
-     * session if it can still be the same workout; an older one is saved as it was.
-     */
-    private suspend fun restoreDraft() {
-        val draft = workoutDraftRepository.load() ?: return
-        val saved = !draft.canResumeAt(System.currentTimeMillis()) && saveInterrupted(draft)
-        if (!saved) {
-            completedSets.addAll(0, draft.sets)
-            workoutStartTime = draft.startedAtMs
-        }
-        logger.i(TAG, "Interrupted workout: ${draft.sets.size} sets ${if (saved) "saved to history" else "restored"}")
-        _uiState.update {
-            it.copy(
-                completedSetCount = completedSets.size,
-                recoveredSession = RecoveredSession(draft.sets.size, savedToHistory = saved)
-            )
-        }
-    }
-
-    /** Saves an old [draft] as its own workout, ending with its last set; false if the write failed. */
-    private suspend fun saveInterrupted(draft: WorkoutDraft): Boolean = withContext(NonCancellable) {
-        val workout = Workout(
-            date = Date(draft.startedAtMs),
-            duration = (draft.lastSetAtMs - draft.startedAtMs).coerceAtLeast(0L),
-            sets = draft.sets
-        )
-        saveWorkoutUseCase(SaveWorkoutUseCase.Params(workout)).isSuccess.also { if (it) workoutDraftRepository.clear() }
-    }
-
-    /** Brings the draft on disk up to date with the session. */
-    private fun syncDraft() {
-        viewModelScope.launch {
-            withContext(NonCancellable) {
-                draftRestored.join()
-                writeDraft()
-            }
-        }
-    }
-
-    /** Reads the session when it runs, so the last of several queued writes always holds all of it. */
-    private suspend fun writeDraft() {
-        val sets = setsBeingSaved + completedSets
-        if (sets.isEmpty()) {
-            workoutDraftRepository.clear()
-        } else {
-            val startedAt = workoutStartTime.takeIf { it > 0L } ?: sets.first().timestamp
-            workoutDraftRepository.save(WorkoutDraft(startedAt, sets))
-        }
-    }
-
-    /**
-     * Checks if the just-completed [set], already in the session, breaks any personal records:
-     * the saved ones and the session's other sets, which are not saved yet.
-     */
-    private fun checkForPersonalRecords(set: Set) {
-        // Read now: by the time the check runs another set may have joined, and it would hide this one's record.
-        val others = (setsBeingSaved + completedSets).filterNot { it === set }
-        viewModelScope.launch {
-            try {
-                // Calculate session tonnage so far
-                val sessionTonnage = completedSets.sumOf {
-                    (it.weight.value * it.completedReps.value).toDouble()
-                }.toFloat()
-
-                val newPRs = checkPersonalRecordsUseCase(
-                    CheckPersonalRecordsUseCase.Params(
-                        exerciseType = set.exerciseType,
-                        set = set,
-                        sessionTonnage = sessionTonnage,
-                        otherSessionSets = others
-                    )
-                )
-
-                if (newPRs.isNotEmpty()) {
-                    logger.i(TAG, "New PRs detected: ${newPRs.map { it.type.displayName }}")
-                    _uiState.update { it.copy(newPersonalRecords = newPRs) }
-                    feedbackEmitter.emit(FeedbackEvent.PersonalRecord)
-                }
-            } catch (e: Exception) {
-                logger.e(TAG, "Error checking personal records: ${e.message}", e)
-            }
-        }
-    }
-
     /** True while sets are saved in the session or still being recorded-out or analyzed. */
-    fun hasUnsavedSets(): Boolean = completedSets.isNotEmpty() || _uiState.value.analysesInFlight > 0
+    fun hasUnsavedSets(): Boolean = session.setCount > 0 || _uiState.value.analysesInFlight > 0
 
     /**
      * The athlete chose to discard what is still in flight, never the finished sets.
      * What the leave dialog was asking about goes: a running recording, else the sets
-     * still being analyzed. [completedSets] stays as it is and can be saved.
+     * still being analyzed. The [session] stays as it is and can be saved.
      *
      * Whatever an abandoned analysis produces later is dropped: the athlete discarded
      * that set, and applying it after they have since chosen to save or leave would put
@@ -2019,9 +1749,7 @@ class WorkoutViewModel @Inject constructor(
         if (exerciseName.isBlank() || weight < 0f || reps <= 0) return
 
         // Initialize workout start time on first set
-        if (completedSets.isEmpty()) {
-            workoutStartTime = System.currentTimeMillis()
-        }
+        session.startIfEmpty()
 
         viewModelScope.launch {
             val set = logManualSetUseCase(
@@ -2030,10 +1758,12 @@ class WorkoutViewModel @Inject constructor(
                 reps = reps,
                 notes = notes
             )
-            completedSets.add(set)
-            syncDraft()
-            logger.i(TAG, "Manual set logged: $exerciseName ${weight}kg x $reps (${completedSets.size} sets in session)")
-            _uiState.update { it.copy(completedSetCount = completedSets.size) }
+            session.add(set)
+            logger.i(
+                TAG,
+                "Manual set logged: $exerciseName ${weight}kg x $reps (${session.setCount} sets in session)"
+            )
+            _uiState.update { it.copy(completedSetCount = session.setCount) }
 
             // Start rest timer after manual set if enabled. The exercise was typed, not
             // selected, so no exercise-specific duration applies.
