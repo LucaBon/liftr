@@ -8,6 +8,7 @@
     <string name="failed_analysis_one">%1$s, %2$s: analysis failed</string>
     <string name="failed_analysis_one_reason">%1$s, %2$s: analysis failed. %3$s</string>
     <string name="failed_analysis_retrying">Retrying the analysis</string>
+    <string name="failed_analysis_finishing">Finishing the previous analysis</string>
     <string name="failed_analysis_many">%1$d analyses failed</string>
     <string name="failed_analysis_retry">Retry</string>
     <string name="failed_analysis_retry_all">Retry all</string>

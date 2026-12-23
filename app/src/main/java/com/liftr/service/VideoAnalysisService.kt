@@ -159,6 +159,7 @@ class VideoAnalysisService : LifecycleService() {
                     deliver(request.ticket, interrupted, "cancelled")
                     throw e
                 } finally {
+                    AnalysisResultBus.giveBack(request.videoFile)
                     val stopId = queue.finishRunning()
                     // Idle is the last value written, also after failAll emptied the queue.
                     if (queue.pending == 0) {
@@ -209,6 +210,7 @@ class VideoAnalysisService : LifecycleService() {
         val videoFile = File(videoPath)
         if (!videoFile.exists() || videoFile.length() <= 0L) {
             logger.e(TAG, "Recording file missing or empty: $videoPath")
+            AnalysisResultBus.giveBack(videoFile)
             refuse(
                 startId, owner, AnalysisState.Error(getString(R.string.analysis_recording_missing)),
                 exerciseTypeName, AnalysisJournal.STAGE_REFUSED_RECORDING
@@ -238,6 +240,7 @@ class VideoAnalysisService : LifecycleService() {
             val failure = startFailure(videoPath, getString(R.string.analysis_service_start_failed))
             deliver(request.ticket, failure, "queue closed")
             journal.ended(listOf(request.ticket), AnalysisJournal.STAGE_QUEUE_CLOSED)
+            AnalysisResultBus.giveBack(videoFile)
             stopIfDrained(queue.withdraw(request.ticket))
         }
         return START_NOT_STICKY
@@ -254,9 +257,11 @@ class VideoAnalysisService : LifecycleService() {
     }
 
     /** [refuse] with the generic start-failure message, which names the recording when it exists. */
-    private fun refuseStart(startId: Int, owner: String?, videoPath: String?, exercise: String?, reason: String) =
+    private fun refuseStart(startId: Int, owner: String?, videoPath: String?, exercise: String?, reason: String) {
+        videoPath?.let { AnalysisResultBus.giveBack(File(it)) }
         refuse(startId, owner, startFailure(videoPath, getString(R.string.analysis_service_start_failed)),
             exercise, reason)
+    }
 
     private fun stopIfDrained(stopId: Int?) {
         if (stopId == null) return
@@ -303,7 +308,7 @@ class VideoAnalysisService : LifecycleService() {
     /** Closes the queue and gives the running and every queued analysis its error result. */
     private fun failEverythingOpen(message: String, stage: String) {
         requests.close()
-        while (requests.tryReceive().getOrNull() != null) Unit
+        generateSequence { requests.tryReceive().getOrNull() }.forEach { AnalysisResultBus.giveBack(it.videoFile) }
         journal.ended(queue.failAll(message), stage)
         _analysisState.value = AnalysisState.Idle
     }
@@ -381,7 +386,7 @@ class VideoAnalysisService : LifecycleService() {
             // factory below, which fails the analysis instead of reporting no poses.
             runJournal.checkingPoseModel()
             if (!VideoFramePoseDetector.isModelAssetAvailable(applicationContext)) {
-                discardRecordings(AnalysisEnd.Failed, videoFile)
+                discardRecordings(AnalysisEnd.Failed, ticket)
                 runJournal.failed(AnalysisJournal.STAGE_POSE_MODEL, getString(R.string.analysis_pose_unavailable))
                 deliver(ticket, failed(videoFile, getString(R.string.analysis_pose_unavailable)), "pose model")
                 return
@@ -475,11 +480,11 @@ class VideoAnalysisService : LifecycleService() {
                     if (end is AnalysisEnd.Superseded) {
                         logger.w(TAG, "Result dropped, the request had already ended (complete)")
                     }
-                    discardRecordings(end, videoFile)
+                    discardRecordings(end, ticket)
                     logger.i(TAG, "Analysis complete (playback=$playbackPath, annotated=$annotatedPath)")
                 },
                 onFailure = { error ->
-                    discardRecordings(AnalysisEnd.Failed, videoFile)
+                    discardRecordings(AnalysisEnd.Failed, ticket)
                     runJournal.failed(error, jobActive = true)
                     deliver(ticket, failed(videoFile, error.message), "failure")
                     logger.e(TAG, "Analysis failed", error)
@@ -491,12 +496,12 @@ class VideoAnalysisService : LifecycleService() {
             // or it would end the worker loop and strand every later request.
             runJournal.failed(e, jobActive = currentCoroutineContext().isActive)
             currentCoroutineContext().ensureActive()
-            discardRecordings(AnalysisEnd.Failed, videoFile)
+            discardRecordings(AnalysisEnd.Failed, ticket)
             val message = e.message ?: getString(R.string.analysis_unexpected_error)
             deliver(ticket, failed(videoFile, message), "stray cancellation")
             logger.e(TAG, "Analysis crashed", e)
         } catch (e: Throwable) {
-            discardRecordings(AnalysisEnd.Failed, videoFile)
+            discardRecordings(AnalysisEnd.Failed, ticket)
             runJournal.failed(e, jobActive = true)
             deliver(ticket, failed(videoFile, e.message ?: getString(R.string.analysis_unexpected_error)), "crash")
             logger.e(TAG, "Analysis crashed", e)
@@ -518,10 +523,11 @@ class VideoAnalysisService : LifecycleService() {
 
     /**
      * The only place a recording is deleted: every way [runAnalysis] ends goes through
-     * [recordingsToDelete], which keeps the file of a failed analysis.
+     * [recordingsToDelete], which keeps the file of a failed analysis and those the athlete can
+     * still retry.
      */
-    private fun discardRecordings(end: AnalysisEnd, video: File) {
-        recordingsToDelete(end, video).forEach { videoStorageRepository.deleteRecording(it) }
+    private fun discardRecordings(end: AnalysisEnd, ticket: AnalysisTicket) {
+        recordingsToDelete(ticket.owner, end, ticket.video).forEach { videoStorageRepository.deleteRecording(it) }
     }
 
     /** Only the running request publishes: a late value after a timeout would undo Idle. */
@@ -673,7 +679,13 @@ class VideoAnalysisService : LifecycleService() {
         fun results(owner: String): Flow<AnalysisState> = AnalysisResultBus.results(owner)
 
         /** See [AnalysisResultBus.release]. */
-        fun release(owner: String) = AnalysisResultBus.release(owner)
+        fun release(owner: String, keep: Set<String> = emptySet()) = AnalysisResultBus.release(owner, keep)
+
+        /** See [AnalysisResultBus.recordingsInUse]. */
+        val recordingsInUse: StateFlow<Map<String, Int>> get() = AnalysisResultBus.recordingsInUse
+
+        /** The system refused to start the service with the intent [createIntent] made for [videoFile]. */
+        fun startRefused(videoFile: File) = AnalysisResultBus.giveBack(videoFile.absoluteFile)
 
         private fun finish(owner: String, result: AnalysisState) = AnalysisResultBus.finish(owner, result)
 
@@ -711,6 +723,7 @@ class VideoAnalysisService : LifecycleService() {
         ): Intent {
             val inputsKey = UUID.randomUUID().toString()
             pendingInputs[inputsKey] = Inputs(calibrationData, tempoPrescription, plateSeed)
+            AnalysisResultBus.take(videoFile.absoluteFile)
             return Intent(context, VideoAnalysisService::class.java).apply {
                 putExtra(EXTRA_OWNER, owner)
                 putExtra(EXTRA_INPUTS_KEY, inputsKey)

@@ -101,4 +101,5 @@
     <string name="tts_voice_test">Prova della voce. Gli avvisi suoneranno così.</string>
     <string name="settings_plate_diameter_error">Inserisci un valore tra %1$d e %2$d cm</string>
     <string name="deadlift_torso_lean">Il busto si inclina in avanti</string>
+    <string name="failed_analysis_finishing">Sto finendo l\'analisi precedente</string>
 </resources>

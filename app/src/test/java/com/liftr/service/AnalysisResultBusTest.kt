@@ -138,7 +138,7 @@ class AnalysisResultBusTest {
         // call (say in a failure branch) would bypass recordingsToDelete.
         val source = File("src/main/java/com/liftr/service/VideoAnalysisService.kt").readText()
         assertEquals(1, Regex("deleteRecording\\(").findAll(source).count())
-        assertTrue(source.contains("recordingsToDelete(end, video)"))
+        assertTrue(source.contains("recordingsToDelete(ticket.owner, end, ticket.video)"))
         // The success end is chosen by claimComplete (it claims the ticket first), so its call
         // site is `discardRecordings(end, ...)`, not a literal Finished; four failure calls (pose
         // model unavailable, onFailure, stray cancellation, catch Throwable): this changes when
@@ -151,5 +151,51 @@ class AnalysisResultBusTest {
             .substringBefore("private fun startFailure(")
         assertTrue("runAnalysis not found, was it renamed?", body.isNotBlank())
         assertTrue(!body.contains(".delete(") && !body.contains("fileDeleter"))
+    }
+
+    @Test
+    fun `an abandoned retry keeps its recording without an annotated video`() {
+        val raw = File("/v/raw.mp4")
+        AnalysisResultBus.release("A", keep = setOf(raw.path))
+
+        val end = AnalysisEnd.Finished(null, keepForTap = false)
+        assertTrue(recordingsToDelete("A", end, raw).isEmpty())
+        // Without an annotated video the playback is the recording itself.
+        AnalysisResultBus.finish("A", complete(raw.path, raw.path))
+        assertTrue("$deleted", deleted.isEmpty())
+    }
+
+    @Test
+    fun `an abandoned retry keeps its recording and drops its annotated video`() {
+        val raw = File("/v/raw.mp4")
+        val annotated = File("/v/annotated.mp4")
+        AnalysisResultBus.release("A", keep = setOf(raw.path))
+
+        val end = AnalysisEnd.Finished(annotated.path, keepForTap = false)
+        assertTrue("the service", recordingsToDelete("A", end, raw).isEmpty())
+        AnalysisResultBus.finish("A", complete(annotated.path, raw.path))
+        assertEquals("the bus", listOf(annotated.path), deleted.map { File(it).path })
+        // A later retry, under a new owner, disposes of the recording as usual.
+        assertEquals(listOf(raw), recordingsToDelete("B", end, raw))
+    }
+
+    @Test
+    fun `a result already waiting when its owner goes keeps the protected recording too`() {
+        val raw = File("/v/raw.mp4")
+        AnalysisResultBus.finish("A", complete("/v/annotated.mp4", raw.path))
+        AnalysisResultBus.release("A", keep = setOf(raw.path))
+        assertEquals(listOf(File("/v/annotated.mp4")), deleted.map(::File))
+    }
+
+    @Test
+    fun `a recording is in use until every analysis of it is over`() {
+        val raw = File("/v/raw.mp4")
+        AnalysisResultBus.take(raw)
+        AnalysisResultBus.take(raw)
+        AnalysisResultBus.giveBack(raw)
+        assertEquals(mapOf(raw.path to 1), AnalysisResultBus.recordingsInUse.value)
+        AnalysisResultBus.giveBack(raw)
+        AnalysisResultBus.giveBack(raw)
+        assertTrue(AnalysisResultBus.recordingsInUse.value.isEmpty())
     }
 }
