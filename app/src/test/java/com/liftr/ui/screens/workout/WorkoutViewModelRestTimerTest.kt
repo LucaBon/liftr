@@ -186,4 +186,16 @@ class WorkoutViewModelRestTimerTest : WorkoutViewModelTestBase() {
 
         assertNull(state.restTimerState)
     }
+
+    @Test
+    fun `a rest the phone slept through shows the time really left once the screen is back`() {
+        recordAndPressStop()
+        advanceSeconds(10)
+        assertEquals(170, state.restTimerState?.remainingSeconds)
+
+        slept = 60_000L
+        viewModel.refreshRestTimer()
+
+        assertEquals(110, state.restTimerState?.remainingSeconds)
+    }
 }

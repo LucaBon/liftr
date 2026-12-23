@@ -117,6 +117,7 @@ class WorkoutViewModel @Inject constructor(
     private val cameraManager: CameraManager,
     private val poseDetector: IPoseDetector,
     private val realTimeModeGate: RealTimeModeGate,
+    elapsedClock: ElapsedClock,
     @ApplicationContext private val context: Context,
     private val logger: Logger,
     private val savedStateHandle: SavedStateHandle
@@ -258,7 +259,12 @@ class WorkoutViewModel @Inject constructor(
     private var lastTempoCountdownSecond = -1
 
     // --- Rest Timer ---
-    private var restTimerJob: Job? = null
+    private val restTimer = RestTimerController(
+        scope = viewModelScope,
+        clock = elapsedClock,
+        publish = { timer -> _uiState.update { it.copy(restTimerState = timer) } },
+        onFinished = { feedbackEmitter.emit(FeedbackEvent.RestComplete) }
+    )
     @Volatile private var restTimerEnabled = true
     @Volatile private var restDurationDefault = SettingsKeys.DEFAULT_REST_DURATION_SECONDS
 
@@ -1681,31 +1687,26 @@ class WorkoutViewModel @Inject constructor(
         // Rest counts from the press, not from the end of the file write: start it now and
         // take it back in finishStoppedRecording if the recording turns out to be thrown away.
         // A recording that died on its own did not end with a press: no rest.
-        val restTimer = if (restTimerEnabled && !interrupted) {
-            startRestTimer(getRestDurationForExercise(_uiState.value.selectedExercise))
-            restTimerJob
-        } else {
-            null
-        }
+        val rest = if (restTimerEnabled && !interrupted) startRestTimer() else null
 
         // Read before the suspend: a camera release while the file finalizes clears it.
         val captureFps = cameraManager.recordingFps
         val owner = analysisOwner.value
         // The set is what was selected at the Stop press, whatever is picked while the file is written.
         val request = analysisRequest(calibration)
-        viewModelScope.launch { finishStoppedRecording(owner, request, captureFps, interrupted, restTimer) }
+        viewModelScope.launch { finishStoppedRecording(owner, request, captureFps, interrupted, rest) }
     }
 
     /**
      * Waits for the stopped recording's file and hands it to the analysis service, if still wanted.
-     * [restTimer] is the job of the rest timer the Stop press started: it ends with a discarded recording.
+     * [rest] is the one the Stop press started: it ends with a discarded recording.
      */
     private suspend fun finishStoppedRecording(
         owner: String,
         request: AnalysisRequest,
         captureFps: Int?,
         interrupted: Boolean,
-        restTimer: Job?
+        rest: RestTimerController.Rest?
     ) {
         val videoFile = try {
             videoRecordingManager.stopRecording()
@@ -1716,12 +1717,12 @@ class WorkoutViewModel @Inject constructor(
             // Abandoned while the file was being written: nothing to analyze or report.
             logger.i(TAG, "Recording abandoned before its analysis was handed over")
             videoFile?.let { videoStorageRepository.deleteRecording(it) }
-            cancelRestTimerOf(restTimer)
+            restTimer.cancel(rest)
             return
         }
         if (videoFile == null) {
             logger.e(TAG, "Cannot analyze: recording file missing after finalize")
-            cancelRestTimerOf(restTimer)
+            restTimer.cancel(rest)
             _uiState.update {
                 it.copy(
                     analysisProgress = null,
@@ -2570,64 +2571,21 @@ class WorkoutViewModel @Inject constructor(
         }
     }
 
-    fun startRestTimer(durationOverride: Int? = null) {
-        restTimerJob?.cancel()
-
+    /** Starts a rest for the selected exercise and returns it, to cancel that one later. */
+    fun startRestTimer(durationOverride: Int? = null): RestTimerController.Rest {
         val exercise = _uiState.value.selectedExercise
-        val duration = durationOverride ?: getRestDurationForExercise(exercise)
-
-        _uiState.update {
-            it.copy(
-                restTimerState = com.liftr.domain.model.RestTimerState(
-                    totalSeconds = duration,
-                    remainingSeconds = duration,
-                    exerciseType = exercise
-                )
-            )
-        }
-
-        restTimerJob = viewModelScope.launch {
-            while (_uiState.value.restTimerState?.isComplete == false) {
-                delay(1000)
-                _uiState.update { state ->
-                    val timer = state.restTimerState ?: return@update state
-                    if (timer.isRunning) {
-                        val newRemaining = (timer.remainingSeconds - 1).coerceAtLeast(0)
-                        if (newRemaining == 0) {
-                            feedbackEmitter.emit(FeedbackEvent.RestComplete)
-                        }
-                        state.copy(restTimerState = timer.copy(remainingSeconds = newRemaining))
-                    } else state
-                }
-            }
-        }
+        return restTimer.start(durationOverride ?: getRestDurationForExercise(exercise), exercise)
     }
 
-    fun skipRest() {
-        restTimerJob?.cancel()
-        _uiState.update { it.copy(restTimerState = null) }
-    }
+    /** The screen is back in front: show the time that is really left. */
+    fun refreshRestTimer() = restTimer.refresh()
 
-    /** Ends the rest only if [job] is still the timer on screen: a newer one is not its to cancel. */
-    private fun cancelRestTimerOf(job: Job?) {
-        if (job != null && job === restTimerJob) skipRest()
-    }
+    fun skipRest() = restTimer.cancel()
 
-    fun extendRest(seconds: Int = 30) {
-        _uiState.update { state ->
-            val timer = state.restTimerState ?: return@update state
-            state.copy(
-                restTimerState = timer.copy(
-                    totalSeconds = timer.totalSeconds + seconds,
-                    remainingSeconds = timer.remainingSeconds + seconds
-                )
-            )
-        }
-    }
+    fun extendRest(seconds: Int = 30) = restTimer.extend(seconds)
 
     override fun onCleared() {
         super.onCleared()
-        restTimerJob?.cancel()
         recordingTimerJob?.cancel()
         countdownJob?.cancel()
         // Must not block here: CameraX delivers Finalize on the main executor,
