@@ -290,6 +290,7 @@ abstract class WorkoutViewModelTestBase {
 
     /** The volume-key and default-height settings. */
     private fun stubPanelSettings(settingsRepository: SettingsRepository) {
+        coEvery { settingsRepository.saveBooleanSetting(any(), any()) } returns Result.success(Unit)
         every { settingsRepository.getBooleanSetting("volume_key_start_stop", any()) } returns volumeKeySetting
         every { settingsRepository.getFloatSetting("rest_duration_default", any()) } returns restDurationSetting
         every { settingsRepository.getBooleanSetting("calibration_is_default", any()) } returns calibrationIsDefault
