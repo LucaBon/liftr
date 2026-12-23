@@ -42,6 +42,32 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
 
+      # Robolectric fetches its Android jars from Maven Central while the tests run,
+      # with no retry. Fetched here first, and saved before the tests, so a failing
+      # test does not lose them. The key follows the Robolectric version and the SDK.
+      - name: Name the Robolectric Android jars
+        id: robolectric
+        run: |
+          key="$(./scripts/ci/robolectric-sdks.sh key)"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the Robolectric Android jars
+        id: robolectric-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.m2/repository/org/robolectric/android-all-instrumented
+          key: ${{ steps.robolectric.outputs.key }}
+
+      - name: Download the missing Robolectric Android jars
+        run: ./scripts/ci/robolectric-sdks.sh fetch
+
+      - name: Save the Robolectric Android jars
+        if: steps.robolectric-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.m2/repository/org/robolectric/android-all-instrumented
+          key: ${{ steps.robolectric.outputs.key }}
+
       # The same gate as local: hygiene checks, scripts/checks.d/*.sh, domain and
       # app unit tests, lint, detekt, coverage gate, assembleDebug and
       # assembleRelease. No secrets: with no keystore.properties and no
