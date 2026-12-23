@@ -197,7 +197,11 @@ fun WorkoutScreen(
         val handler = HardwareKeyRouter.VolumeDownHandler { viewModel.onVolumeKey() }
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> if (cameraGranted) keyRouter?.register(handler)
+                Lifecycle.Event.ON_RESUME -> {
+                    // The countdown's own wake-up can lag after the phone slept.
+                    viewModel.refreshRestTimer()
+                    if (cameraGranted) keyRouter?.register(handler)
+                }
                 Lifecycle.Event.ON_PAUSE -> keyRouter?.unregister(handler)
                 Lifecycle.Event.ON_STOP -> viewModel.cancelCountdown()
                 else -> Unit

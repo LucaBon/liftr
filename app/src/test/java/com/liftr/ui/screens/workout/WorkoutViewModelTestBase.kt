@@ -141,6 +141,19 @@ abstract class WorkoutViewModelTestBase {
     /** The event callback of every recording started, oldest first. */
     protected val recordingCallbacks = mutableListOf<(VideoRecordEvent) -> Unit>()
     protected val releasedOwners = mutableListOf<String>()
+
+    /** The recordings each release asked to keep, oldest first. */
+    protected val keptOnRelease = mutableListOf<kotlin.collections.Set<String>>()
+
+    /** What the service says it is still working on. */
+    protected val recordingsInUse = MutableStateFlow<Map<String, Int>>(emptyMap())
+    protected val checkPersonalRecordsUseCase = mockk<CheckPersonalRecordsUseCase>(relaxed = true)
+
+    /** Virtual time, plus what the phone [slept]: time that passes without any coroutine running. */
+    protected var slept = 0L
+    protected val elapsedClock = object : ElapsedClock() {
+        override fun nowMs() = testDispatcher.scheduler.currentTime + slept
+    }
     protected val currentOwner get() = subscribedOwners.last()
 
     protected lateinit var saveWorkoutUseCase: SaveWorkoutUseCase
@@ -249,7 +262,7 @@ abstract class WorkoutViewModelTestBase {
             processFrameUseCase = processFrameUseCase,
             analyzeRepUseCase = analyzeRepUseCase,
             saveWorkoutUseCase = saveWorkoutUseCase,
-            checkPersonalRecordsUseCase = mockk<CheckPersonalRecordsUseCase>(relaxed = true),
+            checkPersonalRecordsUseCase = checkPersonalRecordsUseCase,
             logManualSetUseCase = logManualSetUseCase,
             customExerciseRepository = customExerciseRepository,
             calibrationRepository = calibrationRepository,
@@ -263,6 +276,7 @@ abstract class WorkoutViewModelTestBase {
             cameraManager = cameraManager,
             poseDetector = poseDetector,
             realTimeModeGate = realTimeModeGate,
+            elapsedClock = elapsedClock,
             context = context,
             logger = mockk<Logger>(relaxed = true),
             savedStateHandle = SavedStateHandle()

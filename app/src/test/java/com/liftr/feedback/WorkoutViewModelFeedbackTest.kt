@@ -27,6 +27,7 @@ import com.liftr.domain.value.MetersPerSecond
 import com.liftr.domain.value.RepCount
 import com.liftr.domain.vision.IPoseDetector
 import com.liftr.data.export.VideoShareManager
+import com.liftr.ui.screens.workout.ElapsedClock
 import com.liftr.ui.screens.workout.RealTimeModeGate
 import com.liftr.ui.screens.workout.WorkoutViewModel
 import com.liftr.service.VideoAnalysisService
@@ -88,6 +89,10 @@ class WorkoutViewModelFeedbackTest {
         override val repCounterAllowed = true
     }
 
+    private val elapsedClock = object : ElapsedClock() {
+        override fun nowMs() = testDispatcher.scheduler.currentTime
+    }
+
     private val mockPoseResult = mockk<PoseResult>(relaxed = true)
     private val mockVelocityData = VelocityData(
         instantaneous = MetersPerSecond(0.80f),
@@ -129,7 +134,6 @@ class WorkoutViewModelFeedbackTest {
         every { settingsRepository.getBooleanSetting("haptic_feedback_enabled", true) } returns flowOf(true)
         every { settingsRepository.getBooleanSetting("rest_timer_enabled", true) } returns flowOf(true)
         every { settingsRepository.getBooleanSetting("tempo_mode_enabled", false) } returns flowOf(false)
-        every { settingsRepository.getBooleanSetting("auto_stop_on_target_reps", true) } returns flowOf(true)
         stubCountdownSettings()
         every { settingsRepository.getStringSetting("last_tempo_prescription", "") } returns flowOf("")
         every { settingsRepository.getStringSetting("feedback_language", any()) } returns flowOf("SYSTEM")
@@ -155,6 +159,7 @@ class WorkoutViewModelFeedbackTest {
             cameraManager = cameraManager,
             poseDetector = poseDetector,
             realTimeModeGate = allowedGate,
+            elapsedClock = elapsedClock,
             context = context,
             logger = logger,
             savedStateHandle = SavedStateHandle()
@@ -165,6 +170,7 @@ class WorkoutViewModelFeedbackTest {
     }
 
     private fun stubCountdownSettings() {
+        every { settingsRepository.getBooleanSetting("auto_stop_on_target_reps", true) } returns flowOf(true)
         every { settingsRepository.getStringSetting("analysis_mode", any()) } returns flowOf("post_exercise")
         every { settingsRepository.getBooleanSetting("lightweight_rep_counter", false) } returns flowOf(false)
         every { settingsRepository.getFloatSetting("get_ready_countdown_seconds", any()) } returns flowOf(0f)
@@ -210,6 +216,7 @@ class WorkoutViewModelFeedbackTest {
             cameraManager = cameraManager,
             poseDetector = poseDetector,
             realTimeModeGate = allowedGate,
+            elapsedClock = elapsedClock,
             context = context,
             logger = logger,
             savedStateHandle = SavedStateHandle()
