@@ -1485,6 +1485,7 @@ class WorkoutViewModel @Inject constructor(
             it.copy(
                 isVideoRecording = false,
                 isRecording = false,
+                failedRecordings = it.failedRecordings + 1,
                 analysisError = "Recording failed — nothing to analyze."
             )
         }
@@ -1724,6 +1725,9 @@ class WorkoutViewModel @Inject constructor(
             videoRecordingManager.stopRecording()
         } finally {
             recordingFinalizing.value = false
+        }
+        if (interrupted || videoFile == null) {
+            _uiState.update { it.copy(failedRecordings = it.failedRecordings + 1) }
         }
         if (owner != analysisOwner.value) {
             // Abandoned while the file was being written: nothing to analyze or report.

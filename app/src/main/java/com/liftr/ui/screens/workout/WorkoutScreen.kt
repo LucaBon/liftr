@@ -387,6 +387,7 @@ fun WorkoutScreen(
                     recordingMode = postExerciseMode,
                     repCounterEnabled = uiState.repCounterEnabled,
                     isVideoRecording = uiState.isVideoRecording,
+                    failedRecordings = uiState.failedRecordings,
                     videoRecordingManager = cameraViewModel.videoRecordingManager,
                     preferHighSpeed = Constants.HIGH_SPEED_RECORDING && uiState.selectedExercise.isFastMovement(),
                     // Sets must be filmed side-on. With no live pose stream
@@ -1392,6 +1393,7 @@ fun CameraPreview(
     recordingMode: Boolean = false,
     repCounterEnabled: Boolean = false,
     isVideoRecording: Boolean = false,
+    failedRecordings: Int = 0,
     videoRecordingManager: com.liftr.vision.camera.VideoRecordingManager? = null,
     preferHighSpeed: Boolean = false,
     previewPoseSampler: PreviewPoseSampler? = null,
@@ -1421,18 +1423,19 @@ fun CameraPreview(
         update = { /* No updates needed */ }
     )
 
-    // A set that ends rebinds the camera: keep the lens the athlete switched to. The first
-    // bind of the screen is always the back camera, whatever another screen left selected.
-    var boundHere by remember { mutableStateOf(false) }
-
-    // (Re)bind the camera when the view is ready or the binding mode changes.
-    // Never rebind mid-recording — that would tear down VideoCapture and corrupt
-    // the in-progress MP4.
-    LaunchedEffect(previewView.value, cameraManager, lifecycleOwner, recordingMode, repCounterEnabled, isVideoRecording, preferHighSpeed) {
-        if (isVideoRecording) return@LaunchedEffect
+    // (Re)bind the camera when the view is ready or the binding changes, never mid-recording.
+    // The gate keeps it open when a set ends: isVideoRecording is a key only so that a change
+    // made during the recording is applied after it.
+    val bindingGate = remember(cameraManager) { CameraBindingGate() }
+    val binding = previewView.value?.let { view ->
+        CameraBinding(view to lifecycleOwner, recordingMode, repCounterEnabled, preferHighSpeed, failedRecordings)
+    }
+    LaunchedEffect(bindingGate, binding, isVideoRecording) {
         previewView.value?.let { view ->
-            val useFrontCamera = boundHere && cameraManager.isFrontCamera()
-            boundHere = true
+            // A rebind keeps the lens the athlete switched to. The first bind of the screen is
+            // always the back camera, whatever another screen left selected.
+            val useFrontCamera = bindingGate.hasBound && cameraManager.isFrontCamera()
+            if (binding == null || !bindingGate.shouldBind(binding, isVideoRecording)) return@LaunchedEffect
             cameraManager.stopCamera()
             if (recordingMode && videoRecordingManager != null) {
                 Timber.tag(TAG_WORKOUT).i("Starting camera in RECORDING mode (repCounter=$repCounterEnabled)")

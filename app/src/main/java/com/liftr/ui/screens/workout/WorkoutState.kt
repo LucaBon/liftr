@@ -74,6 +74,8 @@ data class WorkoutState(
     val analysisMode: AnalysisMode = AnalysisMode.POST_EXERCISE,
     val repCounterEnabled: Boolean = false,
     val isVideoRecording: Boolean = false,
+    /** Recordings the camera lost (died on their own or left no file); each one reopens the camera. */
+    val failedRecordings: Int = 0,
     val recordingElapsedSeconds: Int = 0,
     val analysisProgress: AnalysisProgress? = null,
     // When true the compact banner is hidden but analysis keeps running.
