@@ -13,12 +13,14 @@ class CheckPersonalRecordsUseCase @Inject constructor(
     data class Params(
         val exerciseType: ExerciseType,
         val set: Set,
-        val sessionTonnage: Float
+        val sessionTonnage: Float,
+        /** The workout's other sets, not saved yet: a record must beat them too. */
+        val otherSessionSets: List<Set>
     )
 
     override suspend fun invoke(params: Params): List<PersonalRecord> {
         return analyticsRepository.checkForNewPRs(
-            params.exerciseType, params.set, params.sessionTonnage
+            params.exerciseType, params.set, params.sessionTonnage, params.otherSessionSets
         )
     }
 }

@@ -2130,9 +2130,12 @@ class WorkoutViewModel @Inject constructor(
     }
 
     /**
-     * Checks if the just-completed set breaks any personal records.
+     * Checks if the just-completed [set], already in the session, breaks any personal records:
+     * the saved ones and the session's other sets, which are not saved yet.
      */
     private fun checkForPersonalRecords(set: Set) {
+        // Read now: by the time the check runs another set may have joined, and it would hide this one's record.
+        val others = (setsBeingSaved + completedSets).filterNot { it === set }
         viewModelScope.launch {
             try {
                 // Calculate session tonnage so far
@@ -2144,7 +2147,8 @@ class WorkoutViewModel @Inject constructor(
                     CheckPersonalRecordsUseCase.Params(
                         exerciseType = set.exerciseType,
                         set = set,
-                        sessionTonnage = sessionTonnage
+                        sessionTonnage = sessionTonnage,
+                        otherSessionSets = others
                     )
                 )
 
