@@ -33,7 +33,7 @@ import kotlin.math.roundToInt
  * Slow-motion files that change speed are rejected with a
  * [LiftrError.ValidationError]; a real-time file with a varying frame rate is fine.
  *
- * Each emitted [VideoFrame.bitmap] MUST be recycled by the collector after use.
+ * Each emitted [VideoFrame.bitmap] that is not null MUST be recycled by the collector after use.
  */
 class VideoFrameExtractor(
     private val videoFile: File,
@@ -49,18 +49,26 @@ class VideoFrameExtractor(
     var totalFrames: Int = 0; private set
     var timeBase = VideoTimeBase.Result(1f, 0f, false); private set
 
-    /** [timestampUs] is real time since the first frame; [timestampMs] is it in whole milliseconds. */
+    /**
+     * [timestampUs] is real time since the first frame; [timestampMs] is it in whole milliseconds.
+     * [bitmap] is null only for a frame the caller of [extractFrames] did not include.
+     */
     data class VideoFrame(
-        val bitmap: Bitmap,
+        val bitmap: Bitmap?,
         val timestampUs: Long,
         val frameIndex: Int
     ) {
         val timestampMs: Long get() = timestampUs / 1_000
     }
 
-    /** Extract every frame of the video. Bitmaps must be recycled by the collector. */
+    /**
+     * Emits every frame of the video, in order; the frames [include] refuses come
+     * without a bitmap, which saves reading their pixels. [include] gets a frame's
+     * [VideoFrame.timestampUs], once per frame and in order, on the decoding thread
+     * and a few frames ahead of the collector. Bitmaps must be recycled by the collector.
+     */
     @OptIn(DelicateCoroutinesApi::class, ExperimentalCoroutinesApi::class)
-    fun extractFrames(): Flow<VideoFrame> = channelFlow {
+    fun extractFrames(include: (timestampUs: Long) -> Boolean = { true }): Flow<VideoFrame> = channelFlow {
         readMetadata()
         // The decoder's EGL context is bound to one thread, so decoding runs
         // on a dedicated thread; buffer(2) bounds how many decoded bitmaps
@@ -69,23 +77,18 @@ class VideoFrameExtractor(
         try {
             withContext(decodeThread) {
                 GlFrameDecoder(videoFile).use { decoder ->
-                    var frameIndex = 0
-                    var startUs = -1L
-                    while (true) {
-                        val frame = decoder.nextFrame() ?: break
-                        if (startUs < 0) {
-                            startUs = frame.presentationTimeUs
-                            width = frame.bitmap.width
-                            height = frame.bitmap.height
-                        }
-                        send(VideoFrame(frame.bitmap, timeBase.frameRealTimeUs(frameIndex, frame.presentationTimeUs - startUs), frameIndex))
-                        frameIndex++
+                    width = decoder.uprightWidth
+                    height = decoder.uprightHeight
+                    var readCount = 0
+                    val frameCount = decoder.forEachFrame(timeBase, include) { frame ->
+                        if (frame.bitmap != null) readCount++
+                        send(frame)
                     }
-                    if (frameIndex == 0) {
+                    if (frameCount == 0) {
                         throw IllegalStateException("No frames decoded from ${videoFile.name}")
                     }
-                    totalFrames = frameIndex
-                    logger.i(TAG, "Extraction complete: $frameIndex frames")
+                    totalFrames = frameCount
+                    logger.i(TAG, "Extraction complete: $frameCount frames, $readCount read")
                 }
             }
         } finally {
