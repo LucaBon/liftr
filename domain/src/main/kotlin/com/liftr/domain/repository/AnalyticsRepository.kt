@@ -53,9 +53,14 @@ interface AnalyticsRepository {
 
     suspend fun getAvailableWeights(exerciseType: ExerciseType): List<Kilograms>
 
+    /**
+     * The records [set] breaks, against the saved sets and [otherSessionSets]: the
+     * current workout's other sets, which are not saved yet.
+     */
     suspend fun checkForNewPRs(
         exerciseType: ExerciseType,
         set: com.liftr.domain.model.Set,
-        sessionTonnage: Float
+        sessionTonnage: Float,
+        otherSessionSets: List<com.liftr.domain.model.Set> = emptyList()
     ): List<PersonalRecord>
 }

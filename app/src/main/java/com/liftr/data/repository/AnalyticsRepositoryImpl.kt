@@ -323,18 +323,21 @@ class AnalyticsRepositoryImpl @Inject constructor(
     override suspend fun checkForNewPRs(
         exerciseType: ExerciseType,
         set: com.liftr.domain.model.Set,
-        sessionTonnage: Float
+        sessionTonnage: Float,
+        otherSessionSets: List<com.liftr.domain.model.Set>
     ): List<PersonalRecord> {
         val now = System.currentTimeMillis()
         val newPRs = mutableListOf<PersonalRecord>()
         val isJump = exerciseType.isJumpExercise()
         val hasLoad = exerciseType.hasExternalLoad()
+        // Like the queries below: tracked sets of this exercise only.
+        val rivals = otherSessionSets.filter { it.exerciseType == exerciseType && !it.isManual }
 
-        if (isJump) newBestJump(exerciseType, set, now)?.let { newPRs.add(it) }
+        if (isJump) newBestJump(exerciseType, set, rivals, now)?.let { newPRs.add(it) }
 
         // Check heaviest set
-        val currentHeaviest = setDao.getHeaviestSet(exerciseType)
-        if (hasLoad && (currentHeaviest == null || set.weight.value > currentHeaviest.weight)) {
+        val currentHeaviest = bestOf(setDao.getHeaviestSet(exerciseType)?.weight, rivals.map { it.weight.value })
+        if (hasLoad && beats(set.weight.value, currentHeaviest)) {
             newPRs.add(PersonalRecord(
                 type = PersonalRecordType.HEAVIEST_SET,
                 exerciseType = exerciseType,
@@ -347,7 +350,7 @@ class AnalyticsRepositoryImpl @Inject constructor(
 
         // Check fastest rep
         val peakVelocity = set.peakVelocity.value
-        if (isNewFastestRep(exerciseType, peakVelocity)) {
+        if (isNewFastestRep(exerciseType, peakVelocity, rivals)) {
             newPRs.add(PersonalRecord(
                 type = PersonalRecordType.FASTEST_REP,
                 exerciseType = exerciseType,
@@ -360,11 +363,11 @@ class AnalyticsRepositoryImpl @Inject constructor(
 
         // Check highest volume set
         val setVolume = set.weight.value * set.completedReps.value
-        val currentHighestVolume = setDao.getHighestVolumeSet(exerciseType)
-        val currentHighestVolumeValue = if (currentHighestVolume != null) {
-            currentHighestVolume.weight * currentHighestVolume.completedReps
-        } else 0f
-        if (!isJump && setVolume > currentHighestVolumeValue) {
+        val currentHighestVolume = bestOf(
+            setDao.getHighestVolumeSet(exerciseType)?.let { it.weight * it.completedReps },
+            rivals.map { it.weight.value * it.completedReps.value }
+        )
+        if (!isJump && setVolume > (currentHighestVolume ?: 0f)) {
             newPRs.add(PersonalRecord(
                 type = PersonalRecordType.HIGHEST_VOLUME_SET,
                 exerciseType = exerciseType,
@@ -381,11 +384,14 @@ class AnalyticsRepositoryImpl @Inject constructor(
     private suspend fun newBestJump(
         exerciseType: ExerciseType,
         set: com.liftr.domain.model.Set,
+        rivals: List<com.liftr.domain.model.Set>,
         now: Long
     ): PersonalRecord? {
         val jumpHeight = set.jumpHeight?.value
-        val currentBest = setDao.getHighestJumpSet(exerciseType)?.jumpHeight
-        if (jumpHeight == null || (currentBest != null && jumpHeight <= currentBest)) return null
+        val currentBest = bestOf(
+            setDao.getHighestJumpSet(exerciseType)?.jumpHeight, rivals.mapNotNull { it.jumpHeight?.value }
+        )
+        if (jumpHeight == null || !beats(jumpHeight, currentBest)) return null
         return PersonalRecord(
             type = PersonalRecordType.BEST_JUMP_HEIGHT,
             exerciseType = exerciseType,
@@ -402,11 +408,20 @@ class AnalyticsRepositoryImpl @Inject constructor(
         )
     }
 
-    private suspend fun isNewFastestRep(exerciseType: ExerciseType, peakVelocity: Float): Boolean {
+    private suspend fun isNewFastestRep(
+        exerciseType: ExerciseType,
+        peakVelocity: Float,
+        rivals: List<com.liftr.domain.model.Set>
+    ): Boolean {
         if (exerciseType.showsTakeoffWithBestJump() || peakVelocity <= 0f) return false
-        val currentFastest = repDao.getFastestRep(exerciseType)
-        return currentFastest == null || peakVelocity > currentFastest.peakVelocity
+        val fastest = bestOf(repDao.getFastestRep(exerciseType)?.peakVelocity, rivals.map { it.peakVelocity.value })
+        return beats(peakVelocity, fastest)
     }
+
+    /** The mark to beat: the best of the [stored] one and the unsaved [session] ones; null without any. */
+    private fun bestOf(stored: Float?, session: List<Float>): Float? = (session + listOfNotNull(stored)).maxOrNull()
+
+    private fun beats(value: Float, mark: Float?): Boolean = mark == null || value > mark
 
     /** Plain jumps have no fastest-rep record: their best height carries the takeoff speed instead. */
     private fun ExerciseType.showsTakeoffWithBestJump() =

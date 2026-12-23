@@ -358,4 +358,45 @@ class AnalyticsRepositoryImplTest {
 
         assertEquals(listOf(ExerciseType.BACK_SQUAT), volumes.map { it.exerciseType })
     }
+
+    /** The records of [set] after [others], none of them saved yet. */
+    private suspend fun recordTypes(set: Set, vararg others: Set) =
+        repository.checkForNewPRs(set.exerciseType, set, 0f, others.toList()).map { it.type }
+
+    @Test
+    fun `a lighter, slower set after an unsaved one is no record`() = runTest {
+        val type = ExerciseType.BACK_SQUAT
+        nothingStored(type)
+        val first = set(type, weight = 110f, reps = 5, peakVelocity = 0.8f)
+        val second = set(type, weight = 105f, reps = 5, peakVelocity = 0.7f)
+
+        assertEquals(3, recordTypes(first).size)
+        assertEquals(emptyList<PersonalRecordType>(), recordTypes(second, first))
+        assertEquals("an equal set is no record", emptyList<PersonalRecordType>(), recordTypes(first.copy(), first))
+    }
+
+    @Test
+    fun `each mark is compared on its own with the unsaved sets`() = runTest {
+        val type = ExerciseType.BACK_SQUAT
+        nothingStored(type)
+        val first = set(type, weight = 110f, reps = 5, peakVelocity = 0.8f)
+
+        val faster = set(type, weight = 60f, reps = 3, peakVelocity = 1.2f)
+        assertEquals(listOf(PersonalRecordType.FASTEST_REP), recordTypes(faster, first))
+        val longer = set(type, weight = 100f, reps = 8, peakVelocity = 0.5f)
+        assertEquals(listOf(PersonalRecordType.HIGHEST_VOLUME_SET), recordTypes(longer, first))
+    }
+
+    @Test
+    fun `a jump must beat the unsaved jumps, and other exercises or manual sets do not count`() = runTest {
+        val type = ExerciseType.VERTICAL_JUMP
+        nothingStored(type)
+        val best = set(type, weight = 0f, reps = 3, peakVelocity = 2.5f, jumpHeight = 0.35f)
+        val lower = set(type, weight = 0f, reps = 3, peakVelocity = 2.5f, jumpHeight = 0.32f)
+
+        assertEquals(emptyList<PersonalRecordType>(), recordTypes(lower, best))
+        val record = listOf(PersonalRecordType.BEST_JUMP_HEIGHT)
+        assertEquals(record, recordTypes(lower, best.copy(exerciseType = ExerciseType.APPROACH_JUMP)))
+        assertEquals(record, recordTypes(lower, best.copy(isManual = true)))
+    }
 }
