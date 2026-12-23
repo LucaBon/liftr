@@ -3,6 +3,8 @@ package com.liftr.service
 import app.cash.turbine.test
 import com.liftr.service.VideoAnalysisService.AnalysisState
 import io.mockk.mockk
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -197,5 +199,18 @@ class AnalysisResultBusTest {
         AnalysisResultBus.giveBack(raw)
         AnalysisResultBus.giveBack(raw)
         assertTrue(AnalysisResultBus.recordingsInUse.value.isEmpty())
+    }
+
+    @Test
+    fun `a collector another test left subscribed is not resumed after a reset`() = runTest {
+        val seen = mutableListOf<Map<String, Int>>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            AnalysisResultBus.recordingsInUse.collect { seen.add(it) }
+        }
+        assertEquals(listOf(emptyMap<String, Int>()), seen)
+
+        AnalysisResultBus.reset()
+        AnalysisResultBus.take(File("/v/raw.mp4"))
+        assertEquals(listOf(emptyMap<String, Int>()), seen)
     }
 }
