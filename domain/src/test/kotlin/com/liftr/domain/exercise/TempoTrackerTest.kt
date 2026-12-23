@@ -1,5 +1,6 @@
 package com.liftr.domain.exercise
 
+import com.liftr.domain.model.ExerciseType
 import com.liftr.domain.model.TempoPrescription
 import com.liftr.domain.model.MovementPhase
 import org.junit.Assert.*
@@ -170,11 +171,11 @@ class TempoTrackerTest {
         state = TempoTracker.onPhaseTransition(state, MovementPhase.CONCENTRIC, 5000L)
         state = TempoTracker.onPhaseTransition(state, MovementPhase.IDLE, 7000L)
 
-        val adherence = TempoTracker.calculateAdherence(state)
+        val adherence = TempoTracker.calculateAdherence(state, ExerciseType.BACK_SQUAT)
         assertEquals(1f, adherence.eccentricScore, 0.01f)
         assertEquals(1f, adherence.pauseBottomScore, 0.01f)
         assertEquals(1f, adherence.concentricScore, 0.01f)
-        assertEquals(1f, adherence.overallScore, 0.01f)
+        assertEquals(1f, adherence.overallScore!!, 0.01f)
     }
 
     @Test
@@ -185,7 +186,7 @@ class TempoTrackerTest {
         state = TempoTracker.onPhaseTransition(state, MovementPhase.ECCENTRIC, 1000L)
         state = TempoTracker.onPhaseTransition(state, MovementPhase.BOTTOM, 2500L)
 
-        val adherence = TempoTracker.calculateAdherence(state)
+        val adherence = TempoTracker.calculateAdherence(state, ExerciseType.BACK_SQUAT)
         assertEquals(0.5f, adherence.eccentricScore, 0.01f)
     }
 
@@ -198,7 +199,7 @@ class TempoTrackerTest {
         state = TempoTracker.onPhaseTransition(state, MovementPhase.CONCENTRIC, 2000L)
         state = TempoTracker.onPhaseTransition(state, MovementPhase.IDLE, 2200L)
 
-        val adherence = TempoTracker.calculateAdherence(state)
+        val adherence = TempoTracker.calculateAdherence(state, ExerciseType.BACK_SQUAT)
         assertEquals(1f, adherence.concentricScore, 0.01f)
     }
 
@@ -209,7 +210,7 @@ class TempoTrackerTest {
         state = TempoTracker.onPhaseTransition(state, MovementPhase.TOP, 1000L)
         state = TempoTracker.onPhaseTransition(state, MovementPhase.IDLE, 1500L)
 
-        val adherence = TempoTracker.calculateAdherence(state)
+        val adherence = TempoTracker.calculateAdherence(state, ExerciseType.BACK_SQUAT)
         assertEquals(1f, adherence.pauseTopScore, 0.01f)
     }
 
@@ -219,10 +220,11 @@ class TempoTrackerTest {
             eccentricScore = 1f,
             pauseBottomScore = 0f,
             concentricScore = 1f,
-            pauseTopScore = 0f // not weighted in overall
+            pauseTopScore = 0f, // not weighted in overall
+            judged = ExerciseType.BACK_SQUAT.tempoPhases()
         )
         // 1.0 * 0.4 + 0.0 * 0.2 + 1.0 * 0.4 = 0.8
-        assertEquals(0.8f, adherence.overallScore, 0.01f)
+        assertEquals(0.8f, adherence.overallScore!!, 0.01f)
     }
 
     @Test
@@ -233,7 +235,29 @@ class TempoTrackerTest {
         state = TempoTracker.onPhaseTransition(state, MovementPhase.ECCENTRIC, 1000L)
         state = TempoTracker.onPhaseTransition(state, MovementPhase.BOTTOM, 1000L)
 
-        val adherence = TempoTracker.calculateAdherence(state)
+        val adherence = TempoTracker.calculateAdherence(state, ExerciseType.BACK_SQUAT)
         assertEquals(0f, adherence.eccentricScore, 0.01f)
+    }
+
+    @Test
+    fun `a deadlift is judged on its pull alone`() {
+        // The first rep: pulled in the prescribed 2 s, nothing lowered or paused before it.
+        var state = TempoTracker.reset(hypertrophy)
+        state = TempoTracker.onPhaseTransition(state, MovementPhase.CONCENTRIC, 1000L)
+        val perfect = TempoTracker.onPhaseTransition(state, MovementPhase.TOP, 3000L)
+        val adherence = TempoTracker.calculateAdherence(perfect, ExerciseType.DEADLIFT)
+        assertEquals(1f, adherence.overallScore!!, 0.001f)
+        assertEquals(20, RepQualityScorer.scoreTempoAdherence(adherence))
+
+        val rushed = TempoTracker.onPhaseTransition(state, MovementPhase.TOP, 2000L)
+        assertEquals(0.5f, TempoTracker.calculateAdherence(rushed, ExerciseType.DEADLIFT).overallScore!!, 0.001f)
+    }
+
+    @Test
+    fun `lifts without a controlled phase have no adherence`() {
+        val state = TempoTracker.onPhaseTransition(TempoTracker.reset(hypertrophy), MovementPhase.ECCENTRIC, 1000L)
+        for (type in listOf(ExerciseType.CLEAN, ExerciseType.SNATCH, ExerciseType.VERTICAL_JUMP)) {
+            assertEquals(null, TempoTracker.calculateAdherence(state, type).overallScore)
+        }
     }
 }

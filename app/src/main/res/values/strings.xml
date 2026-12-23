@@ -232,8 +232,7 @@
     <string name="bench_bar_drift_suggestion">Keep the bar path more vertical</string>
 
     <!-- Deadlift Form Issues -->
-    <string name="deadlift_back_rounding">Back rounding detected</string>
-    <string name="deadlift_back_rounding_suggestion">Keep chest up and back flat</string>
+    <string name="deadlift_torso_lean">Torso tips forward</string>
     <string name="deadlift_forward_lean">Excessive forward lean</string>
     <string name="deadlift_forward_lean_suggestion">Engage lats and keep chest proud</string>
     <string name="deadlift_incomplete_lockout">Lockout incomplete</string>

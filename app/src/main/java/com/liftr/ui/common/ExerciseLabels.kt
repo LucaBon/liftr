@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 import com.liftr.R
 import com.liftr.domain.model.CatchType
 import com.liftr.domain.model.ExerciseType
+import com.liftr.domain.model.FormIssue
 import com.liftr.domain.model.Set
 import com.liftr.domain.value.MetersPerSecond
 import java.util.Locale
@@ -33,6 +34,11 @@ fun ExerciseType.label(): String = stringResource(labelRes)
 @get:StringRes
 val ExerciseType.depthPartLabelRes: Int
     get() = if (this == ExerciseType.DEADLIFT) R.string.score_part_lockout else R.string.set_summary_depth_header
+
+/** What the set summary says about the issue: localized where there is a text for its kind. */
+@Composable
+fun FormIssue.displayMessage(): String =
+    if (kind == FormIssue.TORSO_LEAN) stringResource(R.string.deadlift_torso_lean) else message
 
 /** Localized name of how the bar was caught. */
 @Composable

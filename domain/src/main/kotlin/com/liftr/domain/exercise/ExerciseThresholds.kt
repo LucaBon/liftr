@@ -155,8 +155,8 @@ object ExerciseThresholds {
         /** Minimum knee angle for full lockout in degrees */
         const val LOCKOUT_KNEE_ANGLE = 170f
 
-        /** Maximum torso angle change before back rounding warning in degrees */
-        const val BACK_ROUNDING_THRESHOLD = 15f
+        /** How much further than at setup the torso may lean before a warning, in degrees */
+        const val TORSO_LEAN_THRESHOLD = 15f
 
         /** Maximum bar drift from midfoot in meters */
         const val BAR_DRIFT_MAX = 0.08f

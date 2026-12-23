@@ -31,6 +31,13 @@ class RepMapperScorePartsTest {
     }
 
     @Test
+    fun `a part the exercise is not scored on stays absent through the entity`() {
+        val bench = RepScoreParts(depth = null, barPath = 12, tempo = 13, form = 30)
+
+        assertEquals(bench, mapper.toDomain(mapper.toEntity(rep(bench))).scoreParts)
+    }
+
+    @Test
     fun `reps saved without parts read back without parts`() {
         assertNull(mapper.toDomain(mapper.toEntity(rep(null))).scoreParts)
     }

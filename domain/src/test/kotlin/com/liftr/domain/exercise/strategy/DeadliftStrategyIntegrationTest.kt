@@ -8,6 +8,7 @@ import com.liftr.domain.model.CalibrationData
 import com.liftr.domain.model.ExerciseType
 import com.liftr.domain.model.PoseKeypoint
 import com.liftr.domain.model.PoseResult
+import com.liftr.domain.model.FormIssue
 import com.liftr.domain.model.VelocityData
 import com.liftr.domain.value.Kilograms
 import com.liftr.domain.value.Meters
@@ -256,7 +257,7 @@ class DeadliftStrategyIntegrationTest {
     }
 
     @Test
-    fun `back rounding should produce CRITICAL form issue`() {
+    fun `a torso tipping forward under load is a warning, never critical`() {
         // Excessive forward lean: shoulders far in front of hips
         val landmarks = createLandmarksWithDeadliftForm(
             shoulderY = 0.30f,
@@ -281,23 +282,20 @@ class DeadliftStrategyIntegrationTest {
         )
         every { positionCalculator.pixelsToMeters(any(), any(), any()) } returns 0.5f
 
-        // Back rounding is a *change* from the setup posture, so the check needs
+        // The lean is a *change* from the setup posture, so the check needs
         // the angle recorded when the lift was armed. Here the torso is at
         // ~51° from vertical against a 20° setup — a 31° increase under load.
         val state = ExercisePhaseState.initial().withStartingTorsoAngle(20f)
 
         val validation = strategy.validateForm(poseResult, calibrationData, state)
-        // Should have a critical or warning issue for back rounding
-        val backIssues = validation.issues.filter {
-            it.message.contains("rounding", ignoreCase = true) ||
-                it.message.contains("lean", ignoreCase = true) ||
-                it.message.contains("tipping", ignoreCase = true)
-        }
-        assertTrue(backIssues.isNotEmpty())
+        val lean = validation.issues.single { it.kind == FormIssue.TORSO_LEAN }
+        assertEquals(Severity.WARNING, lean.severity)
+        // The angle can't tell a rounded back: the text must not claim it.
+        assertFalse(lean.message, lean.message.contains("round", ignoreCase = true))
     }
 
     @Test
-    fun `correct deadlift setup lean is not reported as back rounding`() {
+    fun `correct deadlift setup lean is not reported as a torso lean`() {
         // A conventional deadlift sets up 45-70° from vertical. That is correct
         // form, not rounding: only an increase relative to the setup counts.
         // Regression guard for the absolute-threshold check that fired on every
@@ -332,11 +330,8 @@ class DeadliftStrategyIntegrationTest {
         val state = ExercisePhaseState.initial().withStartingTorsoAngle(51f)
 
         val validation = strategy.validateForm(poseResult, calibrationData, state)
-        val backIssues = validation.issues.filter {
-            it.message.contains("rounding", ignoreCase = true) ||
-                it.message.contains("tipping", ignoreCase = true)
-        }
-        assertTrue("Correct setup lean must not be flagged: $backIssues", backIssues.isEmpty())
+        val leans = validation.issues.filter { it.kind == FormIssue.TORSO_LEAN }
+        assertTrue("Correct setup lean must not be flagged: $leans", leans.isEmpty())
     }
 
     @Test

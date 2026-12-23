@@ -190,6 +190,7 @@ class GenerateExportUseCase @Inject constructor(
         catchType?.let { put("catchType", it.name) }
     }
 
+    /** Depth and bar path are null for a lift that isn't scored on them. */
     private fun RepScoreParts.toJson(): JsonObject = buildJsonObject {
         put("depth", depth)
         put("barPath", barPath)

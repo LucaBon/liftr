@@ -366,6 +366,17 @@ class GenerateExportUseCaseTest {
         assertEquals(15, json["scoreParts"]!!.jsonObject["tempo"]!!.jsonPrimitive.int)
     }
 
+    @Test
+    fun `a score part the lift does not have is exported as null, not as zero points`() = runTest {
+        val rep = repOf(1).copy(scoreParts = RepScoreParts(null, 20, 15, 25))
+        val set = squatSet(60f, 1).copy(exerciseType = ExerciseType.BENCH_PRESS, reps = listOf(rep))
+        repository.workouts = listOf(workout(Date(), listOf(set)))
+
+        val parts = exportedSet()["reps"]!!.jsonArray[0].jsonObject["scoreParts"]!!.jsonObject
+        assertEquals(JsonNull, parts["depth"])
+        assertEquals(20, parts["barPath"]!!.jsonPrimitive.int)
+    }
+
     private suspend fun exportedSet(): JsonObject =
         Json.parseToJsonElement(useCase(ExportConfig(format = ExportFormat.JSON)).content)
             .jsonObject["workouts"]!!.jsonArray[0].jsonObject["sets"]!!.jsonArray[0].jsonObject

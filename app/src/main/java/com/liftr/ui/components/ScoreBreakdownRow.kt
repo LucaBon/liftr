@@ -28,10 +28,12 @@ fun ScoreBreakdownRow(
     exerciseType: ExerciseType,
     modifier: Modifier = Modifier
 ) {
+    // A part the exercise isn't scored on is left out, also for sets saved when it was.
     val parts = listOfNotNull(
-        Triple(exerciseType.depthPartLabelRes, breakdown.depth, RepQualityScorer.MAX_DEPTH),
-        Triple(R.string.set_summary_bar_path_header, breakdown.barPath, RepQualityScorer.MAX_BAR_PATH)
-            .takeIf { exerciseType.scoresBarPath() },
+        breakdown.depth?.takeIf { exerciseType.scoresDepth() }
+            ?.let { Triple(exerciseType.depthPartLabelRes, it, RepQualityScorer.MAX_DEPTH) },
+        breakdown.barPath?.takeIf { exerciseType.scoresBarPath() }
+            ?.let { Triple(R.string.set_summary_bar_path_header, it, RepQualityScorer.MAX_BAR_PATH) },
         Triple(R.string.set_summary_tempo_header, breakdown.tempo, RepQualityScorer.MAX_TEMPO),
         Triple(R.string.set_summary_form_header, breakdown.form, RepQualityScorer.MAX_FORM)
     )

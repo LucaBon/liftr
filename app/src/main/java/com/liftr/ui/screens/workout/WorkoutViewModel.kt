@@ -1099,7 +1099,7 @@ class WorkoutViewModel @Inject constructor(
             // Finalize the concentric phase duration before scoring
             val finalizedState = TempoTracker.onPhaseTransition(ts, MovementPhase.IDLE, now)
             tempoState = TempoTracker.reset(ts.prescription)
-            TempoTracker.calculateAdherence(finalizedState)
+            TempoTracker.calculateAdherence(finalizedState, _uiState.value.selectedExercise)
         }
 
         // Deferred heavy analysis over buffered rep frames.
@@ -1130,7 +1130,7 @@ class WorkoutViewModel @Inject constructor(
         val score = RepQualityScorer.scoreRep(
             exerciseType = _uiState.value.selectedExercise,
             depthValidation = currentRepDepthValidation,
-            barXPositions = currentRepBarPathPoints.map { it.normalizedX },
+            barXPositions = barXMeters(),
             eccentricDuration = eccentricDuration,
             concentricDuration = concentricDuration,
             previousConcentricDurations = previousConcentricDurations.toList(),
@@ -1210,6 +1210,12 @@ class WorkoutViewModel @Inject constructor(
      */
     private fun repVelocityOf(result: FrameProcessingResult.Success): MetersPerSecond? =
         result.phaseResult?.jump?.takeoffVelocity ?: result.velocityData?.average
+
+    /** The rep's horizontal bar positions in meters; none without a scale, which scores as insufficient data. */
+    private fun barXMeters(): List<Float> = when {
+        (calibrationData?.pixelsPerMeter ?: 0f) <= 0f -> emptyList()
+        else -> currentRepBarPathPoints.map { it.realWorldXCm / 100f }
+    }
 
     /**
      * Extracts a full bar path point from the pose result and velocity data.

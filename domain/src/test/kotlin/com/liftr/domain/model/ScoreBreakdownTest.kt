@@ -26,4 +26,12 @@ class ScoreBreakdownTest {
 
         assertEquals(RepScoreParts(depth = 30, barPath = 12, tempo = 13, form = 0), score.parts)
     }
+
+    @Test
+    fun `a part no rep was scored on has no average`() {
+        val breakdown = ScoreBreakdown.of(listOf(RepScoreParts(null, 10, 20, 30), RepScoreParts(null, 20, 20, 30)))!!
+
+        assertNull(breakdown.depth)
+        assertEquals(15f, breakdown.barPath!!, 0.001f)
+    }
 }

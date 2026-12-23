@@ -3,6 +3,7 @@ package com.liftr.domain.exercise
 import com.liftr.domain.model.DepthValidationResult
 import com.liftr.domain.model.ExerciseType
 import com.liftr.domain.model.FormIssue
+import com.liftr.domain.model.MovementPhase
 import com.liftr.domain.model.RepQualityScore
 import com.liftr.domain.model.Severity
 import kotlin.math.abs
@@ -19,8 +20,9 @@ import kotlin.math.sqrt
  * - Tempo (20 pts): Was the eccentric controlled? Was the concentric consistent?
  * - Form (30 pts): Were there form violations?
  *
- * An exercise without a bar path to score ([ExerciseType.scoresBarPath], the
- * air squat) is scored on depth, tempo and form alone, rescaled to 100.
+ * An exercise without a depth ([ExerciseType.scoresDepth]) or a bar path
+ * ([ExerciseType.scoresBarPath]) to score is scored on the other parts alone,
+ * rescaled to 100.
  *
  * Pure functions, no Android dependencies. Follows the same stateless object
  * pattern as [VelocityLossTracker].
@@ -44,7 +46,7 @@ object RepQualityScorer {
      *
      * @param exerciseType The exercise being performed
      * @param depthValidation Depth validation result from the strategy (null if no depth data)
-     * @param barXPositions Horizontal bar positions collected each frame during the rep
+     * @param barXPositions Horizontal bar positions in meters, one per frame of the rep
      * @param eccentricDuration Duration of the eccentric (lowering) phase in seconds
      * @param concentricDuration Duration of the concentric (lifting) phase in seconds
      * @param previousConcentricDurations Concentric durations of previous reps in this set
@@ -61,30 +63,28 @@ object RepQualityScorer {
         formIssues: List<FormIssue>,
         tempoAdherence: TempoAdherence? = null
     ): RepQualityScore {
-        val depth = scoreDepth(depthValidation)
+        val depthApplicable = exerciseType.scoresDepth()
+        val depth = if (depthApplicable) scoreDepth(depthValidation) else 0
         val barPathApplicable = exerciseType.scoresBarPath()
         val barPath = if (barPathApplicable) scoreBarPath(barXPositions) else 0
-        val tempo = if (tempoAdherence != null) {
-            scoreTempoAdherence(tempoAdherence)
-        } else {
-            scoreTempo(eccentricDuration, concentricDuration, previousConcentricDurations, exerciseType)
-        }
+        // A lift no prescribed phase can be judged on is scored as without a prescription.
+        val tempo = tempoAdherence?.let(::scoreTempoAdherence)
+            ?: scoreTempo(eccentricDuration, concentricDuration, previousConcentricDurations, exerciseType)
         val form = scoreForm(formIssues)
+        val maximum = MAX_TEMPO + MAX_FORM +
+            (if (depthApplicable) MAX_DEPTH else 0) + (if (barPathApplicable) MAX_BAR_PATH else 0)
 
         return RepQualityScore(
-            totalScore = if (barPathApplicable) {
-                depth + barPath + tempo + form
-            } else {
-                // The remaining parts stand for the whole 100.
-                ((depth + tempo + form) * 100f / (MAX_DEPTH + MAX_TEMPO + MAX_FORM)).roundToInt()
-            },
+            // The parts the exercise has stand for the whole 100.
+            totalScore = ((depth + barPath + tempo + form) * 100f / maximum).roundToInt(),
             depthScore = depth,
             barPathScore = barPath,
             tempoScore = tempo,
             formScore = form,
-            depthAchieved = depthValidation?.isValid ?: false,
+            depthAchieved = depthApplicable && depthValidation?.isValid == true,
             formIssues = formIssues,
-            barPathApplicable = barPathApplicable
+            barPathApplicable = barPathApplicable,
+            depthApplicable = depthApplicable
         )
     }
 
@@ -121,7 +121,7 @@ object RepQualityScorer {
     /**
      * Bar path scoring (0-20 points).
      *
-     * Measures horizontal deviation (standard deviation of X positions).
+     * Measures horizontal deviation (standard deviation of X positions, in meters).
      * Lower deviation = straighter bar path = higher score.
      * Maximum acceptable deviation is 10cm (0.10m).
      *
@@ -141,8 +141,8 @@ object RepQualityScorer {
      *
      * Two sub-components of 10 points each:
      * 1. Eccentric control (10 pts): Penalizes dropping the weight (<0.5s).
-     *    Not judged for lifts whose rep [starts with the lift][ExerciseType.startsWithConcentric]
-     *    (deadlift): lowering it fast, or dropping it, is normal and not part of the rep.
+     *    Not judged for lifts without a controlled lowering ([ExerciseType.tempoPhases]): a
+     *    deadlift's comes after the rep, and a clean, snatch or jump starts with a pull or a dip.
      * 2. Concentric consistency (10 pts): How consistent is the lifting speed vs previous reps?
      *    First rep always gets full consistency marks.
      */
@@ -153,7 +153,7 @@ object RepQualityScorer {
         exerciseType: ExerciseType? = null
     ): Int {
         val eccentricScore = when {
-            exerciseType?.startsWithConcentric() == true -> 10
+            exerciseType != null && MovementPhase.ECCENTRIC !in exerciseType.tempoPhases() -> 10
             eccentricDuration >= 1.0f -> 10
             eccentricDuration >= 0.5f -> 5
             else -> 0
@@ -172,11 +172,10 @@ object RepQualityScorer {
 
     /**
      * Tempo scoring using explicit [TempoAdherence] from prescribed tempo mode (0-20 points).
-     * Uses the weighted overall adherence score directly.
+     * Uses the weighted overall adherence score directly; null when no phase was judged.
      */
-    internal fun scoreTempoAdherence(adherence: TempoAdherence): Int {
-        return (adherence.overallScore * 20).toInt()
-    }
+    internal fun scoreTempoAdherence(adherence: TempoAdherence): Int? =
+        adherence.overallScore?.let { (it * MAX_TEMPO).toInt() }
 
     /**
      * Form scoring (0-30 points).
