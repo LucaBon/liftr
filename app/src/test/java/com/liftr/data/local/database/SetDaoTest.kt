@@ -3,7 +3,9 @@ package com.liftr.data.local.database
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.liftr.data.local.database.dao.SetFastestRep
 import com.liftr.data.local.database.dao.SetTotals
+import com.liftr.data.local.database.entities.RepEntity
 import com.liftr.data.local.database.entities.SetEntity
 import com.liftr.data.local.database.entities.WorkoutEntity
 import com.liftr.domain.model.ExerciseType
@@ -111,6 +113,38 @@ class SetDaoTest {
         assertEquals(SetTotals(workouts = 2, sets = 4, reps = 20), setDao.getTotalsForExercise(squat, 1_010L))
         assertEquals(SetTotals(0, 0, 0), setDao.getTotals(9_999L))
     }
+
+    @Test
+    fun `each tracked set gives the mean velocity of its fastest rep, oldest set first`() = runBlocking {
+        val workoutId = db.workoutDao().insertWorkout(WorkoutEntity(date = 1_000L, duration = 60L))
+        val type = ExerciseType.BACK_SQUAT
+        val setDao = db.setDao()
+        suspend fun insert(set: SetEntity, vararg velocities: Float) {
+            val id = setDao.insertSet(set)
+            db.repDao().insertReps(velocities.mapIndexed { i, v -> rep(id, i + 1, v) })
+        }
+        insert(set(workoutId, type, 100f, timestamp = 3_000L), 0.5f, 0.75f, 0.25f)
+        insert(set(workoutId, type, 80f, timestamp = 2_000L), 0f, 1f)
+        // None of these measures anything for the squat in the range.
+        insert(set(workoutId, type, 60f, timestamp = 1_000L), 1.5f)
+        insert(set(workoutId, type, 90f, timestamp = 2_500L), 0f)
+        insert(set(workoutId, type, 90f, timestamp = 2_500L).copy(completedReps = 0), 0.5f)
+        insert(set(workoutId, type, 90f, timestamp = 2_500L, isManual = true), 0.5f)
+        insert(set(workoutId, ExerciseType.BENCH_PRESS, 90f, timestamp = 2_500L), 0.5f)
+        insert(set(workoutId, type, 90f, timestamp = 2_500L))
+
+        assertEquals(
+            listOf(SetFastestRep(2_000L, 80f, 1f), SetFastestRep(3_000L, 100f, 0.75f)),
+            setDao.getFastestRepPerSet(type, 2_000L)
+        )
+    }
+
+    private fun rep(setId: Long, number: Int, velocity: Float) = RepEntity(
+        setId = setId, repNumber = number, peakVelocity = 2f, avgVelocity = velocity,
+        timeUnderTension = 0f, rangeOfMotion = 0f, startPosition = 0f, endPosition = 0f,
+        eccentricDuration = 0f, concentricDuration = 0f, velocityProfile = emptyList(),
+        positionProfile = emptyList(), timestamp = 0L
+    )
 
     private fun set(
         workoutId: Long,

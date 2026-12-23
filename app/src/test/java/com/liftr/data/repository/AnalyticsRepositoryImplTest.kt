@@ -2,6 +2,7 @@ package com.liftr.data.repository
 
 import com.liftr.data.local.database.dao.RepDao
 import com.liftr.data.local.database.dao.SetDao
+import com.liftr.data.local.database.dao.SetFastestRep
 import com.liftr.data.local.database.dao.WorkoutDao
 import com.liftr.data.local.database.entities.RepEntity
 import com.liftr.data.local.database.entities.SetEntity
@@ -203,7 +204,7 @@ class AnalyticsRepositoryImplTest {
             coEvery { setDao.getHighestJumpSet(type) } returns
                 stored(type, 0f, 3, jumpHeight = 0.32f).copy(id = 7)
             coEvery { repDao.getFastestRep(type) } returns storedFastestJump(3.0f)
-            coEvery { setDao.getSetsForExerciseInRange(type, 0L) } returns emptyList()
+            coEvery { setDao.getFastestRepPerSet(type, any()) } returns emptyList()
             coEvery { repDao.getRepsForSetSync(7) } returns listOf(
                 storedJumpRep(1, 28f, 2.9f), storedJumpRep(2, 32f, 2.87f)
             )
@@ -274,50 +275,81 @@ class AnalyticsRepositoryImplTest {
         completedReps = 5, avgVelocity = velocity, peakVelocity = velocity, timestamp = timestamp
     )
 
-    /** Four clean points on v = 1.4 - 0.01 * load, which puts the 0.30 m/s threshold at 110 kg. */
-    private fun cleanLine(type: ExerciseType) = listOf(60f to 0.8f, 80f to 0.6f, 100f to 0.4f).mapIndexed { i, (w, v) ->
-        velocitySet(w, v, i * 1_000L).copy(exerciseType = type)
+    private val now = System.currentTimeMillis()
+
+    private fun daysAgo(days: Int) = now - days * 24L * 60 * 60 * 1_000
+
+    /** Sets of [type] as (days ago, load, fastest rep), oldest first; the DAO's lower bound is applied. */
+    private fun fastestReps(type: ExerciseType, vararg sets: Triple<Int, Float, Float>) {
+        val rows = sets.map { (days, load, velocity) -> SetFastestRep(daysAgo(days), load, velocity) }
+        coEvery { setDao.getFastestRepPerSet(type, any()) } answers {
+            rows.filter { it.timestamp >= secondArg<Long>() }
+        }
     }
+
+    /** Three points on v = 1.4 - 0.01 * load, which puts the 0.30 m/s threshold at 110 kg. */
+    private val cleanLine = arrayOf(Triple(30, 60f, 0.8f), Triple(20, 80f, 0.6f), Triple(10, 100f, 0.4f))
+
+    private suspend fun e1rmRecord(type: ExerciseType) =
+        repository.getPersonalRecords(type).singleOrNull { it.type == PersonalRecordType.ESTIMATED_1RM }
 
     @Test
     fun `no e1RM for clean, snatch or loaded jump`() = runTest {
         for (type in listOf(ExerciseType.CLEAN, ExerciseType.SNATCH, ExerciseType.LOADED_JUMP)) {
             nothingStored(type)
             coEvery { repDao.getBestQualityRep(type) } returns null
-            coEvery { setDao.getSetsForExerciseInRange(type, any()) } returns cleanLine(type)
+            fastestReps(type, *cleanLine)
 
-            val records = repository.getPersonalRecords(type)
-            val trend = repository.getEstimated1RMTrend(type, TimeRange.ALL)
-
-            assertFalse("$type: $records", records.any { it.type == PersonalRecordType.ESTIMATED_1RM })
-            assertTrue("$type: $trend", trend.isEmpty())
+            assertNull("$type", e1rmRecord(type))
+            assertTrue("$type", repository.getEstimated1RMTrend(type, TimeRange.ALL).isEmpty())
         }
     }
 
     @Test
-    fun `the squat keeps its e1RM`() = runTest {
+    fun `the squat keeps its e1RM, dated to the last set`() = runTest {
         val type = ExerciseType.BACK_SQUAT
         nothingStored(type)
         coEvery { repDao.getBestQualityRep(type) } returns null
-        coEvery { setDao.getSetsForExerciseInRange(type, any()) } returns cleanLine(type)
+        fastestReps(type, *cleanLine)
 
-        val record = repository.getPersonalRecords(type).single { it.type == PersonalRecordType.ESTIMATED_1RM }
+        val record = e1rmRecord(type)!!
 
         assertEquals(110f, record.numericValue, 0.5f)
+        assertEquals(daysAgo(10), record.date)
         assertEquals(1, repository.getEstimated1RMTrend(type, TimeRange.ALL).size)
     }
 
     @Test
-    fun `zero-velocity sets do not enter the trend fit`() = runTest {
+    fun `sets older than 90 days leave the e1RM record`() = runTest {
         val type = ExerciseType.BACK_SQUAT
-        coEvery { setDao.getSetsForExerciseInRange(type, any()) } returns
-            cleanLine(type) + velocitySet(120f, 0f, 9_000L)
+        nothingStored(type)
+        coEvery { repDao.getBestQualityRep(type) } returns null
+        // A stronger past: on its own it would say 160 kg.
+        fastestReps(type, Triple(200, 60f, 1.3f), Triple(200, 80f, 1.1f), Triple(200, 100f, 0.9f), *cleanLine)
 
-        val trend = repository.getEstimated1RMTrend(type, TimeRange.ALL)
+        assertEquals(110f, e1rmRecord(type)!!.numericValue, 0.5f)
 
-        // Three usable sets make one fit; the set with no velocity adds neither a point nor a fit.
-        assertEquals(1, trend.size)
-        assertEquals(110f, trend.single().value, 0.5f)
+        fastestReps(type, Triple(200, 60f, 1.3f), Triple(200, 80f, 1.1f), Triple(200, 100f, 0.9f))
+        assertNull("nothing lifted lately, nothing to estimate from", e1rmRecord(type))
+    }
+
+    @Test
+    fun `the chart shows the points of its range, each from the 90 days before it`() = runTest {
+        val type = ExerciseType.BACK_SQUAT
+        fastestReps(
+            type,
+            Triple(200, 60f, 1.3f), Triple(200, 80f, 1.1f), Triple(200, 100f, 0.9f),
+            *cleanLine, Triple(3, 80f, 0.5f)
+        )
+
+        // The week holds one set; the estimate still uses the lifts of the weeks before.
+        val week = repository.getEstimated1RMTrend(type, TimeRange.ONE_WEEK)
+        assertEquals(listOf(daysAgo(3)), week.map { it.timestamp })
+        assertEquals("a slower set at 80 kg changes nothing", 110f, week.single().value, 0.5f)
+
+        val all = repository.getEstimated1RMTrend(type, TimeRange.ALL)
+        assertEquals("the old sets stop counting", 110f, all.last().value, 0.5f)
+        assertEquals("they made their own estimate", 160f, all.first().value, 0.5f)
     }
 
     private fun weekStartOf(sunday: LocalDate): Long {

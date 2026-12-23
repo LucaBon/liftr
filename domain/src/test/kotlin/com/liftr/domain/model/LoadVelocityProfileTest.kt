@@ -168,6 +168,43 @@ class LoadVelocityProfileTest {
         assertTrue(estimated!!.value > 130f)
         assertTrue(estimated.value < 150f)
     }
+
+    private val day = 24L * 60 * 60 * 1_000
+
+    /** (day, load, velocity) sets, as the profile of day [at] sees them. */
+    private fun profileOn(at: Int, vararg sets: Triple<Int, Float, Float>) = LoadVelocityProfile.asOf(
+        at * day, ExerciseType.BACK_SQUAT,
+        sets.map { (d, load, v) -> LoadVelocityPoint(Kilograms(load), MetersPerSecond(v), d * day) }
+    )
+
+    @Test
+    fun `a profile keeps the fastest set of each load`() {
+        val profile = profileOn(
+            10, Triple(1, 60f, 0.8f), Triple(2, 80f, 0.45f), Triple(3, 80f, 0.6f),
+            Triple(4, 80f, 0.5f), Triple(5, 100f, 0.4f)
+        )
+        assertEquals(
+            listOf(60f to 0.8f, 80f to 0.6f, 100f to 0.4f),
+            profile.dataPoints.map { it.load.value to it.meanVelocity.value }
+        )
+        assertEquals(110f, profile.estimatedOneRepMax()!!.value, 0.5f)
+    }
+
+    @Test
+    fun `a profile sees the 90 days before its date and nothing after it`() {
+        val profile = profileOn(
+            100, Triple(9, 50f, 1.5f), Triple(10, 60f, 0.8f), Triple(100, 80f, 0.6f), Triple(101, 100f, 0.4f)
+        )
+        assertEquals(listOf(60f, 80f), profile.dataPoints.map { it.load.value })
+    }
+
+    @Test
+    fun `many sets at two loads give no estimate`() {
+        assertNull(
+            profileOn(10, Triple(1, 60f, 0.8f), Triple(2, 60f, 0.8f), Triple(3, 100f, 0.4f), Triple(4, 100f, 0.4f))
+                .estimatedOneRepMax()
+        )
+    }
 }
 
 class LoadVelocityPointTest {

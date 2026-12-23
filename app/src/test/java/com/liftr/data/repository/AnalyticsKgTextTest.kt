@@ -56,7 +56,7 @@ class AnalyticsKgTextTest {
         coEvery { setDao.getHeaviestSet(type) } returns entity
         coEvery { setDao.getHighestVolumeSet(type) } returns entity
         coEvery { setDao.getHighestJumpSet(type) } returns null
-        coEvery { setDao.getSetsForExerciseInRange(type, 0L) } returns emptyList()
+        coEvery { setDao.getFastestRepPerSet(type, any()) } returns emptyList()
         coEvery { repDao.getFastestRep(type) } returns null
         coEvery { repDao.getBestQualityRep(type) } returns null
 

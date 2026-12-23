@@ -5,7 +5,8 @@ import com.liftr.domain.value.MetersPerSecond
 import kotlin.math.pow
 
 /**
- * A single (load, velocity) data point from a completed set.
+ * A single (load, velocity) data point: a completed set's load and the mean velocity
+ * of its fastest rep. Later reps slow down with fatigue, which says nothing about the load.
  *
  * Used for building a load-velocity profile to estimate 1RM.
  * Based on Jidovtseff et al. (2011) — load-velocity profiles
@@ -33,7 +34,7 @@ data class LinearRegressionResult(
 /**
  * Load-velocity profile for a specific exercise type.
  *
- * Collects historical (load, meanVelocity) data points and fits a linear
+ * Takes (load, meanVelocity) data points, see [asOf], and fits a linear
  * regression to estimate 1RM. The model: velocity = slope * load + intercept.
  * At 1RM, velocity equals [minVelocityAt1RM] (exercise-specific threshold).
  *
@@ -49,7 +50,7 @@ data class LoadVelocityProfile(
     /**
      * Estimates 1RM using linear regression on the load-velocity data.
      *
-     * Requires at least 3 data points across different loads.
+     * Requires at least [MIN_DATA_POINTS] data points; [asOf] gives one per load.
      * Returns null if data is insufficient, regression is invalid,
      * or R-squared is below the quality threshold.
      *
@@ -111,6 +112,22 @@ data class LoadVelocityProfile(
     }
 
     companion object {
+        /** Strength changes: older sets no longer describe the lifter. */
+        const val WINDOW_MS = 90L * 24 * 60 * 60 * 1_000
+
+        /**
+         * Profile as of [atMs] from the [sets] of the [WINDOW_MS] before it: one point per
+         * load, the fastest, so warm-ups and tired sets don't pull the line down and a load
+         * lifted often weighs no more than the others.
+         */
+        fun asOf(atMs: Long, exerciseType: ExerciseType, sets: List<LoadVelocityPoint>) = LoadVelocityProfile(
+            exerciseType = exerciseType,
+            dataPoints = sets.filter { it.timestamp in (atMs - WINDOW_MS)..atMs }
+                .groupBy { it.load }
+                .map { (_, atLoad) -> atLoad.maxBy { it.meanVelocity.value } },
+            minVelocityAt1RM = getMinVelocityAt1RM(exerciseType)
+        )
+
         /**
          * Lifts with a literature threshold for the velocity at 1RM. The cleans, the snatch
          * and the loaded jump only have a placeholder, so they get no 1RM estimate.

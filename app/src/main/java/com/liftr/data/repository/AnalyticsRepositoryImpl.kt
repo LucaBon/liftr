@@ -128,40 +128,33 @@ class AnalyticsRepositoryImpl @Inject constructor(
                 ))
             }
 
-            // Estimated 1RM
-            val allSets = setDao.getSetsForExerciseInRange(et, 0L)
-            val lvPoints = allSets
-                .filter { it.completedReps > 0 }
-                // A zero mean velocity is not a measurement — it means the set
-                // carries no usable velocity data. Regressing load against it
-                // drags the fitted line toward a nonsense 1RM.
-                .filter { it.avgVelocity > 0f }
-                .map { LoadVelocityPoint(
-                    load = Kilograms(it.weight),
-                    meanVelocity = MetersPerSecond(it.avgVelocity),
-                    timestamp = it.timestamp
-                ) }
-            if (LoadVelocityProfile.estimatesOneRepMax(et) && lvPoints.size >= LoadVelocityProfile.MIN_DATA_POINTS) {
-                val profile = LoadVelocityProfile(
-                    exerciseType = et,
-                    dataPoints = lvPoints,
-                    minVelocityAt1RM = LoadVelocityProfile.getMinVelocityAt1RM(et)
-                )
-                profile.estimatedOneRepMax()?.let { oneRM ->
-                    records.add(PersonalRecord(
-                        type = PersonalRecordType.ESTIMATED_1RM,
-                        exerciseType = et,
-                        value = formatEstimatedKg(oneRM.value),
-                        numericValue = oneRM.value,
-                        date = lvPoints.maxOf { it.timestamp },
-                        workoutId = 0
-                    ))
-                }
-            }
+            estimatedOneRepMax(et)?.let { records.add(it) }
         }
 
         return records
     }
+
+    /** The 1RM the sets of the last [LoadVelocityProfile.WINDOW_MS] point to; null if they allow no estimate. */
+    private suspend fun estimatedOneRepMax(exerciseType: ExerciseType): PersonalRecord? {
+        if (!LoadVelocityProfile.estimatesOneRepMax(exerciseType)) return null
+        val now = System.currentTimeMillis()
+        val sets = loadVelocityPoints(exerciseType, now - LoadVelocityProfile.WINDOW_MS)
+        val oneRM = LoadVelocityProfile.asOf(now, exerciseType, sets).estimatedOneRepMax()
+        return oneRM?.let {
+            PersonalRecord(
+                type = PersonalRecordType.ESTIMATED_1RM,
+                exerciseType = exerciseType,
+                value = formatEstimatedKg(it.value),
+                numericValue = it.value,
+                date = sets.maxOf { set -> set.timestamp },
+                workoutId = 0
+            )
+        }
+    }
+
+    private suspend fun loadVelocityPoints(exerciseType: ExerciseType, fromTimestamp: Long): List<LoadVelocityPoint> =
+        setDao.getFastestRepPerSet(exerciseType, fromTimestamp)
+            .map { LoadVelocityPoint(Kilograms(it.weight), MetersPerSecond(it.velocity), it.timestamp) }
 
     override suspend fun getVelocityTrend(
         exerciseType: ExerciseType,
@@ -213,40 +206,17 @@ class AnalyticsRepositoryImpl @Inject constructor(
     ): List<TrendDataPoint> {
         if (!LoadVelocityProfile.estimatesOneRepMax(exerciseType)) return emptyList()
         val fromTimestamp = getFromTimestamp(timeRange)
-        val sets = setDao.getSetsForExerciseInRange(exerciseType, fromTimestamp)
-            .filter { it.completedReps > 0 }
-            // A zero mean velocity is no measurement; the PR path drops those sets too.
-            .filter { it.avgVelocity > 0f }
-
-        if (sets.size < LoadVelocityProfile.MIN_DATA_POINTS) return emptyList()
-
-        val trend = mutableListOf<TrendDataPoint>()
-        val cumulativePoints = mutableListOf<LoadVelocityPoint>()
-
-        for (set in sets) {
-            cumulativePoints.add(LoadVelocityPoint(
-                load = Kilograms(set.weight),
-                meanVelocity = MetersPerSecond(set.avgVelocity),
-                timestamp = set.timestamp
-            ))
-
-            if (cumulativePoints.size >= LoadVelocityProfile.MIN_DATA_POINTS) {
-                val profile = LoadVelocityProfile(
-                    exerciseType = exerciseType,
-                    dataPoints = cumulativePoints.toList(),
-                    minVelocityAt1RM = LoadVelocityProfile.getMinVelocityAt1RM(exerciseType)
+        // Each point is the estimate as of that set, so the first ones need the sets before the range too.
+        val sets = loadVelocityPoints(exerciseType, fromTimestamp - LoadVelocityProfile.WINDOW_MS)
+        return sets.filter { it.timestamp >= fromTimestamp }.mapNotNull { set ->
+            LoadVelocityProfile.asOf(set.timestamp, exerciseType, sets).estimatedOneRepMax()?.let { oneRM ->
+                TrendDataPoint(
+                    timestamp = set.timestamp,
+                    value = oneRM.value,
+                    label = formatEstimatedKg(oneRM.value)
                 )
-                profile.estimatedOneRepMax()?.let { oneRM ->
-                    trend.add(TrendDataPoint(
-                        timestamp = set.timestamp,
-                        value = oneRM.value,
-                        label = formatEstimatedKg(oneRM.value)
-                    ))
-                }
             }
         }
-
-        return trend
     }
 
     override suspend fun getQualityScoreTrend(
