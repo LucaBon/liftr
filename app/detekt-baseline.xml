@@ -246,8 +246,8 @@
     <ID>ReturnCount:VideoFramePoseDetector.kt$VideoFramePoseDetector$fun detectPose(bitmap: Bitmap, timestampUs: Long): PoseResult?</ID>
     <ID>ReturnCount:VideoRecordingManager.kt$VideoRecordingManager$@OptIn(ExperimentalSessionConfig::class, ExperimentalHighSpeedVideo::class) fun createHighSpeedSession(cameraInfo: CameraInfo, preview: Preview): HighSpeedSession?</ID>
     <ID>ReturnCount:VideoRecordingManager.kt$VideoRecordingManager$suspend fun stopRecording(): File?</ID>
-    <ID>ReturnCount:WorkoutViewModel.kt$WorkoutViewModel$fun importVideo(uri: Uri)</ID>
-    <ID>ReturnCount:WorkoutViewModel.kt$WorkoutViewModel$fun reanalyzeWithPlateTap(seed: Pair&lt;Float, Float&gt;)</ID>
+    <ID>ReturnCount:WorkoutAnalyses.kt$WorkoutAnalyses$fun importVideo(uri: Uri, calibration: CalibrationData?)</ID>
+    <ID>ReturnCount:WorkoutAnalyses.kt$WorkoutAnalyses$fun reanalyzeWithPlateTap(seed: Pair&lt;Float, Float&gt;, calibration: CalibrationData?)</ID>
     <ID>ReturnCount:WorkoutViewModel.kt$WorkoutViewModel$private fun saveAnalyzedSet(summary: SetSummary, reanalysis: PlateReanalysis? = null): Long?</ID>
     <ID>SpreadOperator:CameraManager.kt$CameraManager$( lifecycleOwner, currentCameraSelector, *useCases.toTypedArray() )</ID>
     <ID>SpreadOperator:DatabaseModule.kt$DatabaseModule$(*LiftDatabase.ALL_MIGRATIONS)</ID>
@@ -275,6 +275,7 @@
     <ID>TooManyFunctions:SettingsViewModel.kt$SettingsViewModel : ViewModel</ID>
     <ID>TooManyFunctions:VideoAnalysisService.kt$VideoAnalysisService : LifecycleService</ID>
     <ID>TooManyFunctions:WorkoutScreen.kt$com.liftr.ui.screens.workout.WorkoutScreen.kt</ID>
+    <ID>TooManyFunctions:WorkoutAnalyses.kt$WorkoutAnalyses</ID>
     <ID>TooManyFunctions:WorkoutViewModel.kt$WorkoutViewModel : ViewModel</ID>
     <ID>UnusedParameter:AnthropometricCalibrationScreen.kt$isFrontCamera: Boolean</ID>
     <ID>UnusedParameter:AnthropometricCalibrationScreen.kt$uiState: AnthropometricCalibrationState</ID>
