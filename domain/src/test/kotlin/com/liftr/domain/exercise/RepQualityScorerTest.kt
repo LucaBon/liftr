@@ -385,4 +385,66 @@ class RepQualityScorerTest {
         assertEquals(13, air.depthScore)
         assertEquals(79, air.totalScore)
     }
+
+    /** A straight, clean rep with no depth reading, its first phase lasting [eccentric] s. */
+    private fun withoutDepth(
+        type: ExerciseType,
+        eccentric: Float,
+        tempo: TempoAdherence? = null
+    ) = RepQualityScorer.scoreRep(
+        exerciseType = type,
+        depthValidation = null,
+        barXPositions = listOf(0.5f, 0.5f, 0.5f),
+        eccentricDuration = eccentric,
+        concentricDuration = 1.0f,
+        previousConcentricDurations = emptyList(),
+        formIssues = emptyList(),
+        tempoAdherence = tempo
+    )
+
+    @Test
+    fun `a perfect rep of a lift without depth scores 100`() {
+        val controlled = withoutDepth(ExerciseType.BENCH_PRESS, eccentric = 1.5f)
+        assertEquals(100, controlled.totalScore)
+        assertFalse(controlled.depthApplicable)
+        assertFalse(controlled.depthAchieved)
+        assertEquals(null, controlled.parts.depth)
+        // The first pull, or the dip, is quick by nature.
+        val quick = listOf(
+            ExerciseType.CLEAN, ExerciseType.SNATCH,
+            ExerciseType.VERTICAL_JUMP, ExerciseType.LOADED_JUMP, ExerciseType.APPROACH_JUMP
+        )
+        for (type in quick) assertEquals("$type", 100, withoutDepth(type, eccentric = 0.3f).totalScore)
+    }
+
+    @Test
+    fun `a bench press dropped on the chest still loses tempo points`() {
+        val dropped = withoutDepth(ExerciseType.BENCH_PRESS, eccentric = 0.3f)
+        assertEquals(10, dropped.tempoScore)
+        // bar path 20 + tempo 10 + form 30 = 60 of 70.
+        assertEquals(86, dropped.totalScore)
+    }
+
+    @Test
+    fun `a squat whose depth could not be measured keeps half the depth points`() {
+        val squat = withoutDepth(ExerciseType.BACK_SQUAT, eccentric = 1.5f)
+        assertTrue(squat.depthApplicable)
+        assertEquals(15, squat.depthScore)
+        assertEquals(85, squat.totalScore)
+    }
+
+    @Test
+    fun `an approach jump is not marked down for travelling forward`() {
+        val travelling = score(ExerciseType.APPROACH_JUMP, listOf(0f, 0.5f, 1f, 1.5f))
+        assertFalse(travelling.barPathApplicable)
+        assertEquals(100, travelling.totalScore)
+        assertTrue("its path is still shown", ExerciseType.APPROACH_JUMP.hasBarPath())
+    }
+
+    @Test
+    fun `a tempo prescription does not judge a clean, whose phases are pulls`() {
+        val state = TempoTracker.reset(com.liftr.domain.model.TempoPrescription.HYPERTROPHY)
+        val adherence = TempoTracker.calculateAdherence(state, ExerciseType.CLEAN)
+        assertEquals(20, withoutDepth(ExerciseType.CLEAN, eccentric = 0.4f, tempo = adherence).tempoScore)
+    }
 }

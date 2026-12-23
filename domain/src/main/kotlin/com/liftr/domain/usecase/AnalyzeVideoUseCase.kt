@@ -372,7 +372,7 @@ class AnalyzeVideoUseCase @Inject constructor(
         // lifter walking to the phone) cannot rescale the set. Without any
         // measured scale it is the stored one, which the velocities then used.
         val scaleAtFrame = squatContext?.scaleAtFrame.orEmpty()
-        val storedScale = params.calibrationData.pixelsPerMeter.takeIf { it > 0f } ?: 1f
+        val storedScale = params.calibrationData.pixelsPerMeter.takeIf { it > 0f } ?: NO_SCALE
         val frameByTimestamp = poseResults.indices.associateBy { poseResults[it].timestamp }
         var warnedStoredScale = false
         fun repScale(points: List<BarPathPoint>): Float {
@@ -402,6 +402,8 @@ class AnalyzeVideoUseCase @Inject constructor(
         val strategyVerdicts = if (barTrack != null && strategy !is SquatStrategyBase) {
             strategyVerdicts(strategy, params, poseResults)
         } else emptyMap()
+        fun verdictFor(rep: RepSegmenter.Rep): RepVerdict? =
+            strategyVerdicts.entries.firstOrNull { it.key in rep.eccentricStart..rep.concentricEnd }?.value
         val repEccentricVelocities = mutableListOf<MetersPerSecond>()
         val repPauseMs = mutableListOf<Long>()
         val repEccentricDurations = mutableListOf<Float>()
@@ -460,8 +462,7 @@ class AnalyzeVideoUseCase @Inject constructor(
                     newState = phaseState.withCurrentPhase(squatPhases[i]),
                     repCompleted = squatRep != null,
                     depthValidation = squatRep?.let {
-                        squatDepth(it, strategy, params, poseResults, squatContext)
-                            ?: strategyVerdicts.entries.firstOrNull { v -> v.key in it.eccentricStart..it.concentricEnd }?.value
+                        squatDepth(it, strategy, params, poseResults, squatContext) ?: verdictFor(it)?.depth
                     }
                 )
             } else strategy.detectPhase(pose, params.calibrationData, phaseState)
@@ -577,11 +578,16 @@ class AnalyzeVideoUseCase @Inject constructor(
                 val tempoAdherence: TempoAdherence? = tempoState?.let { ts ->
                     val finalized = TempoTracker.onPhaseTransition(ts, MovementPhase.IDLE, now)
                     tempoState = TempoTracker.reset(ts.prescription)
-                    TempoTracker.calculateAdherence(finalized)
+                    TempoTracker.calculateAdherence(finalized, params.exerciseType)
                 }
 
                 val depthValidation = currentRepDepthValidation
-                val barXPositions = currentRepBarPoints.map { it.normalizedX }
+                val repPoints = currentRepBarPoints.toList()
+                val repPpm = if (repPoints.isEmpty()) storedScale else repScale(repPoints)
+                val scaledPoints = atScale(repPoints, repPpm)
+                // Without any scale the path has no size to judge: scored as insufficient data.
+                val barXPositions = if (repPpm == NO_SCALE) emptyList() else scaledPoints.map { it.realWorldXCm / 100f }
+                val repPhaseState = squatRep?.let(::verdictFor)?.state
                 val earlierConcentricDurations = previousConcentricDurations.toList()
                 val scoreRep: suspend (List<RepFrame>) -> RepQualityScore = { frames ->
                     val analysis = runCatching {
@@ -591,7 +597,8 @@ class AnalyzeVideoUseCase @Inject constructor(
                                 calibrationData = params.calibrationData,
                                 weight = params.weight,
                                 bufferedFrames = frames,
-                                finalVelocityData = velocity
+                                finalVelocityData = velocity,
+                                phaseState = repPhaseState
                             )
                         )
                     }.onFailure { if (it is CancellationException) throw it }.getOrNull()
@@ -624,8 +631,6 @@ class AnalyzeVideoUseCase @Inject constructor(
                 }
                 previousConcentricDurations.add(concentricDuration)
 
-                val repPoints = currentRepBarPoints.toList()
-                val repPpm = if (repPoints.isEmpty()) storedScale else repScale(repPoints)
                 // The standing line is in the path's units: the rep's scale, like its points.
                 val repExcursion = jumpWindow?.excursion.takeUnless { params.exerciseType == ExerciseType.APPROACH_JUMP }
                     ?.let { ex ->
@@ -635,7 +640,7 @@ class AnalyzeVideoUseCase @Inject constructor(
                 repBarPaths.add(
                     BarPathAnalyzer.analyze(
                         repNumber = repScores.size,
-                        points = atScale(repPoints, repPpm),
+                        points = scaledPoints,
                         // The dip from standing means nothing after a run-up.
                         excursion = repExcursion
                     )
@@ -781,20 +786,26 @@ class AnalyzeVideoUseCase @Inject constructor(
     }
 
     /**
-     * Each completed rep's depth verdict (a deadlift's lockout) from running
-     * the strategy over the whole set, by the pose index it came at.
+     * What the strategy's own state machine made of a rep: its depth verdict (a
+     * deadlift's lockout) and its state then, which holds the rep's setup.
+     */
+    private class RepVerdict(val depth: DepthValidationResult?, val state: ExercisePhaseState)
+
+    /**
+     * Each rep the strategy completes when run over the whole set, by the pose
+     * index it came at.
      */
     private fun strategyVerdicts(
         strategy: ExerciseStrategy,
         params: Params,
         poses: List<PoseResult>
-    ): Map<Int, DepthValidationResult> {
+    ): Map<Int, RepVerdict> {
         var state = ExercisePhaseState.initial()
-        val verdicts = linkedMapOf<Int, DepthValidationResult>()
+        val verdicts = linkedMapOf<Int, RepVerdict>()
         poses.forEachIndexed { i, pose ->
             val transition = strategy.detectPhase(pose, params.calibrationData, state)
             state = transition.newState
-            if (transition.repCompleted) transition.depthValidation?.let { verdicts[i] = it }
+            if (transition.repCompleted) verdicts[i] = RepVerdict(transition.depthValidation, state)
         }
         return verdicts
     }
@@ -936,12 +947,15 @@ class AnalyzeVideoUseCase @Inject constructor(
                 return phases
             }
             reps.forEachIndexed { n, rep ->
-                for (i in rep.eccentricStart until rep.pauseStart) phases[i] = MovementPhase.ECCENTRIC
+                // A touch-and-go rep can start on the very sample that closed the one before,
+                // which must stay that rep's TOP: it is scored there, on its own frames.
+                val start = maxOf(rep.eccentricStart, (reps.getOrNull(n - 1)?.concentricEnd ?: -1) + 1)
+                for (i in start until rep.pauseStart) phases[i] = MovementPhase.ECCENTRIC
                 for (i in rep.pauseStart..rep.concentricStart) phases[i] = MovementPhase.BOTTOM
                 for (i in rep.concentricStart + 1 until rep.concentricEnd) phases[i] = MovementPhase.CONCENTRIC
                 val lockoutUs = samples[rep.concentricEnd].timestampUs
                 val next = reps.getOrNull(n + 1)?.eccentricStart ?: samples.size
-                for (i in rep.concentricEnd until next) {
+                for (i in rep.concentricEnd until maxOf(next, rep.concentricEnd + 1)) {
                     if (samples[i].timestampUs - lockoutUs > TOP_HOLD_US) break
                     phases[i] = MovementPhase.TOP
                 }
@@ -1170,6 +1184,9 @@ class AnalyzeVideoUseCase @Inject constructor(
 
         private const val US_PER_MS = 1_000L
         private const val LANDMARK_COUNT = 33
+
+        /** Stands for a scale that was neither measured nor stored: positions stay in pixels. */
+        private const val NO_SCALE = 1f
 
         /** Landmarks of an analyzed frame in which no one was found: all there, none visible. */
         private val NO_LANDMARKS = List(LANDMARK_COUNT) { PoseKeypoint(0f, 0f, 0f, visibility = 0f) }

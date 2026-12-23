@@ -28,7 +28,32 @@ enum class ExerciseType {
      * the shoulders, which move forward and back in a normal bodyweight
      * squat, so it says nothing about the rep.
      */
-    fun scoresBarPath(): Boolean = this != AIR_SQUAT
+    fun hasBarPath(): Boolean = this != AIR_SQUAT
+
+    /**
+     * Whether a straight path is part of the rep score. An approach jump has a
+     * path worth showing, but it travels forward with the run-up by design.
+     */
+    fun scoresBarPath(): Boolean = hasBarPath() && this != APPROACH_JUMP
+
+    /**
+     * Whether the rep score has a depth part: a squat's depth, or a deadlift's
+     * lockout, which takes its place. No other lift measures one.
+     */
+    fun scoresDepth(): Boolean = isSquat() || this == DEADLIFT
+
+    /**
+     * The phases whose duration says how well a rep's tempo was kept. A
+     * deadlift is judged on its pull alone: its lowering and floor rest come
+     * after the rep. A clean, snatch or jump has none: its first phase is a
+     * pull or a dip, not a controlled lowering, and the rest is explosive.
+     */
+    fun tempoPhases(): kotlin.collections.Set<MovementPhase> = when {
+        isSquat() || this == BENCH_PRESS ->
+            setOf(MovementPhase.ECCENTRIC, MovementPhase.BOTTOM, MovementPhase.CONCENTRIC)
+        this == DEADLIFT -> setOf(MovementPhase.CONCENTRIC)
+        else -> emptySet()
+    }
 
     /** Any squat, with a barbell or without one. */
     fun isSquat(): Boolean = this == FRONT_SQUAT || this == BACK_SQUAT || this == AIR_SQUAT

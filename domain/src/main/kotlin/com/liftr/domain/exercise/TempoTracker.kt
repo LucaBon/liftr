@@ -1,5 +1,6 @@
 package com.liftr.domain.exercise
 
+import com.liftr.domain.model.ExerciseType
 import com.liftr.domain.model.TempoPrescription
 import com.liftr.domain.model.MovementPhase
 
@@ -89,9 +90,11 @@ object TempoTracker {
 
     /**
      * Calculates tempo adherence scores for a completed rep.
-     * Returns a score 0.0-1.0 for each phase.
+     * Returns a score 0.0-1.0 for each phase. The overall score weighs only the
+     * phases [exerciseType] is judged on ([ExerciseType.tempoPhases]): a phase
+     * that is not part of the rep was never timed and would read as missed.
      */
-    fun calculateAdherence(state: TempoState): TempoAdherence {
+    fun calculateAdherence(state: TempoState, exerciseType: ExerciseType): TempoAdherence {
         fun phaseScore(actual: Float, prescribed: Float): Float {
             if (prescribed == 0f) return 1f
             val deviation = kotlin.math.abs(actual - prescribed) / prescribed
@@ -103,7 +106,8 @@ object TempoTracker {
             pauseBottomScore = phaseScore(state.pauseBottomActual, state.prescription.pauseBottomSeconds),
             concentricScore = if (state.prescription.isExplosiveConcentric) 1f
                 else phaseScore(state.concentricActual, state.prescription.concentricSeconds),
-            pauseTopScore = phaseScore(state.pauseTopActual, state.prescription.pauseTopSeconds)
+            pauseTopScore = phaseScore(state.pauseTopActual, state.prescription.pauseTopSeconds),
+            judged = exerciseType.tempoPhases()
         )
     }
 
@@ -124,9 +128,23 @@ data class TempoAdherence(
     val eccentricScore: Float,
     val pauseBottomScore: Float,
     val concentricScore: Float,
-    val pauseTopScore: Float
+    val pauseTopScore: Float,
+    /** The phases that count toward [overallScore]. */
+    val judged: Set<MovementPhase>
 ) {
-    /** Weighted average: 40% eccentric, 20% pause, 40% concentric. */
-    val overallScore: Float get() =
-        eccentricScore * 0.4f + pauseBottomScore * 0.2f + concentricScore * 0.4f
+    /**
+     * Weighted average: 40% eccentric, 20% pause, 40% concentric, over the
+     * [judged] phases only. Null when none of them is judged.
+     */
+    val overallScore: Float?
+        get() {
+            val weighted = listOf(
+                Triple(MovementPhase.ECCENTRIC, eccentricScore, 0.4f),
+                Triple(MovementPhase.BOTTOM, pauseBottomScore, 0.2f),
+                Triple(MovementPhase.CONCENTRIC, concentricScore, 0.4f)
+            ).filter { it.first in judged }
+            if (weighted.isEmpty()) return null
+            val points = weighted.sumOf { (it.second * it.third).toDouble() }
+            return (points / weighted.sumOf { it.third.toDouble() }).toFloat()
+        }
 }

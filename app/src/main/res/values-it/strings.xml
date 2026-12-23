@@ -100,4 +100,5 @@
     <string name="settings_plate_diameter_custom_label">Diametro (cm)</string>
     <string name="tts_voice_test">Prova della voce. Gli avvisi suoneranno così.</string>
     <string name="settings_plate_diameter_error">Inserisci un valore tra %1$d e %2$d cm</string>
+    <string name="deadlift_torso_lean">Il busto si inclina in avanti</string>
 </resources>

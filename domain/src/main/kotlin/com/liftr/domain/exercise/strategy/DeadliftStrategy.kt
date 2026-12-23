@@ -151,7 +151,7 @@ class DeadliftStrategy @Inject constructor(
 
         // Set starting position (bent-over position at floor)
         if (state.startingHipsY == null) {
-            // Record initial torso angle for back rounding detection
+            // Record initial torso angle for torso lean detection
             val initialTorsoAngle = if (shouldersX != null && hipsX != null &&
                 state.currentShouldersY != null) {
                 coordinateCalculator.torsoAngle(
@@ -455,7 +455,7 @@ class DeadliftStrategy @Inject constructor(
     ): FormValidationResult {
         val issues = mutableListOf<FormIssue>()
 
-        checkBackRounding(poseResult, currentState?.startingTorsoAngle)?.let { issues.add(it) }
+        checkTorsoLean(poseResult, currentState?.startingTorsoAngle)?.let { issues.add(it) }
         checkBarDrift(poseResult, calibrationData)?.let { issues.add(it) }
 
         return FormValidationResult(
@@ -465,63 +465,57 @@ class DeadliftStrategy @Inject constructor(
     }
 
     /**
-     * Check for back rounding during the pull.
-     * Compares current torso angle with starting angle — if it increases by more
-     * than the threshold, the lifter's back is rounding under load.
+     * Check for the torso tipping forward during the pull, compared with its
+     * angle at the start. The shoulder-hip line shows how far the torso leans,
+     * not whether the back is rounded, so this never reports more than a warning.
      */
-    private fun checkBackRounding(
+    private fun checkTorsoLean(
         poseResult: PoseResult,
         startingTorsoAngle: Float?
     ): FormIssue? {
         // Without the setup angle there is no baseline to compare against, and
-        // absolute torso lean says nothing about rounding: a correct conventional
+        // absolute torso lean says nothing about the pull: a correct conventional
         // deadlift sets up at 45-70° from vertical, so any absolute threshold in
         // that range fires on every well-executed rep.
-        if (startingTorsoAngle == null) return null
+        val currentAngle = torsoAngle(poseResult)
+        if (startingTorsoAngle == null || currentAngle == null) return null
 
-        val landmarks = poseResult.landmarks
-
-        val leftShoulder = landmarks.getOrNull(PoseResult.LEFT_SHOULDER)
-        val rightShoulder = landmarks.getOrNull(PoseResult.RIGHT_SHOULDER)
-        val leftHip = landmarks.getOrNull(PoseResult.LEFT_HIP)
-        val rightHip = landmarks.getOrNull(PoseResult.RIGHT_HIP)
-
-        val minVis = 0.5f
-        if (leftShoulder == null || rightShoulder == null ||
-            leftHip == null || rightHip == null) return null
-        if (leftShoulder.visibility < minVis || rightShoulder.visibility < minVis ||
-            leftHip.visibility < minVis || rightHip.visibility < minVis) return null
-
-        val shoulderX = (leftShoulder.x + rightShoulder.x) / 2f * poseResult.aspectScaleX
-        val shoulderY = (leftShoulder.y + rightShoulder.y) / 2f
-        val hipX = (leftHip.x + rightHip.x) / 2f * poseResult.aspectScaleX
-        val hipY = (leftHip.y + rightHip.y) / 2f
-
-        val currentAngle = coordinateCalculator.torsoAngle(shoulderX, shoulderY, hipX, hipY)
-
-        // Rounding shows up as the torso tipping further forward than it was at
-        // setup while the bar is moving — the hips rising faster than the chest.
+        // The torso tips further forward than it was at setup while the bar is
+        // moving when the hips rise faster than the chest.
         // Both angles are computed with X converted to image-height units (the
         // setup angle from meters, this one via aspectScaleX), so they are
         // directly comparable.
         val angleIncrease = currentAngle - startingTorsoAngle
-        val threshold = ExerciseThresholds.Deadlift.BACK_ROUNDING_THRESHOLD
-
-        return when {
-            angleIncrease > threshold -> FormIssue(
-                kind = "back_rounding",
-                severity = Severity.CRITICAL,
-                message = "Back rounding detected (${angleIncrease.toInt()}° more than setup)",
-                suggestion = "Keep chest up and back flat"
-            )
-            angleIncrease > threshold * 0.6f -> FormIssue(
-                kind = "back_rounding",
-                severity = Severity.WARNING,
-                message = "Torso tipping forward under load (${angleIncrease.toInt()}°)",
-                suggestion = "Engage lats and keep chest proud"
-            )
+        val threshold = ExerciseThresholds.Deadlift.TORSO_LEAN_THRESHOLD
+        val severity = when {
+            angleIncrease > threshold -> Severity.WARNING
+            angleIncrease > threshold * 0.6f -> Severity.INFO
             else -> null
         }
+        return severity?.let {
+            FormIssue(
+                kind = FormIssue.TORSO_LEAN,
+                severity = it,
+                message = "Torso tips forward (${angleIncrease.toInt()}° more than at setup)",
+                suggestion = "Keep your chest up and let hips and shoulders rise together"
+            )
+        }
+    }
+
+    /** The shoulder-hip line's angle from vertical, or null unless both sides of both joints are visible. */
+    private fun torsoAngle(poseResult: PoseResult): Float? {
+        val shoulders = midpoint(poseResult, PoseResult.LEFT_SHOULDER, PoseResult.RIGHT_SHOULDER)
+        val hips = midpoint(poseResult, PoseResult.LEFT_HIP, PoseResult.RIGHT_HIP)
+        if (shoulders == null || hips == null) return null
+        return coordinateCalculator.torsoAngle(shoulders.first, shoulders.second, hips.first, hips.second)
+    }
+
+    /** Halfway between two landmarks, both in image-height units, or null unless both are visible. */
+    private fun midpoint(poseResult: PoseResult, left: Int, right: Int): Pair<Float, Float>? {
+        val a = poseResult.landmarks.getOrNull(left)?.takeIf { it.visibility >= 0.5f }
+        val b = poseResult.landmarks.getOrNull(right)?.takeIf { it.visibility >= 0.5f }
+        if (a == null || b == null) return null
+        return (a.x + b.x) / 2f * poseResult.aspectScaleX to (a.y + b.y) / 2f
     }
 
     override fun validateRep(

@@ -67,6 +67,7 @@ import com.liftr.domain.model.RepQualityScore
 import com.liftr.domain.model.ScoreBreakdown
 import com.liftr.ui.components.ScoreBreakdownRow
 import com.liftr.ui.common.depthPartLabelRes
+import com.liftr.ui.common.displayMessage
 import com.liftr.ui.common.formatKg
 import com.liftr.ui.common.formatWeightInput
 import com.liftr.ui.common.parseTargetReps
@@ -1000,7 +1001,7 @@ fun SetSummarySheet(
             }
 
             // Bar path replay card
-            if (summary.repBarPaths.isNotEmpty() && summary.exerciseType.scoresBarPath()) {
+            if (summary.repBarPaths.isNotEmpty() && summary.exerciseType.hasBarPath()) {
                 Spacer(modifier = Modifier.height(Spacing.md))
                 BarPathReplayCard(
                     repBarPaths = summary.repBarPaths,
@@ -1027,7 +1028,7 @@ fun SetSummarySheet(
                         Severity.INFO -> "\u2139"
                     }
                     Text(
-                        text = "$icon ${aggregate.issue.message} (reps $reps)",
+                        text = "$icon ${aggregate.issue.displayMessage()} (reps $reps)",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1230,6 +1231,30 @@ fun RepScoreTable(
 }
 
 @Composable
+private fun RepScoreTableHeader(exerciseType: ExerciseType, showCatch: Boolean) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+            .padding(horizontal = 8.dp, vertical = 6.dp)
+    ) {
+        TableCell(text = stringResource(R.string.set_summary_rep_header), weight = 0.8f, bold = true)
+        TableCell(text = stringResource(R.string.set_summary_vel_header), weight = 1f, bold = true)
+        if (exerciseType.scoresDepth()) {
+            TableCell(text = stringResource(exerciseType.depthPartLabelRes), weight = 1f, bold = true)
+        }
+        if (exerciseType.scoresBarPath()) {
+            TableCell(text = stringResource(R.string.set_summary_bar_path_header), weight = 1f, bold = true)
+        }
+        TableCell(text = stringResource(R.string.set_summary_tempo_header), weight = 1f, bold = true)
+        TableCell(text = stringResource(R.string.set_summary_form_header), weight = 0.8f, bold = true)
+        if (showCatch) TableCell(text = stringResource(R.string.set_summary_catch_header), weight = 1f, bold = true)
+        TableCell(text = stringResource(R.string.set_summary_score_header), weight = 1f, bold = true)
+        TableCell(text = "", weight = 0.6f, bold = false) // marker column
+    }
+}
+
+@Composable
 private fun RepScoreTableContent(
     scores: List<RepQualityScore>,
     exerciseType: ExerciseType,
@@ -1244,25 +1269,7 @@ private fun RepScoreTableContent(
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
     ) {
-        // Header row
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
-                .padding(horizontal = 8.dp, vertical = 6.dp)
-        ) {
-            TableCell(text = stringResource(R.string.set_summary_rep_header), weight = 0.8f, bold = true)
-            TableCell(text = stringResource(R.string.set_summary_vel_header), weight = 1f, bold = true)
-            TableCell(text = stringResource(exerciseType.depthPartLabelRes), weight = 1f, bold = true)
-            if (exerciseType.scoresBarPath()) {
-                TableCell(text = stringResource(R.string.set_summary_bar_path_header), weight = 1f, bold = true)
-            }
-            TableCell(text = stringResource(R.string.set_summary_tempo_header), weight = 1f, bold = true)
-            TableCell(text = stringResource(R.string.set_summary_form_header), weight = 0.8f, bold = true)
-            if (showCatch) TableCell(text = stringResource(R.string.set_summary_catch_header), weight = 1f, bold = true)
-            TableCell(text = stringResource(R.string.set_summary_score_header), weight = 1f, bold = true)
-            TableCell(text = "", weight = 0.6f, bold = false) // marker column
-        }
+        RepScoreTableHeader(exerciseType, showCatch)
 
         // Data rows
         scores.forEachIndexed { index, score ->
@@ -1286,7 +1293,9 @@ private fun RepScoreTableContent(
             ) {
                 TableCell(text = "${index + 1}", weight = 0.8f)
                 TableCell(text = velocity?.let { "%.2f".format(it.value) } ?: "-", weight = 1f)
-                TableCell(text = "${score.depthScore}" + if (score.depthAchieved) " \u2713" else "", weight = 1f)
+                if (exerciseType.scoresDepth()) {
+                    TableCell(text = "${score.depthScore}" + if (score.depthAchieved) " \u2713" else "", weight = 1f)
+                }
                 if (exerciseType.scoresBarPath()) TableCell(text = "${score.barPathScore}", weight = 1f)
                 TableCell(text = "${score.tempoScore}", weight = 1f)
                 TableCell(text = "${score.formScore}", weight = 0.8f)

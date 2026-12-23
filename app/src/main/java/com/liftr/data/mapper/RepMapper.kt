@@ -119,14 +119,15 @@ class RepMapper @Inject constructor() {
         )
     }
 
-    /** The stored component points, or null unless all four were stored. */
+    /**
+     * The stored component points, or null when none were stored. Every scored rep has tempo
+     * and form; a null depth or bar path means its exercise isn't scored on it.
+     */
     fun scoreParts(entity: RepEntity): RepScoreParts? =
         scoreParts(entity.depthScore, entity.barPathScore, entity.tempoScore, entity.formScore)
 
-    // Four plain null checks read better here than a helper; ComplexCondition counts each one.
-    @Suppress("ComplexCondition")
     private fun scoreParts(depth: Int?, barPath: Int?, tempo: Int?, form: Int?): RepScoreParts? {
-        return if (depth != null && barPath != null && tempo != null && form != null) {
+        return if (tempo != null && form != null) {
             RepScoreParts(depth, barPath, tempo, form)
         } else {
             null

@@ -151,7 +151,7 @@ data class ExercisePhaseState(
         copy(highestHipsY = position)
 
     /**
-     * Create a new state with starting torso angle (deadlift back rounding reference).
+     * Create a new state with starting torso angle (what a deadlift's torso lean is measured against).
      */
     fun withStartingTorsoAngle(angle: Float?): ExercisePhaseState =
         copy(startingTorsoAngle = angle)

@@ -412,12 +412,12 @@ class RepMapperTest {
     }
 
     @Test
-    fun `score parts are all four stored points, and null when any one is missing`() {
+    fun `score parts need tempo and form, and a lift without depth or bar path keeps the rest`() {
         val full = repEntity(depth = 21, barPath = 22, tempo = 23, form = 24)
         assertEquals(RepScoreParts(21, 22, 23, 24), mapper.scoreParts(full))
 
-        assertNull(mapper.scoreParts(full.copy(depthScore = null)))
-        assertNull(mapper.scoreParts(full.copy(barPathScore = null)))
+        assertEquals(RepScoreParts(null, 22, 23, 24), mapper.scoreParts(full.copy(depthScore = null)))
+        assertEquals(RepScoreParts(21, null, 23, 24), mapper.scoreParts(full.copy(barPathScore = null)))
         assertNull(mapper.scoreParts(full.copy(tempoScore = null)))
         assertNull(mapper.scoreParts(full.copy(formScore = null)))
     }

@@ -40,8 +40,8 @@ class AnalyzeRepUseCase @Inject constructor(
         val finalVelocityData: VelocityData?,
         /**
          * Phase state of the rep being analysed. Form checks that are only
-         * meaningful relative to the start of the rep (e.g. deadlift back
-         * rounding, measured against the setup torso angle) need it.
+         * meaningful relative to the start of the rep (e.g. deadlift torso
+         * lean, measured against the setup torso angle) need it.
          */
         val phaseState: ExercisePhaseState? = null
     )

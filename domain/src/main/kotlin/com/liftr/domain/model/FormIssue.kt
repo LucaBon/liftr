@@ -17,7 +17,12 @@ data class FormIssue(
     val kind: String = message,
     /** False for informational readings (e.g. bench chest pause) that must not cost form points. */
     val scored: Boolean = true
-)
+) {
+    companion object {
+        /** A deadlift's torso leaning further forward than at setup. */
+        const val TORSO_LEAN = "torso_lean"
+    }
+}
 
 /**
  * One issue per [FormIssue.kind]: the most severe instance (the first one
