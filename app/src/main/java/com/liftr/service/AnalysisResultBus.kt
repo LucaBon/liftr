@@ -34,13 +34,15 @@ object AnalysisResultBus {
 
     /** Owners that are gone, each with the recordings that outlive it. */
     private val releasedOwners = ConcurrentHashMap<String, Set<File>>()
-    private val inUse = MutableStateFlow<Map<String, Int>>(emptyMap())
+
+    @Volatile
+    private var inUse = MutableStateFlow<Map<String, Int>>(emptyMap())
 
     /**
      * How many analyses hold each recording, by path: from the hand-over until the service is
      * done with the file, also when their owner is gone and nobody hears their result.
      */
-    val recordingsInUse: StateFlow<Map<String, Int>> = inUse.asStateFlow()
+    val recordingsInUse: StateFlow<Map<String, Int>> get() = inUse.asStateFlow()
 
     /**
      * Each finished analysis [owner] started, [AnalysisState.Complete] or
@@ -106,10 +108,10 @@ object AnalysisResultBus {
     /** Back to the initial state and the real deleter, for tests. */
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
     internal fun reset() {
-        // A fresh flow, so collectors another test left subscribed are detached, not resumed.
+        // Fresh flows, so collectors another test left subscribed are detached, not resumed.
         finished = MutableStateFlow(emptyList())
+        inUse = MutableStateFlow(emptyMap())
         releasedOwners.clear()
-        inUse.value = emptyMap()
         fileDeleter = { it.delete() }
     }
 }
