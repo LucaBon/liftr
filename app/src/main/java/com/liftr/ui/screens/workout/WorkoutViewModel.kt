@@ -410,6 +410,16 @@ class WorkoutViewModel @Inject constructor(
         repCounterEnabled = enabled
     }
 
+    /** A failed recording can be retried only once no analysis holds it any more. */
+    private suspend fun followRecordingsInUse() {
+        VideoAnalysisService.recordingsInUse.collect { inUse ->
+            _uiState.update { state ->
+                val failed = state.failedAnalyses.map { it.copy(recordingInUse = it.recordingPath in inUse) }
+                state.copy(failedAnalyses = failed)
+            }
+        }
+    }
+
     /**
      * Observes the global analysis service state and folds it into UI state.
      * On completion the analyzed set is persisted exactly like a real-time set.
@@ -463,6 +473,7 @@ class WorkoutViewModel @Inject constructor(
                 }
             }
         }
+        viewModelScope.launch { followRecordingsInUse() }
         // Analyses wait while a set is recorded, and until its file is
         // written out, so they never compete with it.
         viewModelScope.launch {
@@ -498,7 +509,8 @@ class WorkoutViewModel @Inject constructor(
             weight = request.weight,
             targetReps = RepCount(request.targetReps),
             message = message,
-            failedAtMs = System.currentTimeMillis()
+            failedAtMs = System.currentTimeMillis(),
+            recordingInUse = path in VideoAnalysisService.recordingsInUse.value
         )
         _uiState.update { state ->
             val known = state.failedAnalyses.any { it.recordingPath == path }
@@ -1798,6 +1810,7 @@ class WorkoutViewModel @Inject constructor(
     private fun analysisNotStarted(videoFile: File, cause: Exception) {
         // The recording stays on disk: it is the athlete's only copy of the set.
         logger.e(TAG, "Could not start the analysis service; recording kept at ${videoFile.absolutePath}", cause)
+        VideoAnalysisService.startRefused(videoFile)
         analysisSettled()
         val message = context.getString(R.string.analysis_start_failed)
         recordFailure(videoFile.absolutePath, message)
@@ -2188,15 +2201,16 @@ class WorkoutViewModel @Inject constructor(
             _uiState.update { it.copy(isRecording = false, isVideoRecording = false) }
         } else if (state.analysesInFlight > 0) {
             logger.i(TAG, "Abandoning ${state.analysesInFlight} analysis(es) in flight")
+            // The failed entries stay, with their recordings: the athlete did not discard those,
+            // and a retry dispatches under the new owner.
+            val failedPaths = _uiState.value.failedAnalyses.map { it.recordingPath }.toSet()
             // A new owner for whatever comes next; the bus drops everything the old one
             // still delivers (and deletes its videos), including start-time errors.
-            VideoAnalysisService.release(analysisOwner.value)
+            VideoAnalysisService.release(analysisOwner.value, keep = failedPaths)
             analysisOwner.value = java.util.UUID.randomUUID().toString()
             // Their plate re-analyses are over with them; the bus deletes those recordings.
-            pendingReanalyses.keys.retainAll(_uiState.value.failedAnalyses.map { it.recordingPath }.toSet())
-            // The requests of the analyses in flight go with them. Failed entries stay: the athlete
-            // did not discard those, and a retry dispatches under the new owner.
-            val failedPaths = _uiState.value.failedAnalyses.map { it.recordingPath }.toSet()
+            pendingReanalyses.keys.retainAll(failedPaths)
+            // The requests of the analyses in flight go with them.
             analysisRequests.keys.retainAll(failedPaths)
             // An idle service will never emit again to drop the placeholder a stop shows while
             // its file is written. A busy one keeps driving the banner with its own state: that
@@ -2230,7 +2244,7 @@ class WorkoutViewModel @Inject constructor(
     fun retryFailedAnalysis(recordingPath: String) {
         val request = analysisRequests[recordingPath]
         val entry = _uiState.value.failedAnalyses.firstOrNull { it.recordingPath == recordingPath }
-        if (request == null || entry == null || entry.retrying) return
+        if (request == null || entry == null || !entry.actionsOffered) return
         val videoFile = File(recordingPath)
         if (videoFile.exists()) {
             _uiState.update {
@@ -2256,11 +2270,11 @@ class WorkoutViewModel @Inject constructor(
     /**
      * Discards a failed analysis and its kept recording. The entry is claimed first (a second
      * call finds nothing), then the file goes through [VideoStorageRepository.deleteRecording].
-     * An entry that is retrying belongs to the service now and is left alone.
+     * An entry whose recording an analysis is still reading is left alone.
      */
     fun dismissFailedAnalysis(recordingPath: String) {
         val entry = _uiState.value.failedAnalyses.firstOrNull { it.recordingPath == recordingPath } ?: return
-        if (entry.retrying) return
+        if (!entry.actionsOffered) return
         dropFailedAnalysis(recordingPath)
         analysisRequests.remove(recordingPath)
         pendingReanalyses.remove(recordingPath)

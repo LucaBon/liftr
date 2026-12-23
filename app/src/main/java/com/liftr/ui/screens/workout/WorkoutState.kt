@@ -211,10 +211,15 @@ data class FailedAnalysis(
     val message: String,
     val failedAtMs: Long,
     /** A retry is running: the entry stays in its place until it succeeds or fails again. */
-    val retrying: Boolean = false
+    val retrying: Boolean = false,
+    /**
+     * An analysis still holds the recording. It outlives [retrying] when the athlete abandons
+     * a retry: the service runs it to its end, and a second one must not start on the same file.
+     */
+    val recordingInUse: Boolean = false
 ) {
-    /** Retry and Discard are offered; a retrying entry shows progress instead. */
-    val actionsOffered: Boolean get() = !retrying
+    /** Retry and Discard are offered; a busy entry shows progress instead. */
+    val actionsOffered: Boolean get() = !retrying && !recordingInUse
 }
 
 /** A finished analysis whose summary has not been opened yet. */

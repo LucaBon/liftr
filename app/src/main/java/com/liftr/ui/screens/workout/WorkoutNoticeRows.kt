@@ -62,7 +62,7 @@ fun DefaultHeightBanner(
 /**
  * Failed analyses whose recording is still kept, as one persistent row of the top stack: with one
  * entry it names the set and the reason, with several it counts them. "Retry" and "Discard" act
- * on every entry that is not already retrying; while all of them retry the row shows progress
+ * on every entry that no analysis is working on; while all of them are busy the row shows progress
  * and no buttons. It stays until each entry is retried successfully or discarded.
  */
 @Composable
@@ -73,12 +73,13 @@ fun FailedAnalysisRow(
     modifier: Modifier = Modifier
 ) {
     val actionable = failed.filter { it.actionsOffered }
-    val retrying = failed.size - actionable.size
+    val busy = failed.size - actionable.size
     val several = actionable.size > 1
     val retryLabel = if (several) R.string.failed_analysis_retry_all else R.string.failed_analysis_retry
     val discardLabel = if (several) R.string.failed_analysis_discard_all else R.string.failed_analysis_discard
     val genericMessage = stringResource(R.string.analysis_failed)
     val text = when {
+        actionable.isEmpty() && failed.none { it.retrying } -> stringResource(R.string.failed_analysis_finishing)
         actionable.isEmpty() -> stringResource(R.string.failed_analysis_retrying)
         several -> stringResource(R.string.failed_analysis_many, actionable.size)
         else -> {
@@ -107,7 +108,7 @@ fun FailedAnalysisRow(
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis
             )
-            if (retrying > 0) {
+            if (busy > 0) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
             }
             if (actionable.isNotEmpty()) {

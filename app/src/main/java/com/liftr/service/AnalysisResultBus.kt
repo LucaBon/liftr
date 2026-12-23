@@ -4,6 +4,8 @@ import androidx.annotation.VisibleForTesting
 import com.liftr.service.VideoAnalysisService.AnalysisState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transform
@@ -29,7 +31,16 @@ object AnalysisResultBus {
 
     @Volatile
     private var finished = MutableStateFlow<List<Finished>>(emptyList())
-    private val releasedOwners = ConcurrentHashMap.newKeySet<String>()
+
+    /** Owners that are gone, each with the recordings that outlive it. */
+    private val releasedOwners = ConcurrentHashMap<String, Set<File>>()
+    private val inUse = MutableStateFlow<Map<String, Int>>(emptyMap())
+
+    /**
+     * How many analyses hold each recording, by path: from the hand-over until the service is
+     * done with the file, also when their owner is gone and nobody hears their result.
+     */
+    val recordingsInUse: StateFlow<Map<String, Int>> = inUse.asStateFlow()
 
     /**
      * Each finished analysis [owner] started, [AnalysisState.Complete] or
@@ -49,30 +60,46 @@ object AnalysisResultBus {
     /**
      * [owner] is gone (its screen closed): drop its results, now and for
      * analyses still queued, with their videos, which nobody can open.
+     *
+     * @param keep Recordings that stay on disk whatever becomes of these analyses: those of
+     *   failed analyses the athlete can still retry
      */
-    fun release(owner: String) {
-        releasedOwners.add(owner)
+    fun release(owner: String, keep: Set<String> = emptySet()) {
+        releasedOwners[owner] = keep.map(::File).toSet()
         var dropped = emptyList<Finished>()
         finished.update { all ->
             dropped = all.filter { it.owner == owner }
             all - dropped.toSet()
         }
-        dropped.forEach { deleteVideos(it.state) }
+        dropped.forEach { deleteVideos(owner, it.state) }
+    }
+
+    /** Whether [owner] left [video] behind to be kept, see [release]. */
+    internal fun keeps(owner: String, video: File): Boolean = video in releasedOwners[owner].orEmpty()
+
+    /** An analysis of [video] was handed over. */
+    internal fun take(video: File) = inUse.update { it + (video.path to (it[video.path] ?: 0) + 1) }
+
+    /** The analysis of [video] is over, or never started: it no longer touches the file. */
+    internal fun giveBack(video: File) = inUse.update {
+        val left = (it[video.path] ?: 0) - 1
+        if (left > 0) it + (video.path to left) else it - video.path
     }
 
     /** Only [VideoAnalysisService] may call this. */
     internal fun finish(owner: String, result: AnalysisState) {
-        if (owner in releasedOwners) {
-            deleteVideos(result)
+        if (releasedOwners.containsKey(owner)) {
+            deleteVideos(owner, result)
         } else {
             finished.update { it + Finished(owner, result) }
         }
     }
 
-    private fun deleteVideos(result: AnalysisState) {
+    private fun deleteVideos(owner: String, result: AnalysisState) {
         if (result is AnalysisState.Complete) {
-            runCatching { fileDeleter(File(result.recordedVideoPath)) }
-            result.sourceVideoPath?.let { runCatching { fileDeleter(File(it)) } }
+            listOfNotNull(result.recordedVideoPath, result.sourceVideoPath).map(::File)
+                .filterNot { keeps(owner, it) }
+                .forEach { runCatching { fileDeleter(it) } }
         }
     }
 
@@ -82,6 +109,7 @@ object AnalysisResultBus {
         // A fresh flow, so collectors another test left subscribed are detached, not resumed.
         finished = MutableStateFlow(emptyList())
         releasedOwners.clear()
+        inUse.value = emptyMap()
         fileDeleter = { it.delete() }
     }
 }
@@ -111,6 +139,10 @@ internal fun recordingsToDelete(end: AnalysisEnd, video: File): List<File> = whe
     AnalysisEnd.Failed -> emptyList()
     is AnalysisEnd.Superseded -> listOfNotNull(end.annotatedPath?.let(::File))
 }
+
+/** [recordingsToDelete], without what [owner] left behind to be kept ([AnalysisResultBus.release]). */
+internal fun recordingsToDelete(owner: String, end: AnalysisEnd, video: File): List<File> =
+    recordingsToDelete(end, video).filterNot { AnalysisResultBus.keeps(owner, it) }
 
 /**
  * One queued analysis' claim on a single terminal result. Every path that can end

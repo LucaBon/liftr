@@ -190,7 +190,11 @@ abstract class WorkoutViewModelTestBase {
             subscribedOwners += owner
             resultFlows.getOrPut(owner) { MutableSharedFlow(extraBufferCapacity = 16) }
         }
-        every { VideoAnalysisService.release(any()) } answers { releasedOwners += firstArg<String>() }
+        every { VideoAnalysisService.release(any(), any()) } answers {
+            releasedOwners += firstArg<String>()
+            keptOnRelease += secondArg<kotlin.collections.Set<String>>()
+        }
+        every { VideoAnalysisService.recordingsInUse } returns recordingsInUse
         // The companion is a spy: stub what would otherwise leave static state behind.
         every { VideoAnalysisService.setRecordingActive(any()) } just Runs
         every {

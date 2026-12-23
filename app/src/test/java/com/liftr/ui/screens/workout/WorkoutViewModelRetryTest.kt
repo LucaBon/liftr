@@ -263,4 +263,33 @@ class WorkoutViewModelRetryTest : WorkoutViewModelTestBase() {
         publish(AnalysisState.Error("Recording file not found or empty."))
         assertNull(state.failedAnalyses.firstOrNull())
     }
+
+    @Test
+    fun `abandoning a retry protects its recording and offers it again once the old run is over`() {
+        val file = failedSet(ExerciseType.BACK_SQUAT, 100f)
+        viewModel.retryFailedAnalysis(file.absolutePath)
+        idle()
+        recordingsInUse.value = mapOf(file.absolutePath to 1)
+
+        viewModel.abandonInFlightWork()
+        idle()
+
+        assertEquals("both deletion paths are told", setOf(file.absolutePath), keptOnRelease.last())
+        val entry = state.failedAnalyses.single()
+        assertTrue("no longer this screen's retry", !entry.retrying)
+        assertTrue("but the old run still reads the file", !entry.actionsOffered)
+        viewModel.retryFailedAnalysis(file.absolutePath)
+        viewModel.dismissFailedAnalysis(file.absolutePath)
+        idle()
+        assertEquals("no second analysis of the same file", 2, handedOverRequests.size)
+        assertEquals(1, state.failedAnalyses.size)
+
+        recordingsInUse.value = emptyMap()
+        idle()
+        assertTrue(state.failedAnalyses.single().actionsOffered)
+        viewModel.retryFailedAnalysis(file.absolutePath)
+        idle()
+        assertEquals(3, handedOverRequests.size)
+        assertEquals(file, handedOverRequests.last().file)
+    }
 }
