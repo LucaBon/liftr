@@ -114,7 +114,9 @@ class JumpStrategy(
         val footY: Float,
         val upsideDown: Boolean = false,
         val toes: List<ToePoint> = emptyList(),
-        val headOutTop: Boolean = false
+        val headOutTop: Boolean = false,
+        /** How much lower the toes are than the ankles, when this frame shows both. */
+        val toesBelowAnkles: Float? = null
     )
 
     override fun detectPhase(
@@ -141,7 +143,7 @@ class JumpStrategy(
                 debugInfo = "Feet, hips or head not visible"
             )
 
-        val stored = currentState.jump
+        val stored = currentState.jump?.let { it.copy(toesBelowAnkles = frame.toesBelowAnkles ?: it.toesBelowAnkles) }
             ?: return PhaseTransitionResult(
                 newState = currentState.copy(
                     currentPhase = MovementPhase.IDLE,
@@ -212,17 +214,18 @@ class JumpStrategy(
         }
 
         val rise = tracking.baselineFootY - frame.footY
-        val previousRise = tracking.previousFootY?.let { tracking.baselineFootY - it }
 
         // Feet land where they stop coming down, which is not always the
         // takeoff level: a step farther from the camera shows the floor higher
         // in the image, a step closer shows it lower. Past the peak and no
-        // longer descending = landed.
+        // longer descending = landed. The descent is measured over about a 30 fps
+        // frame: between two frames at 240 fps the feet fall about as much as
+        // the landmarks shake, and one shake up would end the flight early.
         val peak = tracking.flightSamples.maxOfOrNull { it.second } ?: rise
-        val settled = previousRise != null &&
+        val before = tracking.flightSamples.lastOrNull { timestamp - it.first >= Jump.SETTLED_WINDOW_MS }
+        val settled = before != null && tracking.previousFootY != null &&
             rise < peak * Jump.SETTLED_FRACTION_OF_PEAK &&
-            tracking.previousTimestamp != null && timestamp > tracking.previousTimestamp &&
-            (previousRise - rise) * 1000f / (timestamp - tracking.previousTimestamp) < Jump.SETTLED_DESCENT_SPEED * tracking.bodySpan
+            (before.second - rise) * 1000f / (timestamp - before.first) < Jump.SETTLED_DESCENT_SPEED * tracking.bodySpan
 
         // Below the takeoff level, feet still falling are landing closer to
         // the camera: keep sampling until they settle.
@@ -617,7 +620,8 @@ class JumpStrategy(
         previousFootY = frame.footY,
         previousHipsY = frame.hipsY,
         previousTimestamp = timestamp,
-        upsideDown = frame.upsideDown
+        upsideDown = frame.upsideDown,
+        toesBelowAnkles = frame.toesBelowAnkles ?: previous?.toesBelowAnkles
     )
 
     /**
@@ -794,9 +798,9 @@ class JumpStrategy(
         fun bothVisible(left: Int, right: Int) = listOfNotNull(visible(left), visible(right))
 
         val head = visible(PoseResult.NOSE)?.y
-        val feetPoints = bothVisible(PoseResult.LEFT_FOOT_INDEX, PoseResult.RIGHT_FOOT_INDEX)
-            .ifEmpty { bothVisible(PoseResult.LEFT_ANKLE, PoseResult.RIGHT_ANKLE) }
-            .ifEmpty { return null }
+        val toePoints = bothVisible(PoseResult.LEFT_FOOT_INDEX, PoseResult.RIGHT_FOOT_INDEX)
+        val anklePoints = bothVisible(PoseResult.LEFT_ANKLE, PoseResult.RIGHT_ANKLE)
+        val feetPoints = toePoints.ifEmpty { anklePoints }.ifEmpty { return null }
         val hipPoints = bothVisible(PoseResult.LEFT_HIP, PoseResult.RIGHT_HIP).ifEmpty { return null }
 
         // Track the lowest foot and hip, not the average: side-on the far one
@@ -808,10 +812,12 @@ class JumpStrategy(
         val feetMeanY = feetPoints.map { it.y }.average()
         val upsideDown = (head ?: hipPoints.map { it.y }.average().toFloat()) > feetMeanY
         fun oriented(y: Float) = if (upsideDown) 1f - y else y
-        fun lowest(points: List<PoseKeypoint>) =
-            if (upsideDown) 1f - points.minOf { it.y } else points.maxOf { it.y }
-        val feet = lowest(feetPoints)
-        val hips = lowest(hipPoints)
+        // Ankles standing in for unseen toes are read as far down as the toes
+        // last were below them: as they are, they would raise the feet by a
+        // foot's length for a frame, and the floor with them on landing.
+        val ankleShift = if (toePoints.isEmpty()) tracking?.toesBelowAnkles ?: 0f else 0f
+        val feet = lowestY(feetPoints, upsideDown) + ankleShift
+        val hips = lowestY(hipPoints, upsideDown)
 
         val headY: Float
         val headOutTop: Boolean
@@ -826,9 +832,17 @@ class JumpStrategy(
             headOutTop = true
         }
         val aspect = if (poseResult.imageHeight > 0) poseResult.imageWidth.toFloat() / poseResult.imageHeight else 1f
-        val toes = feetPoints.map { ToePoint(it.x * aspect, oriented(it.y)) }
-        return Frame(headY, hips, feet, upsideDown, toes, headOutTop)
+        val toes = feetPoints.map { ToePoint(it.x * aspect, oriented(it.y) + ankleShift) }
+        val toesBelowAnkles = toesBelowAnkles(toePoints, anklePoints, upsideDown)
+        return Frame(headY, hips, feet, upsideDown, toes, headOutTop, toesBelowAnkles)
     }
+
+    /** Height of the lowest of [points], oriented so that larger = lower. */
+    private fun lowestY(points: List<PoseKeypoint>, upsideDown: Boolean): Float =
+        if (upsideDown) 1f - points.minOf { it.y } else points.maxOf { it.y }
+
+    private fun toesBelowAnkles(toes: List<PoseKeypoint>, ankles: List<PoseKeypoint>, upsideDown: Boolean): Float? =
+        if (toes.isEmpty() || ankles.isEmpty()) null else lowestY(toes, upsideDown) - lowestY(ankles, upsideDown)
 
     override fun calculateMetrics(
         poseResult: PoseResult,

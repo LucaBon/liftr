@@ -42,6 +42,8 @@ package com.liftr.domain.exercise
  *   [com.liftr.domain.model.JumpData.contactTimeMs]); the next takeoff times
  *   its ground contact from here. Null before the first jump, after a flight
  *   that wasn't counted, and once the athlete has rested for STILL_MS.
+ * @property toesBelowAnkles How much lower than the ankles the toes last were,
+ *   to place the feet on frames that only show the ankles
  */
 data class JumpTrackingState(
     val baselineFootY: Float,
@@ -67,7 +69,8 @@ data class JumpTrackingState(
     val stillSinceMs: Double? = null,
     val upsideDown: Boolean = false,
     val flippedSinceMs: Double? = null,
-    val contactStartMs: Double? = null
+    val contactStartMs: Double? = null,
+    val toesBelowAnkles: Float? = null
 ) {
     val isAirborne: Boolean get() = takeoffMs != null
 }
