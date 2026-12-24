@@ -44,6 +44,7 @@ package com.liftr.domain.exercise
  *   that wasn't counted, and once the athlete has rested for STILL_MS.
  * @property toesBelowAnkles How much lower than the ankles the toes last were,
  *   to place the feet on frames that only show the ankles
+ * @property outgrownSinceMs Since when the body has been far taller than [bodySpan], back to back
  */
 data class JumpTrackingState(
     val baselineFootY: Float,
@@ -70,7 +71,8 @@ data class JumpTrackingState(
     val upsideDown: Boolean = false,
     val flippedSinceMs: Double? = null,
     val contactStartMs: Double? = null,
-    val toesBelowAnkles: Float? = null
+    val toesBelowAnkles: Float? = null,
+    val outgrownSinceMs: Double? = null
 ) {
     val isAirborne: Boolean get() = takeoffMs != null
 }
