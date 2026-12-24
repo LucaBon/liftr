@@ -472,7 +472,6 @@
     <ID>MaxLineLength:JumpReplayTest.kt$JumpReplayTest$result.jump?.let { println("EXCURSION " + window.pathForLanding(pose.timestamp, it.flightTimeMs, it.takeoffAtMs, it.landingAtMs).excursion) }</ID>
     <ID>MaxLineLength:JumpReplayTest.kt$JumpReplayTest$val point = com?.let { (x, y) -&gt; BarPathPoint(x, y, x * 100f, y * 100f, MetersPerSecond(0f), pose.timestamp) }</ID>
     <ID>MaxLineLength:JumpReplayTest.kt$JumpReplayTest$val pose = PoseResult(landmarks, o["t"]!!.jsonPrimitive.long, o["w"]!!.jsonPrimitive.int, o["h"]!!.jsonPrimitive.int, true)</ID>
-    <ID>MaxLineLength:JumpStrategy.kt$JumpStrategy$(previousRise - rise) * 1000f / (timestamp - tracking.previousTimestamp) &lt; Jump.SETTLED_DESCENT_SPEED * tracking.bodySpan</ID>
     <ID>MaxLineLength:JumpStrategy.kt$JumpStrategy$.</ID>
     <ID>MaxLineLength:JumpStrategy.kt$JumpStrategy$ToeTrack(toe.x, toe.y, before.slowSinceMs ?: tracking.previousTimestamp, ys.drop(fresh), times.drop(fresh))</ID>
     <ID>MaxLineLength:JumpStrategy.kt$JumpStrategy$baselineHipsY = tracking.baselineHipsY + smoothing(Jump.BASELINE_SMOOTHING, tracking.previousTimestamp, timestamp) * (frame.hipsY - tracking.baselineHipsY)</ID>

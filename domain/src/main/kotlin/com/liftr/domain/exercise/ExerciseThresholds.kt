@@ -380,6 +380,9 @@ object ExerciseThresholds {
         /** Toe descent speed, in body spans per second, below which falling feet count as landed (~0.7 cm per frame at 30 fps) */
         const val SETTLED_DESCENT_SPEED = 0.12f
 
+        /** Shortest time that speed is measured over: a frame at 30 fps, several above */
+        const val SETTLED_WINDOW_MS = 30.0
+
         /** Frame time the smoothing factors below are given for (30 fps) */
         const val SMOOTHING_FRAME_MS = 33L
 
