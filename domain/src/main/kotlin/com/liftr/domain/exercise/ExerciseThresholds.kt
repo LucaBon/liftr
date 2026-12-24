@@ -406,6 +406,15 @@ object ExerciseThresholds {
         /** A flight whose head rises less than this fraction of the height it implies is not a jump */
         const val MIN_HEAD_RISE_FRACTION = 0.5f
 
+        /** ...nor one whose hips rise less than this fraction of it: a step lifts the feet alone */
+        const val MIN_HIP_RISE_FRACTION = 0.5f
+
+        /** A body this many times taller than its standing baseline proves the baseline wrong */
+        const val OUTGROWN_FACTOR = 1.5f
+
+        /** ...once it has been for this long, as a stray frame can show one too */
+        const val OUTGROWN_MS = 100L
+
         /** Landmark visibility accepted for head, hips and feet (feet drop to 0.4-0.5 in the air) */
         const val MIN_VISIBILITY = 0.3f
 

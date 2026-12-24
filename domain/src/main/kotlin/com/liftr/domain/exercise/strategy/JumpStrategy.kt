@@ -328,6 +328,24 @@ class JumpStrategy(
         // leave the head where it was. A head that left the top of the frame
         // rose at least that far, and the toes alone don't take it there.
         val expectedHeadRise = jump.height.value * spanPerMeter
+        // Nor does a flight measured on a body that turns out far taller than its
+        // baseline: that was a stray pose, usually of someone walking into frame.
+        if (outgrown(tracking, frame)) {
+            logger.d(TAG, "Body taller than its standing baseline: not a jump")
+            return PhaseTransitionResult(
+                state.copy(currentPhase = MovementPhase.IDLE, jump = baselineFrom(frame, timestamp, tracking)),
+                repCompleted = false, debugInfo = "Baseline was not a standing body"
+            )
+        }
+        // The hips rise with the body too: stepping lifts the feet alone.
+        val hipRise = tracking.flightHipSamples.maxOf { it.second }
+        if (!approach && hipRise < Jump.MIN_HIP_RISE_FRACTION * expectedHeadRise) {
+            logger.d(TAG, "Flight of %.0f ms, hips rose %.0f%% of a jump: not a jump"
+                .format(flightMs, 100 * hipRise / expectedHeadRise))
+            return PhaseTransitionResult(
+                grounded, repCompleted = false, debugInfo = "Hips did not rise", flightGravity = fittedGravity
+            )
+        }
         val headRise = maxOf(tracking.peakHeadRise, headRise(tracking, frame))
         if (headLeftFrame) logger.d(TAG, "Head left the top of the frame in flight: camera too close or too low")
         if (!headLeftFrame && headRise < Jump.MIN_HEAD_RISE_FRACTION * expectedHeadRise) {
@@ -352,6 +370,10 @@ class JumpStrategy(
             headLeftFrameInFlight = headLeftFrame
         )
     }
+
+    /** Whether the body in [frame] is far taller than the standing baseline; approach jumps size it on the run. */
+    private fun outgrown(tracking: JumpTrackingState, frame: Frame): Boolean =
+        !approach && frame.footY - frame.headY > Jump.OUTGROWN_FACTOR * tracking.bodySpan
 
     /** Flight samples up to the peak, then those still above [landingLevel]. */
     private fun airborneSamples(samples: List<Pair<Double, Float>>, landingLevel: Float): List<Pair<Double, Float>> {
@@ -423,6 +445,23 @@ class JumpStrategy(
                 repCompleted = false,
                 debugInfo = "Takeoff"
             )
+        }
+
+        // Nobody grows: a body far taller than the baseline for a while means the
+        // baseline was a stray pose, too small for anything to rest within its
+        // tolerances. Start over from the body in view.
+        if (outgrown(tracking, frame)) {
+            val since = tracking.outgrownSinceMs ?: timestamp
+            if (timestamp - since >= Jump.OUTGROWN_MS) {
+                return PhaseTransitionResult(
+                    newState = state.copy(currentPhase = MovementPhase.IDLE, jump = baselineFrom(frame, timestamp, tracking)),
+                    repCompleted = false,
+                    debugInfo = "Body outgrew the baseline"
+                )
+            }
+            next = next.copy(outgrownSinceMs = since)
+        } else {
+            next = next.copy(outgrownSinceMs = null)
         }
 
         // Feet and hips resting in one place for a while are standing there,
