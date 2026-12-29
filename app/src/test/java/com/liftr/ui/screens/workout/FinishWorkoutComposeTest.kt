@@ -43,7 +43,8 @@ class FinishWorkoutComposeTest {
 
     private fun show(fontScale: Float = 1.3f, content: @Composable () -> Unit) = compose.setContent {
         LiftrTheme {
-            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) { content() }
+            val density = Density(LocalDensity.current.density, fontScale)
+            CompositionLocalProvider(LocalDensity provides density) { content() }
         }
     }
 
