@@ -1,11 +1,14 @@
 package com.liftr.ui.screens.workout
 
 import com.liftr.R
+import com.liftr.service.VideoAnalysisService.AnalysisState
 import io.mockk.every
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Copying the annotated video into the gallery. */
@@ -75,5 +78,71 @@ class WorkoutViewModelGalleryTest : WorkoutViewModelTestBase() {
         awaitIo { state.videoMessage != null }
 
         assertEquals(failedText, state.videoMessage)
+    }
+
+    private fun openSummaryWithAnnotatedVideo(): java.io.File {
+        every { context.getString(R.string.video_saved_to_gallery) } returns savedText
+        every { context.getString(R.string.video_save_failed) } returns failedText
+        val video = temp.newFile("export.mp4").also { it.writeBytes(ByteArray(8)) }
+        publish(AnalysisState.Complete(summary(weight = 100f), video.absolutePath, video.absolutePath, null))
+        assertTrue(state.playbackIsAnnotated)
+        return video
+    }
+
+    @Test
+    fun `an annotated video is at risk until it is in the gallery`() {
+        openSummaryWithAnnotatedVideo()
+        every { videoShareManager.saveToGallery(any()) } returns true
+        assertTrue(state.unsavedAnnotatedVideo)
+
+        viewModel.saveAnnotatedVideoToGallery()
+        awaitIo { state.videoMessage != null }
+
+        assertFalse(state.unsavedAnnotatedVideo)
+        assertTrue("saving alone keeps the summary open", state.isSummaryOpen)
+    }
+
+    @Test
+    fun `the plain recording every set has is not asked about`() {
+        openSummaryWithVideo()
+        assertFalse(state.unsavedAnnotatedVideo)
+    }
+
+    @Test
+    fun `save and close closes the summary once the copy is done`() {
+        val video = openSummaryWithAnnotatedVideo()
+        var existedDuringCopy = false
+        every { videoShareManager.saveToGallery(any()) } answers {
+            existedDuringCopy = video.exists()
+            true
+        }
+
+        viewModel.saveVideoAndDismissSummary()
+        awaitIo { !state.isSummaryOpen }
+
+        assertTrue(existedDuringCopy)
+        assertFalse(video.exists())
+        assertEquals(savedText, state.videoMessage)
+    }
+
+    @Test
+    fun `save and close keeps the summary and the video when the copy fails`() {
+        val video = openSummaryWithAnnotatedVideo()
+        every { videoShareManager.saveToGallery(any()) } returns false
+
+        viewModel.saveVideoAndDismissSummary()
+        awaitIo { state.videoMessage != null }
+
+        assertEquals(failedText, state.videoMessage)
+        assertTrue(state.isSummaryOpen)
+        assertTrue(state.unsavedAnnotatedVideo)
+        assertTrue(video.exists())
+
+        // The failed attempt is over: a later plain save does not close the summary.
+        every { videoShareManager.saveToGallery(any()) } returns true
+        viewModel.clearVideoMessage()
+        viewModel.saveAnnotatedVideoToGallery()
+        awaitIo { state.videoMessage != null }
+        assertTrue(state.isSummaryOpen)
     }
 }

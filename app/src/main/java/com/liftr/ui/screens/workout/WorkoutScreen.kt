@@ -62,12 +62,10 @@ import com.google.accompanist.permissions.rememberPermissionState
 import com.liftr.R
 import com.liftr.ui.components.common.StatItem
 import com.liftr.ui.components.common.pressScale
-import com.liftr.domain.model.Severity
 import com.liftr.domain.model.RepQualityScore
 import com.liftr.domain.model.ScoreBreakdown
 import com.liftr.ui.components.ScoreBreakdownRow
 import com.liftr.ui.common.depthPartLabelRes
-import com.liftr.ui.common.displayMessage
 import com.liftr.ui.common.formatKg
 import com.liftr.ui.common.formatWeightInput
 import com.liftr.ui.common.parseTargetReps
@@ -514,24 +512,10 @@ fun WorkoutScreen(
                     verticalArrangement = Arrangement.spacedBy(Spacing.sm)
                 ) {
                     if (!uiState.isRecording && !uiState.isVideoRecording) {
-                        // Mode toggle: Camera / Manual
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
-                        ) {
-                            FilterChip(
-                                selected = !uiState.isManualEntryMode,
-                                onClick = { if (uiState.isManualEntryMode) viewModel.toggleManualEntryMode() },
-                                label = { Text(stringResource(R.string.mode_camera)) },
-                                modifier = Modifier.weight(1f)
-                            )
-                            FilterChip(
-                                selected = uiState.isManualEntryMode,
-                                onClick = { if (!uiState.isManualEntryMode) viewModel.toggleManualEntryMode() },
-                                label = { Text(stringResource(R.string.mode_manual)) },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
+                        EntryModeChips(
+                            manual = uiState.isManualEntryMode,
+                            onToggle = { viewModel.toggleManualEntryMode() }
+                        )
 
                         if (uiState.isManualEntryMode) {
                             // Manual entry form
@@ -687,23 +671,20 @@ fun WorkoutScreen(
                     }
                 }
             } else {
-                // Camera permission not granted
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(Spacing.lg),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = stringResource(R.string.camera_permission_required),
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-
-                    Spacer(modifier = Modifier.height(Spacing.md))
-
-                    CameraPermissionButton(cameraPermissionState, viewModel = prompts)
-                }
+                // No camera: sets can still be logged by hand.
+                NoCameraPanel(
+                    manual = uiState.isManualEntryMode,
+                    onToggleMode = { viewModel.toggleManualEntryMode() },
+                    manualEntry = {
+                        ManualEntryForm(
+                            exerciseNames = uiState.customExerciseNames,
+                            onLogSet = { name, weight, reps, notes ->
+                                viewModel.logManualSet(name, weight, reps, notes)
+                            }
+                        )
+                    },
+                    permissionButton = { CameraPermissionButton(cameraPermissionState, viewModel = prompts) }
+                )
             }
 
             // Top stack, below the camera-switch button (16 dp + 56 dp) and the REC indicator;
@@ -813,8 +794,14 @@ fun WorkoutScreen(
     // Post-set summary sheet (includes set video playback when present)
     if (uiState.isSetSummaryVisible) {
         uiState.lastSetSummary?.let { summary ->
+            val closeGuard = rememberSummaryCloseGuard(
+                videoAtRisk = uiState.unsavedAnnotatedVideo,
+                onSaveAndClose = { viewModel.saveVideoAndDismissSummary() },
+                onClose = { viewModel.dismissSummary() }
+            )
             SetSummarySheet(
                 summary = summary,
+                sheetState = closeGuard.sheetState,
                 annotatedVideo = uiState.annotatedVideo,
                 playbackIsAnnotated = uiState.playbackIsAnnotated,
                 plateReanalysis = uiState.plateReanalysis,
@@ -823,7 +810,7 @@ fun WorkoutScreen(
                 onShareVideo = { viewModel.shareAnnotatedVideo() },
                 onSaveVideo = { viewModel.saveAnnotatedVideoToGallery() },
                 onDeleteVideo = { viewModel.deleteAnnotatedVideo() },
-                onDismiss = { viewModel.dismissSummary() }
+                onDismiss = closeGuard.requestClose
             )
         }
     }
@@ -845,6 +832,7 @@ fun WorkoutScreen(
 fun SetSummarySheet(
     summary: SetSummary,
     onDismiss: () -> Unit,
+    sheetState: SheetState = rememberModalBottomSheetState(),
     annotatedVideo: AnnotatedVideoInfo? = null,
     playbackIsAnnotated: Boolean = false,
     plateReanalysis: PlateReanalysis? = null,
@@ -854,7 +842,7 @@ fun SetSummarySheet(
     onSaveVideo: () -> Unit = {},
     onDeleteVideo: () -> Unit = {}
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
             modifier = Modifier
                 .padding(horizontal = Spacing.md)
@@ -887,6 +875,7 @@ fun SetSummarySheet(
                     videoPath = video.path,
                     sizeBytes = video.sizeBytes,
                     isAnnotated = playbackIsAnnotated,
+                    savedToGallery = video.savedToGallery,
                     onShare = onShareVideo,
                     onSaveToGallery = onSaveVideo,
                     onDelete = onDeleteVideo
@@ -976,6 +965,9 @@ fun SetSummarySheet(
                 Spacer(modifier = Modifier.height(Spacing.md))
             }
 
+            // What to correct comes before the numbers.
+            FormIssuesSection(summary.aggregateFormIssues)
+
             // Per-rep score table
             if (!isJump && summary.repScores.isNotEmpty()) {
                 RepScoreTable(
@@ -1013,31 +1005,6 @@ fun SetSummarySheet(
                     title = if (isJump) stringResource(R.string.center_of_mass_path_title)
                     else stringResource(R.string.bar_path_title),
                 )
-            }
-
-            Spacer(modifier = Modifier.height(Spacing.md))
-
-            // Aggregate form issues
-            if (summary.aggregateFormIssues.isNotEmpty()) {
-                Text(
-                    text = stringResource(R.string.set_summary_form_issues),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(modifier = Modifier.height(Spacing.xs))
-                summary.aggregateFormIssues.forEach { aggregate ->
-                    val reps = aggregate.repNumbers.joinToString(", ")
-                    val icon = when (aggregate.issue.severity) {
-                        Severity.CRITICAL -> "\u26A0\uFE0F"
-                        Severity.WARNING -> "\u26A0"
-                        Severity.INFO -> "\u2139"
-                    }
-                    Text(
-                        text = "$icon ${aggregate.issue.displayMessage()} (reps $reps)",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
             }
 
             Spacer(modifier = Modifier.height(Spacing.md))
@@ -1272,7 +1239,14 @@ private fun RepScoreTableContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
+            // Weighted cells get no width at all inside a scroll: scroll only with the fixed ones.
+            .then(
+                if (LocalScoreTableFontScale.current != null) {
+                    Modifier.horizontalScroll(rememberScrollState())
+                } else {
+                    Modifier
+                }
+            )
     ) {
         RepScoreTableHeader(exerciseType, showCatch)
 

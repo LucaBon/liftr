@@ -14,4 +14,15 @@
     <string name="failed_analysis_retry_all">Retry all</string>
     <string name="failed_analysis_discard">Discard</string>
     <string name="failed_analysis_discard_all">Discard all</string>
+    <string name="set_summary_issue_tip">Try this: %1$s</string>
+    <plurals name="set_summary_issue_reps">
+        <item quantity="one">%1$s (rep %2$s)</item>
+        <item quantity="other">%1$s (reps %2$s)</item>
+    </plurals>
+    <string name="video_deleted_on_close">Deleted when you close this summary, unless you save it</string>
+    <string name="video_unsaved_title">Save the video?</string>
+    <string name="video_unsaved_message">The video of this set is deleted when you close the summary. Your set stays logged.</string>
+    <string name="video_unsaved_save">Save and close</string>
+    <string name="video_unsaved_delete">Delete video</string>
+    <string name="camera_permission_manual_hint">No camera? You can still log your sets with Manual Entry.</string>
 </resources>
