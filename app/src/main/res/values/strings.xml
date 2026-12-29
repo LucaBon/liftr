@@ -61,9 +61,7 @@
     <string name="stop_and_analyze">Stop &amp; analyze</string>
 
     <!-- Post-Exercise Analysis (Feature 17) -->
-    <string name="analysis_mode_post_title">Record &amp; analyze</string>
     <string name="analysis_mode_post_subtitle">Record your set. As soon as you stop, the app checks every rep.</string>
-    <string name="analysis_mode_realtime_title">Live tracking</string>
     <string name="analysis_mode_realtime_subtitle">Reps, speed and form are followed live while you lift.</string>
     <string name="recording_label">REC</string>
     <string name="analysis_in_progress_title">Analyzing your set…</string>

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +24,11 @@ import com.liftr.ui.theme.Spacing
 /** Track with the camera or type the set in. [onToggle] is called only for the other mode. */
 @Composable
 fun EntryModeChips(manual: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+    // Over the camera picture the chip that is not selected needs a background to be read.
+    val colors = FilterChipDefaults.filterChipColors(
+        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+        labelColor = MaterialTheme.colorScheme.onSurface
+    )
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
@@ -31,12 +37,14 @@ fun EntryModeChips(manual: Boolean, onToggle: () -> Unit, modifier: Modifier = M
             selected = !manual,
             onClick = { if (manual) onToggle() },
             label = { Text(stringResource(R.string.mode_camera)) },
+            colors = colors,
             modifier = Modifier.weight(1f)
         )
         FilterChip(
             selected = manual,
             onClick = { if (!manual) onToggle() },
             label = { Text(stringResource(R.string.mode_manual)) },
+            colors = colors,
             modifier = Modifier.weight(1f)
         )
     }

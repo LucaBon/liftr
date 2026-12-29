@@ -62,9 +62,7 @@
     <string name="stop_and_analyze">Ferma e analizza</string>
 
     <!-- Post-Exercise Analysis (Feature 17) -->
-    <string name="analysis_mode_post_title">Registra e analizza</string>
     <string name="analysis_mode_post_subtitle">Registra la serie. Appena ti fermi, l\'app controlla ogni ripetizione.</string>
-    <string name="analysis_mode_realtime_title">Dal vivo</string>
     <string name="analysis_mode_realtime_subtitle">Ripetizioni, velocità e tecnica vengono seguite mentre ti alleni.</string>
     <string name="recording_label">REC</string>
     <string name="analysis_in_progress_title">Analizzo la serie…</string>

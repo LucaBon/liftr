@@ -6,7 +6,6 @@
     <string name="rest_chip_extend_description">+30 s, aggiungi 30 secondi al riposo</string>
 
     <!-- Slow-motion import hint -->
-    <string name="high_speed_hint_dismiss">Chiudi il consiglio sul rallentatore</string>
 
     <!-- PR celebration -->
     <string name="pr_celebration_icon_description">Record personale</string>

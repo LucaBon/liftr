@@ -7,15 +7,9 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.camera.view.PreviewView
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,10 +17,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cameraswitch
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -93,14 +85,10 @@ import com.liftr.ui.components.RealTimeFeedbackOverlay
 import com.liftr.ui.components.RecordingIndicator
 import com.liftr.ui.components.RestAndCalibrationRow
 import com.liftr.ui.components.ScoreBreakdownRow
-import com.liftr.ui.components.TempoInputWidget
 import com.liftr.ui.components.TempoProgressBar
-import com.liftr.ui.components.VelocityLossStrip
 import com.liftr.ui.components.common.StatItem
 import com.liftr.ui.components.common.StatRow
-import com.liftr.ui.components.common.pressScale
 import com.liftr.ui.theme.Spacing
-import com.liftr.ui.theme.VbtStopAlert
 import com.liftr.util.Constants
 import com.liftr.util.Constants.TAG_WORKOUT
 import com.liftr.util.findActivity
@@ -483,192 +471,61 @@ fun WorkoutScreen(
                     }
                 }
 
-                // Control panel at bottom. Landscape caps width + height and
-                // becomes scrollable when the setup panel exceeds the cap,
-                // while still wrapping content so the recording stop button
-                // sits at the true bottom of the screen (via align BottomCenter).
+                // Control panel at bottom, never taller than the picture. Landscape caps width +
+                // height. What does not fit scrolls; Start and Stop stay on screen.
                 val isLandscape = !orientation.isPortrait()
                 val screenHeightDp = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .then(
-                            if (isLandscape) {
-                                Modifier
-                                    .widthIn(max = 520.dp)
-                                    .heightIn(max = screenHeightDp * 0.85f)
-                            } else {
-                                Modifier.fillMaxWidth()
-                            }
-                        )
-                        .imePadding()
-                        .padding(Spacing.md)
-                        .verticalScroll(rememberScrollState())
-                        .zIndex(10f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(Spacing.sm)
-                ) {
-                    if (!uiState.isRecording && !uiState.isVideoRecording) {
-                        EntryModeChips(
-                            manual = uiState.isManualEntryMode,
-                            onToggle = { viewModel.toggleManualEntryMode() }
-                        )
-
-                        if (uiState.isManualEntryMode) {
-                            // Manual entry form
-                            ManualEntryForm(
-                                exerciseNames = suggestedExerciseNames(
-                                    uiState.customExerciseNames,
-                                    LocalContext.current.resources
-                                ),
-                                onLogSet = { name, weight, reps, notes ->
-                                    viewModel.logManualSet(name, weight, reps, notes)
-                                }
-                            )
+                val panelModifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .then(
+                        if (isLandscape) {
+                            Modifier
+                                .widthIn(max = 520.dp)
+                                .heightIn(max = screenHeightDp * 0.85f)
                         } else {
-                            // Camera setup panel — exercise, weight, reps
-                            WorkoutSetupPanel(
-                                selectedExercise = uiState.selectedExercise,
-                                weight = uiState.weight.value,
-                                targetReps = uiState.targetReps.value,
-                                onExerciseSelected = { viewModel.setExercise(it) },
-                                onWeightChanged = { viewModel.setWeight(it) },
-                                onTargetRepsChanged = { viewModel.setTargetReps(it) }
-                            )
-
-                            // Tempo mode toggle and input
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(
-                                        MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                                        RoundedCornerShape(12.dp)
-                                    )
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.tempo_mode_enabled),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Switch(
-                                    checked = uiState.tempoModeEnabled,
-                                    onCheckedChange = { viewModel.toggleTempoMode(it) }
-                                )
-                            }
-
-                            if (uiState.tempoModeEnabled) {
-                                TempoInputWidget(
-                                    prescription = uiState.tempoPrescription,
-                                    onPrescriptionChanged = { viewModel.setTempoPrescription(it) },
-                                    modifier = Modifier
-                                        .background(
-                                            MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                                            RoundedCornerShape(12.dp)
-                                        )
-                                        .padding(Spacing.sm + Spacing.xs)
-                                )
-                            }
-
-                            // Analysis-mode hint — helps a new user understand
-                            // what happens after they hit record.
-                            AnalysisModeHint(mode = uiState.analysisMode)
-
-                            CameraViewHint(
-                                frontViewDetected = uiState.cameraViewWarning,
-                                exercise = uiState.selectedExercise
-                            )
-
-                            HighSpeedHint(
-                                visible = shouldWarnHighSpeedUnavailable(
-                                    uiState.selectedExercise,
-                                    if (uiState.repCounterEnabled) null else recordingFps
-                                ),
-                                onImport = importVideo
-                            )
-
-                            val startInteractionSource = remember { MutableInteractionSource() }
-                            Button(
-                                onClick = { viewModel.startRecording() },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 56.dp)
-                                    .pressScale(startInteractionSource),
-                                interactionSource = startInteractionSource
-                            ) {
-                                Text(
-                                    if (uiState.countdownSecondsLeft != null) {
-                                        stringResource(R.string.countdown_cancel)
-                                    } else if (uiState.analysisMode == AnalysisMode.POST_EXERCISE) {
-                                        stringResource(R.string.start_recording) + " \u25CF"
-                                    } else {
-                                        stringResource(R.string.start_recording)
-                                    }
-                                )
-                            }
-
-                            // The import is analyzed as the exercise selected above: say which.
-                            TextButton(onClick = importVideo) {
-                                Text(stringResource(R.string.import_video_as, uiState.selectedExercise.label()))
-                            }
+                            Modifier.fillMaxWidth()
                         }
-                    } else {
-                        // Velocity-loss strip (peripheral, above controls).
-                        // Only visible from rep 2 onwards when VBT tracking is on.
-                        // Real-time only — post-exercise has no live velocity.
-                        if (!uiState.isVideoRecording) {
-                            VelocityLossStrip(
-                                velocityLossState = uiState.velocityLossState,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-
-                        // Velocity-loss stop alert: non-modal toast above the
-                        // Stop button. Slides in when the threshold is crossed
-                        // and can be dismissed so it stops covering the preview.
-                        AnimatedVisibility(
-                            visible = !uiState.isVideoRecording &&
-                                uiState.velocityLossState.shouldStop &&
-                                !uiState.velocityLossAlertDismissed,
-                            enter = slideInVertically { it } + fadeIn(),
-                            exit = slideOutVertically { it } + fadeOut()
-                        ) {
-                            VelocityLossStopAlert(
-                                thresholdPercent = (uiState.velocityLossState.threshold * 100).toInt(),
-                                onDismiss = { viewModel.dismissVelocityLossAlert() },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-
-                        // Compact info chip during recording
-                        WorkoutInfoChip(
-                            exerciseName = uiState.selectedExercise.label(),
-                            weight = uiState.weight.value.takeIf { uiState.selectedExercise.hasExternalLoad() },
-                            targetReps = uiState.targetReps.value
-                        )
-
-                        val stopInteractionSource = remember { MutableInteractionSource() }
-                        Button(
-                            onClick = { viewModel.stopRecording() },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 56.dp)
-                                .pressScale(stopInteractionSource),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.error
+                    )
+                    .imePadding()
+                    .padding(Spacing.md)
+                    .zIndex(10f)
+                when {
+                    uiState.isRecording || uiState.isVideoRecording -> RecordingPanel(
+                        state = uiState,
+                        onDismissAlert = { viewModel.dismissVelocityLossAlert() },
+                        onStop = { viewModel.stopRecording() },
+                        modifier = panelModifier
+                    )
+                    uiState.isManualEntryMode -> WorkoutBottomPanel(modifier = panelModifier) {
+                        EntryModeChips(manual = true, onToggle = { viewModel.toggleManualEntryMode() })
+                        ManualEntryForm(
+                            exerciseNames = suggestedExerciseNames(
+                                uiState.customExerciseNames,
+                                LocalContext.current.resources
                             ),
-                            interactionSource = stopInteractionSource
-                        ) {
-                            Text(
-                                if (uiState.isVideoRecording) {
-                                    stringResource(R.string.stop_and_analyze)
-                                } else {
-                                    stringResource(R.string.stop_recording)
-                                }
-                            )
-                        }
+                            onLogSet = { name, weight, reps, notes ->
+                                viewModel.logManualSet(name, weight, reps, notes)
+                            }
+                        )
                     }
+                    else -> CameraSetupPanel(
+                        state = uiState,
+                        highSpeedMissing = shouldWarnHighSpeedUnavailable(
+                            uiState.selectedExercise,
+                            if (uiState.repCounterEnabled) null else recordingFps
+                        ),
+                        actions = CameraSetupActions(
+                            onToggleMode = { viewModel.toggleManualEntryMode() },
+                            onExerciseSelected = { viewModel.setExercise(it) },
+                            onWeightChanged = { viewModel.setWeight(it) },
+                            onTargetRepsChanged = { viewModel.setTargetReps(it) },
+                            onTempoModeChanged = { viewModel.toggleTempoMode(it) },
+                            onTempoChanged = { viewModel.setTempoPrescription(it) },
+                            onImportVideo = importVideo,
+                            onStart = { viewModel.startRecording() }
+                        ),
+                        modifier = panelModifier
+                    )
                 }
             } else {
                 // No camera: sets can still be logged by hand.
@@ -1436,11 +1293,8 @@ fun WorkoutSetupPanel(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(
-                MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                RoundedCornerShape(16.dp)
-            )
-            .padding(Spacing.sm + Spacing.xs),
+            .padding(horizontal = Spacing.sm + Spacing.xs)
+            .padding(top = Spacing.sm),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm)
     ) {
         ExerciseSelector(
@@ -1493,177 +1347,6 @@ fun WorkoutSetupPanel(
             )
         }
     }
-}
-
-@Composable
-fun WorkoutInfoChip(
-    exerciseName: String,
-    weight: Float?,
-    targetReps: Int,
-    modifier: Modifier = Modifier
-) {
-    Text(
-        text = exerciseName + (weight?.let { " \u00B7 ${formatKg(it)}" } ?: "") + " \u00B7 " +
-            pluralStringResource(R.plurals.reps_count, targetReps, targetReps),
-        style = MaterialTheme.typography.labelLarge,
-        color = Color.White,
-        modifier = modifier
-            .background(
-                Color.Black.copy(alpha = 0.6f),
-                RoundedCornerShape(20.dp)
-            )
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-    )
-}
-
-@Composable
-fun VelocityLossStopAlert(
-    thresholdPercent: Int,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .background(VbtStopAlert.copy(alpha = 0.95f), RoundedCornerShape(12.dp))
-            .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.vbt_stop_alert_title, thresholdPercent),
-                style = MaterialTheme.typography.titleSmall,
-                color = Color.White,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = stringResource(R.string.vbt_stop_alert_message),
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.9f)
-            )
-        }
-        IconButton(
-            onClick = onDismiss,
-            modifier = Modifier.size(48.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.Close,
-                contentDescription = stringResource(R.string.content_desc_dismiss),
-                tint = Color.White
-            )
-        }
-    }
-}
-
-/**
- * Compact banner explaining the active analysis mode so a first-time user knows
- * what to expect when they tap record.
- */
-@Composable
-fun AnalysisModeHint(
-    mode: AnalysisMode,
-    modifier: Modifier = Modifier
-) {
-    val (title, subtitle) = when (mode) {
-        AnalysisMode.POST_EXERCISE ->
-            stringResource(R.string.analysis_mode_post_title) to
-                stringResource(R.string.analysis_mode_post_subtitle)
-        AnalysisMode.REAL_TIME ->
-            stringResource(R.string.analysis_mode_realtime_title) to
-                stringResource(R.string.analysis_mode_realtime_subtitle)
-    }
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f),
-                RoundedCornerShape(12.dp)
-            )
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onPrimaryContainer
-        )
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
-        )
-    }
-}
-
-/** Compact, dismissible pointer to slow-motion import for the session. */
-@Composable
-fun HighSpeedHint(
-    visible: Boolean,
-    onImport: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var dismissed by rememberSaveable { mutableStateOf(false) }
-    if (!visible || dismissed) return
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(
-                MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.92f),
-                RoundedCornerShape(12.dp)
-            )
-            .padding(start = 12.dp, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.high_speed_unavailable_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onTertiaryContainer
-            )
-            TextButton(onClick = onImport) { Text(stringResource(R.string.import_video)) }
-        }
-        IconButton(onClick = { dismissed = true }) {
-            Icon(
-                Icons.Default.Close,
-                contentDescription = stringResource(R.string.high_speed_hint_dismiss)
-            )
-        }
-    }
-}
-
-/**
- * Every exercise is measured correctly only when filmed side-on: says so, and
- * turns into a warning while the camera sees the athlete from the front.
- */
-@Composable
-fun CameraViewHint(
-    frontViewDetected: Boolean,
-    exercise: ExerciseType,
-    modifier: Modifier = Modifier
-) {
-    val (background, content) = if (frontViewDetected) {
-        MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
-    } else {
-        MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-    }
-    Text(
-        text = stringResource(
-            when {
-                frontViewDetected && exercise.isJumpExercise() -> R.string.jump_front_view_warning
-                frontViewDetected -> R.string.lift_front_view_warning
-                exercise == ExerciseType.APPROACH_JUMP -> R.string.jump_approach_side_view_hint
-                exercise.isJumpExercise() -> R.string.jump_side_view_hint
-                exercise == ExerciseType.BENCH_PRESS -> R.string.bench_side_view_hint
-                else -> R.string.lift_side_view_hint
-            }
-        ),
-        style = MaterialTheme.typography.bodySmall,
-        fontWeight = if (frontViewDetected) FontWeight.SemiBold else FontWeight.Normal,
-        color = content,
-        modifier = modifier
-            .fillMaxWidth()
-            .background(background.copy(alpha = 0.92f), RoundedCornerShape(12.dp))
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-    )
 }
 
 // Helper ViewModel to inject CameraManager + VideoRecordingManager
