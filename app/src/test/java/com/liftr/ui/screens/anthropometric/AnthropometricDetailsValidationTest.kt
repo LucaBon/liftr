@@ -3,6 +3,7 @@ package com.liftr.ui.screens.anthropometric
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.lifecycle.viewModelScope
 import com.liftr.data.local.preferences.SettingsDataStore
 import com.liftr.data.repository.CalibrationRepositoryImpl
 import com.liftr.domain.model.AnthropometricData
@@ -37,6 +38,7 @@ class AnthropometricDetailsValidationTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
+    private val models = mutableListOf<AnthropometricDetailsViewModel>()
     private lateinit var scope: CoroutineScope
     private lateinit var prefs: DataStore<Preferences>
     private lateinit var store: SettingsDataStore
@@ -61,6 +63,8 @@ class AnthropometricDetailsValidationTest {
 
     @After
     fun tearDown() {
+        // They keep watching the store: stop them while there is still a main dispatcher.
+        models.forEach { it.viewModelScope.cancel() }
         Dispatchers.resetMain()
         scope.cancel()
     }
@@ -68,7 +72,7 @@ class AnthropometricDetailsValidationTest {
     private suspend fun stored() = store.calibrationData.first()!!.anthropometricData!!
 
     private suspend fun open(): AnthropometricDetailsViewModel {
-        val vm = AnthropometricDetailsViewModel(repo)
+        val vm = AnthropometricDetailsViewModel(repo).also { models += it }
         withTimeout(TIMEOUT_MS) { vm.uiState.first { it.hasData } }
         return vm
     }
@@ -317,7 +321,7 @@ class AnthropometricDetailsValidationTest {
                 throw java.io.IOException("disk full")
         }
         val failingRepo = CalibrationRepositoryImpl(SettingsDataStore(failing), mockk(relaxed = true))
-        val vm = AnthropometricDetailsViewModel(failingRepo)
+        val vm = AnthropometricDetailsViewModel(failingRepo).also { models += it }
         withTimeout(TIMEOUT_MS) { vm.uiState.first { it.hasData } }
         vm.onShoulderWidthChanged("43")
         vm.onSave { }

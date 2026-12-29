@@ -10,26 +10,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
 import com.liftr.domain.repository.CalibrationRepository
 import com.liftr.domain.repository.SettingsKeys
 import com.liftr.domain.repository.SettingsRepository
+import com.liftr.ui.screens.anthropometric.AnthropometricDetailsScreen
 import com.liftr.ui.screens.calibration.AnthropometricCalibrationScreen
 import com.liftr.ui.screens.calibration.CalibrationScreen
 import com.liftr.ui.screens.home.HomeScreen
-import com.liftr.ui.screens.home.HomeViewModel
 import com.liftr.ui.screens.onboarding.OnboardingScreen
 import com.liftr.ui.screens.workout.WorkoutScreen
 import com.liftr.ui.screens.settings.SettingsScreen
@@ -67,13 +64,7 @@ fun NavGraph(
         return
     }
 
-    val startDestination = remember(resolvedOnboarding, resolvedCalibrated) {
-        when {
-            !resolvedOnboarding -> Screen.Onboarding.route
-            resolvedCalibrated -> Screen.Home.route
-            else -> Screen.Calibration.route
-        }
-    }
+    val startDestination = rememberStartDestination(resolvedOnboarding, resolvedCalibrated)
 
     NavHost(
         navController = navController,
@@ -101,15 +92,12 @@ fun NavGraph(
         }
 
         composable(Screen.Calibration.route) {
+            // Another screen opened this one (not the first start): go back to it, whatever is done
+            // here. Remembered, because the entry before this one is gone while the screen leaves.
+            val openedFromAnother = remember { navController.previousBackStackEntry != null }
             CalibrationScreen(
                 onCalibrationComplete = {
-                    // Check if Settings or the workout screen (its "Set height" banner) is in the
-                    // back stack (recalibration flow)
-                    val settingsInBackStack = navController.previousBackStackEntry?.destination?.route in
-                        listOf(Screen.Settings.route, Screen.Workout.route)
-
-                    if (settingsInBackStack) {
-                        // Coming from Settings or the workout screen - go back to it
+                    if (openedFromAnother) {
                         navController.popBackStack()
                     } else {
                         // Initial calibration - go to Home
@@ -117,7 +105,8 @@ fun NavGraph(
                             popUpTo(Screen.Calibration.route) { inclusive = true }
                         }
                     }
-                }
+                },
+                onNavigateBack = if (openedFromAnother) ({ navController.popBackStack() }) else null
             )
         }
 
@@ -126,16 +115,20 @@ fun NavGraph(
                 onComplete = {
                     navController.popBackStack()
                 },
-                onSkip = {
+                onNavigateBack = {
                     navController.popBackStack()
                 }
             )
         }
 
         composable(Screen.AnthropometricDetails.route) {
-            com.liftr.ui.screens.anthropometric.AnthropometricDetailsScreen(
-                onNavigateBack = {
-                    navController.popBackStack()
+            AnthropometricDetailsScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onEnterHeight = {
+                    navController.navigate(Screen.Calibration.route) { launchSingleTop = true }
+                },
+                onMeasureWithCamera = {
+                    navController.navigate(Screen.AnthropometricCalibration.route) { launchSingleTop = true }
                 }
             )
         }
@@ -167,18 +160,7 @@ fun NavGraph(
         composable(Screen.Settings.route) {
             SettingsScreen(
                 onNavigateBack = { navController.popBackStack() },
-                onRecalibrate = {
-                    navController.navigate(Screen.Calibration.route) {
-                        // Don't remove Settings from back stack
-                        launchSingleTop = true
-                    }
-                },
-                onAnthropometricCalibration = {
-                    navController.navigate(Screen.AnthropometricCalibration.route) {
-                        launchSingleTop = true
-                    }
-                },
-                onAnthropometricDetails = {
+                onBodyMeasurements = {
                     navController.navigate(Screen.AnthropometricDetails.route) {
                         launchSingleTop = true
                     }
@@ -207,6 +189,21 @@ fun NavGraph(
         }
     }
 }
+
+/**
+ * Where the app opens, decided once. The flags change while the app is in use: replaying the
+ * introduction from Settings clears the first one, and a start that followed it would rebuild the
+ * graph, drop the screens behind and leave no Settings to go back to.
+ */
+@Composable
+internal fun rememberStartDestination(onboardingCompleted: Boolean, calibrated: Boolean): String =
+    rememberSaveable {
+        when {
+            !onboardingCompleted -> Screen.Onboarding.route
+            calibrated -> Screen.Home.route
+            else -> Screen.Calibration.route
+        }
+    }
 
 /**
  * Shared screen-transition spec. Forward navigation slides the new screen in

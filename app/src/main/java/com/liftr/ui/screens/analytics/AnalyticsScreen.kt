@@ -27,13 +27,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.liftr.R
-import com.liftr.domain.model.ExerciseType
-import com.liftr.domain.model.TimeRange
 import com.liftr.domain.model.Workout
 import com.liftr.ui.common.formatDateTime
 import com.liftr.ui.common.formatVelocity
-import com.liftr.ui.common.label
-import com.liftr.ui.common.labelRes
 import com.liftr.ui.common.summaryLine
 import com.liftr.ui.components.PersonalRecordsCard
 import com.liftr.ui.components.ScoreBreakdownRow
@@ -117,19 +113,12 @@ fun AnalyticsScreen(
                     contentPadding = PaddingValues(Spacing.md),
                     verticalArrangement = Arrangement.spacedBy(Spacing.md)
                 ) {
-                    // Exercise filter chips
                     item {
-                        ExerciseFilterRow(
-                            selectedExercise = uiState.selectedExercise,
-                            onExerciseSelected = viewModel::setExerciseFilter
-                        )
-                    }
-
-                    // Time range selector
-                    item {
-                        TimeRangeSelector(
-                            selectedTimeRange = uiState.selectedTimeRange,
-                            onTimeRangeSelected = viewModel::setTimeRange
+                        AnalyticsFilters(
+                            exercise = uiState.selectedExercise,
+                            onExercise = viewModel::setExerciseFilter,
+                            timeRange = uiState.selectedTimeRange,
+                            onTimeRange = viewModel::setTimeRange
                         )
                     }
 
@@ -322,50 +311,6 @@ private fun HintCard(text: String) {
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-    }
-}
-
-/** All exercises at once, wrapping onto more lines: a scrolling row hid the jumps off-screen. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ExerciseFilterRow(
-    selectedExercise: ExerciseType?,
-    onExerciseSelected: (ExerciseType?) -> Unit
-) {
-    val exercises = ExerciseType.entries
-
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
-    ) {
-        FilterChip(
-            selected = selectedExercise == null,
-            onClick = { onExerciseSelected(null) },
-            label = { Text(stringResource(R.string.analytics_all_exercises)) }
-        )
-        exercises.forEach { exercise ->
-            FilterChip(
-                selected = selectedExercise == exercise,
-                onClick = { onExerciseSelected(exercise) },
-                label = { Text(exercise.label()) }
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun TimeRangeSelector(
-    selectedTimeRange: TimeRange,
-    onTimeRangeSelected: (TimeRange) -> Unit
-) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        TimeRange.entries.forEach { range ->
-            FilterChip(
-                selected = selectedTimeRange == range,
-                onClick = { onTimeRangeSelected(range) },
-                label = { Text(stringResource(range.labelRes)) }
-            )
-        }
     }
 }
 

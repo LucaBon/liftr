@@ -16,13 +16,6 @@
     <string name="settings_recalibrate_desc">Change your height and shoulder width</string>
     <string name="settings_capture_body">Measure your body</string>
     <string name="settings_capture_body_desc">Use the camera to measure your arms, legs and torso</string>
-    <string name="settings_view_measurements">Body measurements</string>
-    <string name="settings_view_measurements_desc">See your measurements and correct them by hand</string>
-    <string name="settings_section_exercise">Exercises</string>
-    <string name="settings_back_squat_depth">Back squat depth</string>
-    <string name="settings_front_squat_depth">Front squat depth</string>
-    <string name="settings_air_squat_depth">Air squat depth</string>
-    <string name="settings_depth_type_label">How deep</string>
     <string name="settings_threshold_label">Limit</string>
 
     <!-- Home Screen -->
@@ -61,9 +54,7 @@
     <string name="stop_and_analyze">Stop &amp; analyze</string>
 
     <!-- Post-Exercise Analysis (Feature 17) -->
-    <string name="analysis_mode_post_title">Record &amp; analyze</string>
     <string name="analysis_mode_post_subtitle">Record your set. As soon as you stop, the app checks every rep.</string>
-    <string name="analysis_mode_realtime_title">Live tracking</string>
     <string name="analysis_mode_realtime_subtitle">Reps, speed and form are followed live while you lift.</string>
     <string name="recording_label">REC</string>
     <string name="analysis_in_progress_title">Analyzing your set…</string>
@@ -92,7 +83,6 @@
     <string name="video_recording_subtitle">Recorded set \u00B7 %1$s</string>
     <string name="video_play">Play</string>
     <string name="video_pause">Pause</string>
-    <string name="analysis_settings_title">Video analysis</string>
 
     <!-- Annotated Video (Feature 09) -->
     <string name="settings_annotated_video_title">Video with your numbers</string>
@@ -150,7 +140,6 @@
     <string name="vbt_velocity_loss_label">Slowed by %d%%</string>
     <string name="vbt_stop_alert_title">YOU SLOWED BY MORE THAN %d%%</string>
     <string name="vbt_stop_alert_message">Consider ending the set</string>
-    <string name="vbt_settings_title">Speed during the set</string>
     <string name="vbt_zones_enabled">Speed colors</string>
     <string name="vbt_zones_enabled_description">Color the speed on screen by effort</string>
     <string name="vbt_velocity_loss_threshold">Slowdown alert</string>
@@ -217,7 +206,6 @@
     <string name="pause_label_bottom">Pause at the bottom</string>
     <string name="pause_label_chest">Pause on the chest</string>
     <string name="pause_label_floor">Pause on the floor</string>
-    <string name="history_rep_metrics_format">Rep %1$d: %2$s %3$s \u00B7 %4$s %5$s \u00B7 %6$s %7$s \u00B7 %8$s %9$s</string>
     <string name="set_summary_depth_header">Depth</string>
     <string name="set_summary_form_header">Form</string>
     <string name="set_summary_bar_path_header">Bar path</string>
@@ -239,6 +227,8 @@
     <string name="analytics_title">Progress</string>
     <string name="analytics_stat_workouts">Workouts</string>
     <string name="analytics_all_exercises">All</string>
+    <string name="analytics_filter_exercise">Exercise</string>
+    <string name="analytics_filter_period">Period</string>
     <string name="analytics_personal_records">Personal records</string>
     <string name="analytics_velocity_trend">Speed over time (m/s)</string>
     <string name="analytics_volume">Weight lifted per week (kg)</string>
@@ -290,7 +280,6 @@
     <string name="rest_timer_extend">+30 s</string>
 
     <!-- Tempo Training -->
-    <string name="tempo_settings_title">Rep tempo</string>
     <string name="tempo_mode_enabled">Train with a set tempo</string>
     <string name="tempo_mode_enabled_description">Choose how many seconds to go down, pause and go up. After the set, the tempo score says how close you were.</string>
     <string name="tempo_eccentric_label">Down</string>
@@ -311,12 +300,10 @@
     <string name="tempo_phase_top">Top</string>
 
     <!-- Rest Timer Settings -->
-    <string name="set_control_settings_title">End of the set</string>
     <string name="auto_stop_on_target_reps">Stop at the target reps</string>
     <string name="auto_stop_on_target_reps_description">End the set by itself when you reach the target</string>
     <string name="depth_insufficient_cue">Go deeper</string>
 
-    <string name="rest_timer_settings_title">Rest</string>
     <string name="rest_timer_enabled">Rest countdown</string>
     <string name="rest_timer_enabled_description">Starts by itself after each set</string>
     <string name="rest_timer_default_duration">Rest time</string>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings: everyday ones first, the rest under "Advanced" -->
+    <string name="settings_body_desc">Trasformano quello che vede la fotocamera in distanze reali</string>
+    <string name="settings_squat_depth">Profondità dello squat</string>
+    <string name="settings_squat_depth_desc">Quanto devi scendere perché la ripetizione sia completa</string>
+    <string name="settings_advanced">Avanzate</string>
+    <string name="settings_advanced_desc">Misura del disco, tasto volume, ritmo, voce</string>
+    <string name="body_height_value">%1$s cm</string>
+    <string name="body_measure_with_camera">Misura con la fotocamera</string>
+</resources>

@@ -5,7 +5,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Height
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -18,33 +19,23 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.liftr.R
+import com.liftr.ui.components.common.BackTopBar
+import com.liftr.ui.components.common.SettingsLinkCard
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AnthropometricDetailsScreen(
     onNavigateBack: () -> Unit,
+    onEnterHeight: () -> Unit = {},
+    onMeasureWithCamera: () -> Unit = {},
     viewModel: AnthropometricDetailsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.body_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.content_desc_back)
-                        )
-                    }
-                }
-            )
-        }
+        topBar = { BackTopBar(stringResource(R.string.body_title), onNavigateBack) }
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -56,25 +47,25 @@ fun AnthropometricDetailsScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             if (!uiState.hasData) {
-                // No data available
-                Text(
-                    text = stringResource(R.string.body_none_title),
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(32.dp)
+                SettingsLinkCard(
+                    icon = Icons.Default.Height,
+                    title = stringResource(R.string.settings_recalibrate),
+                    description = uiState.savedHeightCm?.let { stringResource(R.string.body_height_value, it) }
+                        ?: stringResource(R.string.settings_recalibrate_desc),
+                    onClick = onEnterHeight
                 )
+                Spacer(modifier = Modifier.height(12.dp))
+                MeasureWithCameraCard(onMeasureWithCamera)
                 Text(
                     text = stringResource(R.string.body_none_text),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 32.dp)
+                    modifier = Modifier.padding(vertical = 16.dp)
                 )
             } else {
+                MeasureWithCameraCard(onMeasureWithCamera)
+                Spacer(modifier = Modifier.height(12.dp))
+
                 // Quality indicator
                 QualityCard(quality = uiState.captureQuality)
 
@@ -271,6 +262,16 @@ fun AnthropometricDetailsScreen(
             }
         }
     }
+}
+
+@Composable
+private fun MeasureWithCameraCard(onClick: () -> Unit) {
+    SettingsLinkCard(
+        icon = Icons.Default.PhotoCamera,
+        title = stringResource(R.string.body_measure_with_camera),
+        description = stringResource(R.string.settings_capture_body_desc),
+        onClick = onClick
+    )
 }
 
 @Composable

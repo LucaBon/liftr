@@ -33,7 +33,8 @@ fun rememberSummaryCloseGuard(
     onSaveAndClose: () -> Unit,
     onClose: () -> Unit
 ): SummaryCloseGuard {
-    val sheetState = rememberModalBottomSheetState()
+    // Opened in full: half of it would hide the thing to correct and the close button.
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     var asking by remember { mutableStateOf(false) }
     val backToSummary: () -> Unit = {

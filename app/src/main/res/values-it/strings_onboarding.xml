@@ -3,10 +3,11 @@
     <!-- Onboarding copy: a set is recorded first, then analyzed -->
     <string name="onboarding_welcome_body_v2">Liftr misura i tuoi sollevamenti e i tuoi salti con la fotocamera del telefono. Registra una serie e vedi le ripetizioni, la velocità del bilanciere e un punteggio per ognuna. Niente esce dal tuo telefono.</string>
     <string name="onboarding_camera_body_v2">Metti il telefono a 2 o 3 metri, all\'altezza delle anche, in modo che ti veda di lato. Appoggialo su qualcosa di stabile ed evita una luce forte alle tue spalle.</string>
-    <string name="onboarding_calibration_body_v2">Ora Liftr ti chiede l\'altezza, e la larghezza delle spalle se la conosci, per trasformare quello che vede la fotocamera in distanze reali. Puoi saltare e inserirle dopo, nelle Impostazioni, alla voce Altezza.</string>
+    <string name="onboarding_camera_distance">2–3 m</string>
+    <string name="onboarding_camera_drawing">Disegno: il telefono è all\'altezza delle anche, a 2 o 3 metri di lato da una persona con il bilanciere</string>
+    <string name="onboarding_calibration_body_v2">Ora Liftr ti chiede l\'altezza, e la larghezza delle spalle se la conosci, per trasformare quello che vede la fotocamera in distanze reali. Puoi saltare e inserirle dopo, nelle Impostazioni, alla voce Altezza e misure.</string>
     <string name="onboarding_first_set_body_v2">Scegli l\'esercizio, inserisci il peso e tocca Inizia a registrare. A fine serie tocca Ferma e analizza: poco dopo vedi le ripetizioni, la loro velocità e cosa migliorare.</string>
 
     <!-- Calibration screen -->
     <string name="calibration_shoulder_width_label_optional">Larghezza spalle (cm), facoltativa</string>
-    <string name="calibration_update_button">Aggiorna</string>
 </resources>

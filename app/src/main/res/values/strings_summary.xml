@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The summary shown after a set -->
+    <string name="set_summary_score_explained">Out of 100. What counts: %1$s.</string>
+    <string name="set_best_title">What went best</string>
+    <plurals name="set_best_depth">
+        <item quantity="one">You reached the depth (%1$d rep)</item>
+        <item quantity="other">You reached the depth in all %1$d reps</item>
+    </plurals>
+    <plurals name="set_best_lockout">
+        <item quantity="one">You stood up all the way (%1$d rep)</item>
+        <item quantity="other">You stood up all the way in all %1$d reps</item>
+    </plurals>
+    <string name="set_best_bar_path">The bar moved in a straight line</string>
+    <string name="set_best_tempo">You lowered the weight under control, at the same pace every rep</string>
+    <string name="set_best_form">No form mistakes found</string>
+    <string name="set_best_speed">You kept your speed until the last rep</string>
+    <string name="set_best_rep">Rep %1$d, with %2$d points</string>
+    <string name="set_fix_title">What to correct</string>
+    <string name="set_fix_depth">You did not go deep enough</string>
+    <string name="set_fix_depth_tip">Go lower before you stand up. If you cannot, use less weight.</string>
+    <string name="set_fix_lockout">You did not stand up all the way</string>
+    <string name="set_fix_lockout_tip">Finish with your hips and knees straight.</string>
+    <plurals name="set_fix_others">
+        <item quantity="one">%1$d more tip in the details</item>
+        <item quantity="other">%1$d more tips in the details</item>
+    </plurals>
+    <string name="set_summary_details">Details</string>
+    <string name="set_summary_details_hint">Rep by rep</string>
+    <string name="set_legend_best">best rep</string>
+    <string name="set_legend_worst">weakest rep</string>
+    <string name="set_legend_depth">depth reached</string>
+    <string name="set_legend_lockout">stood up all the way</string>
+</resources>

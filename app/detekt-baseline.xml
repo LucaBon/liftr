@@ -15,8 +15,6 @@
     <ID>CyclomaticComplexMethod:TempoProgressBar.kt$@Composable fun TempoProgressBar( tempoState: TempoState, tempoCue: TempoCue?, modifier: Modifier = Modifier )</ID>
     <ID>CyclomaticComplexMethod:UiError.kt$fun Throwable.toUiError( onRetry: (() -&gt; Unit)? = null, onNavigateToSettings: (() -&gt; Unit)? = null ): UiError</ID>
     <ID>CyclomaticComplexMethod:VelocityCalculator.kt$VelocityCalculator$private fun calculateFrontSquatVelocity( poseResult: PoseResult, calibrationData: CalibrationData, timestamp: Long ): VelocityData?</ID>
-    <ID>CyclomaticComplexMethod:WorkoutScreen.kt$@Composable private fun PlateRepMetricsTable(summary: SetSummary)</ID>
-    <ID>CyclomaticComplexMethod:WorkoutScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun SetSummarySheet( summary: SetSummary, onDismiss: () -&gt; Unit, sheetState: SheetState = rememberModalBottomSheetState(), annotatedVideo: AnnotatedVideoInfo? = null, playbackIsAnnotated: Boolean = false, plateReanalysis: PlateReanalysis? = null, loadPlateFrame: suspend (String) -&gt; android.graphics.Bitmap? = { null }, onPlateTapped: (Pair&lt;Float, Float&gt;) -&gt; Unit = {}, onShareVideo: () -&gt; Unit = {}, onSaveVideo: () -&gt; Unit = {}, onDeleteVideo: () -&gt; Unit = {} )</ID>
     <ID>CyclomaticComplexMethod:WorkoutScreen.kt$@OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class) @Composable fun WorkoutScreen( onNavigateBack: () -&gt; Unit, onNavigateToCalibration: () -&gt; Unit = {}, viewModel: WorkoutViewModel = hiltViewModel() )</ID>
     <ID>CyclomaticComplexMethod:WorkoutSession.kt$WorkoutSession$fun saveAnalyzedSet(summary: SetSummary, reanalysis: PlateReanalysis? = null): Long?</ID>
     <ID>CyclomaticComplexMethod:WorkoutViewModel.kt$WorkoutViewModel$private suspend fun collectRepQualityData( result: FrameProcessingResult.Success, newPhase: MovementPhase, repJustCounted: Boolean )</ID>
@@ -198,10 +196,8 @@
     <ID>MaxLineLength:MigrationSchemaParityTest.kt$MigrationSchemaParityTest$assertEquals("existing indices of $table changed", old.indices, now.indices.filterKeys { it in old.indices })</ID>
     <ID>MaxLineLength:MigrationSchemaParityTest.kt$MigrationSchemaParityTest$val m = alter.matchEntire(statement.trim()) ?: throw AssertionError("not an ADD COLUMN statement: $statement")</ID>
     <ID>MaxLineLength:MigrationSchemaParityTest.kt$MigrationSchemaParityTest.Companion$LiftDatabase.ALL_MIGRATIONS.filter { it.startVersion &gt;= 3 }.map { arrayOf(it.startVersion, it.endVersion, it) }</ID>
-    <ID>MaxLineLength:NavGraph.kt$val settingsInBackStack = navController.previousBackStackEntry?.destination?.route == Screen.Settings.route</ID>
     <ID>MaxLineLength:PreviewPoseSampler.kt$PreviewPoseSampler$VideoFramePoseDetector(context, logger, lensDistortionCorrector, Constants.POSE_MODEL_WORKOUT, useGpu = false)</ID>
     <ID>MaxLineLength:RepJumpDataConverterTest.kt$RepJumpDataConverterTest$val jump = RepJumpData.from(flightHeightCm = 40f, apexHeightCm = null, barPath = null, peakPowerW = 3305f, mechanics = mechanics)</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_back))</ID>
     <ID>MaxLineLength:VelocityCalculator.kt$VelocityCalculator$logger.d(TAG, "Front Squat - ${bodyPartVelocities.joinToString(", ")} | Instant: %.2f m/s (smoothed) | Bar Speed: %.2f m/s".format(smoothedInstantVelocity, avgVelocity))</ID>
     <ID>MaxLineLength:VideoFilePoseSource.kt$VideoFilePoseSource$exerciseType?.let { PlateTracker.barHint(p, it) } ?: PlateTracker.shoulderHint(p)</ID>
     <ID>MaxLineLength:VideoFrameExtractor.kt$VideoFrameExtractor$logger.i(TAG, "Time base: capture ${timeBase.captureFps}fps, scale ${timeBase.timeScale}, variable=${timeBase.isVariableSpeed}, slowMo=${timeBase.isSlowMotion}")</ID>
@@ -209,14 +205,7 @@
     <ID>MaxLineLength:VideoRecordingManager.kt$VideoRecordingManager$logger.e(TAG, "Recording finalized but file is missing or empty: ${outputFile.absolutePath}")</ID>
     <ID>MaxLineLength:WorkoutScreen.kt$.</ID>
     <ID>MaxLineLength:WorkoutScreen.kt$LaunchedEffect</ID>
-    <ID>MaxLineLength:WorkoutScreen.kt$ScoreBreakdown.of(summary.repScores.map { it.parts })?.let { ScoreBreakdownRow(it, summary.exerciseType) }</ID>
-    <ID>MaxLineLength:WorkoutScreen.kt$TableCell(text = summary.repEccentricVelocities.getOrNull(index)?.let { "%.2f".format(it.value) } ?: "-", weight = 1f)</ID>
-    <ID>MaxLineLength:WorkoutScreen.kt$TableCell(text = summary.repPauseMs.getOrNull(index)?.let { "%.1f s".format(it / 1000f) } ?: "-", weight = 1f)</ID>
-    <ID>MaxLineLength:WorkoutScreen.kt$TableCell(text = summary.repPeakVelocities.getOrNull(index)?.let { "%.2f".format(it.value) } ?: "-", weight = 1f)</ID>
-    <ID>MaxLineLength:WorkoutScreen.kt$TableCell(text = summary.repRangeOfMotion.getOrNull(index)?.let { "%.2f m".format(it.value) } ?: "-", weight = 1f)</ID>
-    <ID>MaxLineLength:WorkoutScreen.kt$TableCell(text = summary.repVelocities.getOrNull(index)?.let { "%.2f".format(it.value) } ?: "-", weight = 1f)</ID>
     <ID>MaxLineLength:WorkoutScreen.kt$if</ID>
-    <ID>MaxLineLength:WorkoutScreen.kt$stringResource(R.string.set_summary_reps_format, summary.completedReps.value, summary.targetReps.value)</ID>
     <ID>MaxLineLength:WorkoutViewModel.kt$WorkoutViewModel$"${if (prescription.isExplosiveConcentric) "X" else prescription.concentricSeconds.toInt().toString()}-"</ID>
     <ID>MaxLineLength:WorkoutViewModel.kt$WorkoutViewModel$logger.i(TAG, "Calibration data loaded: pixelsPerMeter=${calibration?.pixelsPerMeter}, isCalibrated=${calibration != null}")</ID>
     <ID>MaxLineLength:WorkoutViewModel.kt$WorkoutViewModel$logger.i(TAG, "Jump: dip %.1f cm, peak %.1f cm above standing".format(it.countermovementCm, it.peakRiseCm))</ID>
@@ -333,9 +322,6 @@
     <ID>WildcardImport:RestTimerOverlay.kt$import androidx.compose.foundation.layout.*</ID>
     <ID>WildcardImport:RestTimerOverlay.kt$import androidx.compose.material3.*</ID>
     <ID>WildcardImport:SetDao.kt$import androidx.room.*</ID>
-    <ID>WildcardImport:SettingsScreen.kt$import androidx.compose.foundation.layout.*</ID>
-    <ID>WildcardImport:SettingsScreen.kt$import androidx.compose.material3.*</ID>
-    <ID>WildcardImport:SettingsScreen.kt$import androidx.compose.runtime.*</ID>
     <ID>WildcardImport:TempoInputWidget.kt$import androidx.compose.foundation.layout.*</ID>
     <ID>WildcardImport:TempoInputWidget.kt$import androidx.compose.material3.*</ID>
     <ID>WildcardImport:TempoInputWidget.kt$import androidx.compose.runtime.*</ID>

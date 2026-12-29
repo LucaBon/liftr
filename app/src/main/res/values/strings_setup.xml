@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Setting up a set on the workout screen -->
+    <string name="setup_options">Options</string>
+    <string name="setup_options_tempo">Tempo on: %1$s</string>
+    <string name="state_expanded">Open</string>
+    <string name="state_collapsed">Closed</string>
+    <string name="filming_hint_side">Film from the side, whole body in view</string>
+    <string name="filming_hint_bench">Film from the side, at bench height</string>
+    <string name="filming_hint_slow_motion">Film from the side, best in slow motion</string>
+    <string name="filming_help_title">How to film</string>
+    <string name="filming_help_close">Got it</string>
+    <string name="tempo_seconds_caption">Seconds for each part of the rep</string>
+    <string name="tempo_eccentric_description">Down, seconds</string>
+    <string name="tempo_pause_bottom_description">Hold at the bottom, seconds</string>
+    <string name="tempo_concentric_description">Up, seconds</string>
+    <string name="tempo_pause_top_description">Hold at the top, seconds</string>
+    <string name="tempo_explosive_up">Up as fast as you can (X)</string>
+    <string name="tempo_presets_caption">Or pick a ready-made one</string>
+</resources>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Setting up a set on the workout screen -->
+    <string name="setup_options">Opzioni</string>
+    <string name="setup_options_tempo">Ritmo attivo: %1$s</string>
+    <string name="state_expanded">Aperto</string>
+    <string name="state_collapsed">Chiuso</string>
+    <string name="filming_hint_side">Filma di lato, a corpo intero</string>
+    <string name="filming_hint_bench">Filma di lato, all\'altezza della panca</string>
+    <string name="filming_hint_slow_motion">Filma di lato, meglio al rallentatore</string>
+    <string name="filming_help_title">Come filmare</string>
+    <string name="filming_help_close">Ho capito</string>
+    <string name="tempo_seconds_caption">Secondi per ogni fase della ripetizione</string>
+    <string name="tempo_eccentric_description">Discesa, secondi</string>
+    <string name="tempo_pause_bottom_description">Pausa in basso, secondi</string>
+    <string name="tempo_concentric_description">Salita, secondi</string>
+    <string name="tempo_pause_top_description">Pausa in alto, secondi</string>
+    <string name="tempo_explosive_up">Su più veloce che puoi (X)</string>
+    <string name="tempo_presets_caption">Oppure scegline uno pronto</string>
+</resources>
