@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,7 +38,8 @@ fun StatItem(
 ) {
     val labelStyle = MaterialTheme.typography.labelSmall
     val labelMaxWidth = with(LocalDensity.current) { labelStyle.fontSize.toDp() * LABEL_MAX_EMS }
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    // The padding keeps two labels apart even when the row is full.
+    Column(modifier = Modifier.padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = value,
             style = valueStyle,

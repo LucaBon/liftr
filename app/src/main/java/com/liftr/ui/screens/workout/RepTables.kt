@@ -87,7 +87,7 @@ private fun RepScoreLegend(scores: List<RepQualityScore>, exerciseType: Exercise
 
 /** "Average up (m/s)": the header of a column of speeds, whose cells are bare numbers. */
 @Composable
-private fun withSpeedUnit(@StringRes label: Int): String =
+internal fun withSpeedUnit(@StringRes label: Int): String =
     stringResource(R.string.speed_column_header, stringResource(label))
 
 /** Plate-tracked video analyses fill the phase lists; other lifts leave them empty. */

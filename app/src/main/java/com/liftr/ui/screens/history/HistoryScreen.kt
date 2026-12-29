@@ -8,7 +8,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,16 +20,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.liftr.R
 import com.liftr.domain.model.Workout
-import com.liftr.domain.value.MetersPerSecond
 import com.liftr.ui.common.formatDateTime
 import com.liftr.ui.common.formatVelocity
-import com.liftr.ui.common.summaryLine
 import com.liftr.ui.components.common.StatItem
 import com.liftr.ui.components.common.StatRow
-import com.liftr.ui.screens.workout.concentricMeanHeaderRes
-import com.liftr.ui.screens.workout.concentricPeakHeaderRes
-import com.liftr.ui.screens.workout.eccentricHeaderRes
-import com.liftr.ui.screens.workout.pauseLabelRes
 import com.liftr.ui.theme.Spacing
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -128,7 +122,7 @@ fun HistoryScreen(
 }
 
 @Composable
-private fun WorkoutCard(
+internal fun WorkoutCard(
     workout: Workout,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
@@ -146,13 +140,16 @@ private fun WorkoutCard(
             ) {
                 Text(
                     text = formatDateTime(workout.date),
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
                 )
+                // Quiet on purpose: the workout is what the eye should find, and a tap asks first.
                 IconButton(onClick = { showDeleteConfirm = true }) {
                     Icon(
-                        Icons.Default.Delete,
+                        Icons.Outlined.Delete,
                         contentDescription = stringResource(R.string.content_desc_delete_workout),
-                        tint = MaterialTheme.colorScheme.error
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -177,36 +174,8 @@ private fun WorkoutCard(
             if (workout.sets.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(Spacing.sm))
                 HorizontalDivider()
-                Spacer(modifier = Modifier.height(Spacing.sm))
 
-                workout.sets.forEachIndexed { index, set ->
-                    Text(
-                        text = set.summaryLine(index + 1),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    set.reps.forEach { rep ->
-                        val ecc = rep.meanEccentricVelocity ?: return@forEach
-                        val pause = rep.bottomPauseMs?.let { "%.1f s".format(it / 1000f) } ?: "-"
-                        Text(
-                            text = stringResource(
-                                R.string.history_rep_metrics_format,
-                                rep.repNumber,
-                                stringResource(set.exerciseType.concentricMeanHeaderRes()),
-                                formatVelocity(rep.avgVelocity),
-                                stringResource(set.exerciseType.concentricPeakHeaderRes()),
-                                formatVelocity(rep.peakVelocity),
-                                stringResource(set.exerciseType.eccentricHeaderRes()),
-                                formatVelocity(MetersPerSecond(ecc)),
-                                stringResource(set.exerciseType.pauseLabelRes()),
-                                pause
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = Spacing.md)
-                        )
-                    }
-                }
+                workout.sets.forEach { set -> key(set.id) { HistorySetRow(set) } }
             }
 
             if (workout.notes.isNotBlank()) {
@@ -244,5 +213,3 @@ private fun WorkoutCard(
         )
     }
 }
-
-// Uses shared StatItem from com.liftr.ui.components.common

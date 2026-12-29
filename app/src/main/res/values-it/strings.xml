@@ -221,7 +221,6 @@
     <string name="pause_label_bottom">Pausa in basso</string>
     <string name="pause_label_chest">Pausa al petto</string>
     <string name="pause_label_floor">Pausa a terra</string>
-    <string name="history_rep_metrics_format">Rip. %1$d: %2$s %3$s \u00B7 %4$s %5$s \u00B7 %6$s %7$s \u00B7 %8$s %9$s</string>
     <string name="set_summary_depth_header">Profondità</string>
     <string name="set_summary_form_header">Tecnica</string>
     <string name="set_summary_bar_path_header">Traiettoria</string>

@@ -215,7 +215,6 @@
     <string name="pause_label_bottom">Pause at the bottom</string>
     <string name="pause_label_chest">Pause on the chest</string>
     <string name="pause_label_floor">Pause on the floor</string>
-    <string name="history_rep_metrics_format">Rep %1$d: %2$s %3$s \u00B7 %4$s %5$s \u00B7 %6$s %7$s \u00B7 %8$s %9$s</string>
     <string name="set_summary_depth_header">Depth</string>
     <string name="set_summary_form_header">Form</string>
     <string name="set_summary_bar_path_header">Bar path</string>
