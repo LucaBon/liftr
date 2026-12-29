@@ -5,34 +5,21 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.StringRes
 import androidx.camera.view.PreviewView
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cameraswitch
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
@@ -43,27 +30,12 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
 import com.liftr.R
-import com.liftr.domain.model.BarTrackSource
-import com.liftr.domain.model.CameraView
-import com.liftr.domain.model.CatchType
 import com.liftr.domain.model.ExerciseType
-import com.liftr.domain.model.JumpMechanics
-import com.liftr.domain.model.JumpQuality
 import com.liftr.domain.model.PoseResult
-import com.liftr.domain.model.RepQualityScore
-import com.liftr.domain.model.ScoreBreakdown
-import com.liftr.domain.model.ScoreGrade
-import com.liftr.domain.model.SetSummary
-import com.liftr.domain.value.Meters
-import com.liftr.domain.value.MetersPerSecond
-import com.liftr.domain.value.Watts
 import com.liftr.ui.common.CameraPermissionButton
 import com.liftr.ui.common.DevicePermissionPromptsViewModel
 import com.liftr.ui.common.HardwareKeyRouter
 import com.liftr.ui.common.LocalHardwareKeyRouter
-import com.liftr.ui.common.catchCountsText
-import com.liftr.ui.common.depthPartLabelRes
-import com.liftr.ui.common.formatKg
 import com.liftr.ui.common.formatWeightInput
 import com.liftr.ui.common.label
 import com.liftr.ui.common.labelRes
@@ -76,18 +48,13 @@ import com.liftr.ui.components.AnalysisInProgressIndicator
 import com.liftr.ui.components.AnalysisProgressBanner
 import com.liftr.ui.components.AnalysisResultsReadyChip
 import com.liftr.ui.components.BarPathOverlay
-import com.liftr.ui.components.BarPathReplayCard
 import com.liftr.ui.components.ManualEntryForm
-import com.liftr.ui.components.OverlayCoordinateTransform
 import com.liftr.ui.components.PoseOverlay
 import com.liftr.ui.components.PrCelebrationOverlay
 import com.liftr.ui.components.RealTimeFeedbackOverlay
 import com.liftr.ui.components.RecordingIndicator
 import com.liftr.ui.components.RestAndCalibrationRow
-import com.liftr.ui.components.ScoreBreakdownRow
 import com.liftr.ui.components.TempoProgressBar
-import com.liftr.ui.components.common.StatItem
-import com.liftr.ui.components.common.StatRow
 import com.liftr.ui.theme.Spacing
 import com.liftr.util.Constants
 import com.liftr.util.Constants.TAG_WORKOUT
@@ -667,9 +634,11 @@ fun WorkoutScreen(
                 plateReanalysis = uiState.plateReanalysis,
                 loadPlateFrame = viewModel::loadPlateFrame,
                 onPlateTapped = viewModel::reanalyzeWithPlateTap,
-                onShareVideo = { viewModel.shareAnnotatedVideo() },
-                onSaveVideo = { viewModel.saveAnnotatedVideoToGallery() },
-                onDeleteVideo = { viewModel.deleteAnnotatedVideo() },
+                videoActions = SummaryVideoActions(
+                    onShare = { viewModel.shareAnnotatedVideo() },
+                    onSave = { viewModel.saveAnnotatedVideoToGallery() },
+                    onDelete = { viewModel.deleteAnnotatedVideo() }
+                ),
                 onDismiss = closeGuard.requestClose
             )
         }
@@ -686,448 +655,6 @@ fun WorkoutScreen(
         )
     }
 }
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun SetSummarySheet(
-    summary: SetSummary,
-    onDismiss: () -> Unit,
-    sheetState: SheetState = rememberModalBottomSheetState(),
-    annotatedVideo: AnnotatedVideoInfo? = null,
-    playbackIsAnnotated: Boolean = false,
-    plateReanalysis: PlateReanalysis? = null,
-    loadPlateFrame: suspend (String) -> android.graphics.Bitmap? = { null },
-    onPlateTapped: (Pair<Float, Float>) -> Unit = {},
-    onShareVideo: () -> Unit = {},
-    onSaveVideo: () -> Unit = {},
-    onDeleteVideo: () -> Unit = {}
-) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(
-            modifier = Modifier
-                .padding(horizontal = Spacing.md)
-                .padding(bottom = Spacing.lg)
-                .verticalScroll(rememberScrollState())
-        ) {
-            // Header
-            Text(
-                text = stringResource(R.string.set_summary_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-
-            val isJump = summary.exerciseType.isJumpExercise()
-            val showWeight = summary.exerciseType.hasExternalLoad()
-            Text(
-                text = summary.exerciseType.label() +
-                    (if (showWeight) " \u00B7 ${formatKg(summary.weight.value)}" else "") + " \u00B7 " +
-                    pluralStringResource(
-                        R.plurals.set_summary_reps_format,
-                        summary.targetReps.value,
-                        summary.completedReps.value,
-                        summary.targetReps.value
-                    ),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(Spacing.md))
-
-            // Annotated video preview (Feature 09) — shareable clip with the
-            // skeleton + velocity + rep counter burned in.
-            annotatedVideo?.let { video ->
-                com.liftr.ui.components.VideoPreviewCard(
-                    videoPath = video.path,
-                    sizeBytes = video.sizeBytes,
-                    isAnnotated = playbackIsAnnotated,
-                    savedToGallery = video.savedToGallery,
-                    onShare = onShareVideo,
-                    onSaveToGallery = onSaveVideo,
-                    onDelete = onDeleteVideo
-                )
-                Spacer(modifier = Modifier.height(Spacing.md))
-            }
-
-            // Quality scoring rates depth, bar path and tempo, which don't
-            // apply to jumps; jumps list each height instead.
-            if (summary.cameraView == CameraView.FRONT) {
-                Text(
-                    text = stringResource(
-                        if (isJump) R.string.jump_filmed_from_front else R.string.lift_filmed_from_front
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = Spacing.sm)
-                        .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(12.dp))
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                )
-            }
-            if (summary.headOutOfFrame) {
-                Text(
-                    text = stringResource(R.string.jump_head_out_of_frame),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = Spacing.sm)
-                        .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(12.dp))
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                )
-            }
-            if (summary.videoSpeedSuspect) {
-                Text(
-                    text = stringResource(R.string.video_speed_suspect),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = Spacing.sm)
-                        .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(12.dp))
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                )
-            }
-            if (isJump && summary.allJumpsSuspect) {
-                Text(
-                    text = stringResource(R.string.jump_all_suspect),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = Spacing.sm)
-                        .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(12.dp))
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                )
-            }
-            if (summary.completedReps.value == 0) {
-                Text(
-                    text = stringResource(R.string.set_summary_no_reps),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = Spacing.md)
-                )
-            } else if (isJump) {
-                JumpHeightList(
-                    heights = summary.repJumpHeights,
-                    apexHeights = summary.repApexHeights,
-                    velocities = summary.repVelocities,
-                    powers = summary.repPeakPowers,
-                    suspect = { summary.jumpQuality(it) == JumpQuality.SUSPECT },
-                    excludedCount = summary.excludedJumpCount,
-                    mechanics = summary.repMechanics,
-                    contactTimesMs = summary.repContactTimesMs,
-                    rsis = summary.repReactiveStrengthIndices
-                )
-            } else {
-                // Overall score bar
-                ScoreBar(score = summary.overallScore, grade = summary.overallGrade)
-                Spacer(modifier = Modifier.height(Spacing.sm))
-                ScoreBreakdown.of(summary.repScores.map { it.parts })?.let { ScoreBreakdownRow(it, summary.exerciseType) }
-
-                Spacer(modifier = Modifier.height(Spacing.md))
-            }
-
-            // What to correct comes before the numbers.
-            FormIssuesSection(summary.aggregateFormIssues)
-
-            // Per-rep score table
-            if (!isJump && summary.repScores.isNotEmpty()) {
-                RepScoreTable(
-                    scores = summary.repScores,
-                    exerciseType = summary.exerciseType,
-                    velocities = summary.repVelocities,
-                    bestIndex = summary.bestRepIndex,
-                    worstIndex = summary.worstRepIndex,
-                    catchTypes = summary.repCatchTypes
-                )
-                summary.catchCounts.takeIf { it.isNotEmpty() }?.let {
-                    Text(
-                        text = "${stringResource(R.string.set_summary_catch_header)}: ${it.catchCountsText()}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = Spacing.xs)
-                    )
-                }
-            }
-
-            if (!isJump && summary.hasPlateRepMetrics) {
-                Spacer(modifier = Modifier.height(Spacing.md))
-                PlateRepMetricsTable(summary)
-            }
-
-            if (!isJump && summary.exerciseType.tracksBarPlate() && summary.barTrackSource == BarTrackSource.LANDMARKS) {
-                PlateNotFoundNotice(plateReanalysis, loadPlateFrame, onPlateTapped)
-            }
-
-            // Bar path replay card
-            if (summary.repBarPaths.isNotEmpty() && summary.exerciseType.hasBarPath()) {
-                Spacer(modifier = Modifier.height(Spacing.md))
-                BarPathReplayCard(
-                    repBarPaths = summary.repBarPaths,
-                    title = if (isJump) stringResource(R.string.center_of_mass_path_title)
-                    else stringResource(R.string.bar_path_title),
-                )
-            }
-
-            Spacer(modifier = Modifier.height(Spacing.md))
-
-            // Stats row
-            StatRow {
-                if (isJump) {
-                    StatItem(
-                        label = stringResource(R.string.set_summary_best_jump),
-                        value = summary.bestJumpHeight?.let { jumpHeights(it, summary.bestApexHeight) } ?: "–"
-                    )
-                    StatItem(
-                        label = stringResource(R.string.set_summary_avg_jump),
-                        value = summary.avgJumpHeight?.let { jumpHeights(it, summary.avgApexHeight) } ?: "–"
-                    )
-                } else {
-                    StatItem(
-                        label = stringResource(R.string.set_summary_avg_velocity),
-                        value = "%.2f m/s".format(summary.avgVelocity.value)
-                    )
-                }
-                if (isJump) {
-                    summary.setRsi?.let { rsi ->
-                        StatItem(
-                            label = stringResource(
-                                if (summary.bestFiveMeanRsi != null) R.string.set_summary_rsi_best_five
-                                else R.string.set_summary_best_rsi
-                            ),
-                            value = "%.2f".format(rsi)
-                        )
-                    }
-                }
-                StatItem(
-                    label = stringResource(R.string.set_summary_velocity_loss),
-                    value = "${(summary.velocityLossPercent * 100).toInt()}%"
-                )
-            }
-
-            Spacer(modifier = Modifier.height(Spacing.md))
-
-            // Dismiss button
-            Button(
-                onClick = onDismiss,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(stringResource(R.string.set_summary_dismiss))
-            }
-        }
-    }
-}
-
-/**
- * One row per jump: height, takeoff velocity and, with a body mass, peak power.
- * Jumps that failed the free-fall check stay listed, so the lifter sees every
- * jump, but are dimmed and marked: their numbers don't count toward best and
- * average, and [excludedCount] says how many were left out.
- */
-@Composable
-private fun JumpHeightList(
-    heights: List<Meters>,
-    apexHeights: List<Meters?>,
-    velocities: List<MetersPerSecond>,
-    powers: List<Watts?>,
-    suspect: (Int) -> Boolean,
-    excludedCount: Int,
-    mechanics: List<JumpMechanics?>,
-    contactTimesMs: List<Float?>,
-    rsis: List<Float?>
-) {
-    Column {
-        if (apexHeights.any { it != null }) {
-            Text(
-                text = stringResource(R.string.jump_heights_legend),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        heights.forEachIndexed { index, height ->
-            val isSuspect = suspect(index)
-            val color = if (isSuspect) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-            else Color.Unspecified
-            val contactMs = contactTimesMs.getOrNull(index)
-            val rsi = rsis.getOrNull(index)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = Spacing.xs),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = stringResource(R.string.set_summary_jump_number, index + 1) +
-                        (if (isSuspect) "  \u26A0" else ""),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = color
-                )
-                Text(
-                    text = jumpHeights(height, apexHeights.getOrNull(index)) +
-                        (velocities.getOrNull(index)?.let { "  \u00B7  %.2f m/s".format(it.value) } ?: "") +
-                        (powers.getOrNull(index)?.let { "  \u00B7  %.0f W".format(it.value) } ?: ""),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (isSuspect) FontWeight.Normal else FontWeight.SemiBold,
-                    color = color
-                )
-            }
-            mechanics.getOrNull(index)?.let {
-                Text(
-                    text = stringResource(
-                        R.string.jump_push_off_summary,
-                        it.pushOffM * 100f, it.meanForceN, it.meanVelocity, it.meanPowerW
-                    ),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.End
-                )
-            }
-            // Rebound jumps: the ground contact before the takeoff, and RSI.
-            if (contactMs != null && rsi != null) {
-                Text(
-                    text = stringResource(R.string.jump_contact_rsi, contactMs, rsi),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.End
-                )
-            }
-        }
-        if (excludedCount > 0) {
-            Text(
-                text = "\u26A0 " + pluralStringResource(R.plurals.jump_suspect_excluded, excludedCount, excludedCount),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-    Spacer(modifier = Modifier.height(Spacing.md))
-}
-
-/** Flight-time height, then the takeoff-to-apex one when measured: "42 / 40 cm". */
-@Composable
-private fun jumpHeights(flight: Meters, apex: Meters?): String =
-    if (apex != null) stringResource(R.string.jump_heights_cm, flight.value * 100, apex.value * 100)
-    else stringResource(R.string.jump_height_cm, flight.value * 100)
-
-@Composable
-fun ScoreBar(score: Int, grade: ScoreGrade) {
-    val gradeColor = Color(grade.colorHex)
-
-    Column {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "$score/100",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = gradeColor
-            )
-            Text(
-                text = stringResource(grade.labelRes),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = gradeColor
-            )
-        }
-        Spacer(modifier = Modifier.height(Spacing.xs))
-        LinearProgressIndicator(
-            progress = { score / 100f },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(8.dp),
-            color = gradeColor,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant
-        )
-    }
-}
-
-@Composable
-fun RepScoreTable(
-    scores: List<RepQualityScore>,
-    exerciseType: ExerciseType,
-    velocities: List<com.liftr.domain.value.MetersPerSecond>,
-    bestIndex: Int,
-    worstIndex: Int,
-    catchTypes: List<CatchType?> = emptyList()
-) {
-    val showCatch = catchTypes.any { it != null }
-    // The score comes first: with long words or large text the last columns are reached by scrolling.
-    val headers = listOfNotNull(
-        stringResource(R.string.set_summary_rep_header),
-        stringResource(R.string.set_summary_score_header),
-        withSpeedUnit(R.string.set_summary_vel_header),
-        stringResource(exerciseType.depthPartLabelRes).takeIf { exerciseType.scoresDepth() },
-        stringResource(R.string.set_summary_bar_path_header).takeIf { exerciseType.scoresBarPath() },
-        stringResource(R.string.set_summary_tempo_header),
-        stringResource(R.string.set_summary_form_header),
-        stringResource(R.string.set_summary_catch_header).takeIf { showCatch }
-    )
-    val rows = scores.mapIndexed { index, score ->
-        val marker = when (index) {
-            bestIndex -> " \u2605" // star
-            worstIndex -> " \u25BC" // down triangle
-            else -> ""
-        }
-        listOfNotNull(
-            SummaryCell("${index + 1}"),
-            SummaryCell("${score.totalScore}$marker", Color(score.grade.colorHex)),
-            SummaryCell(velocities.getOrNull(index)?.let { "%.2f".format(it.value) } ?: "-"),
-            SummaryCell("${score.depthScore}" + if (score.depthAchieved) " \u2713" else "")
-                .takeIf { exerciseType.scoresDepth() },
-            SummaryCell("${score.barPathScore}").takeIf { exerciseType.scoresBarPath() },
-            SummaryCell("${score.tempoScore}"),
-            SummaryCell("${score.formScore}"),
-            SummaryCell(catchTypes.getOrNull(index)?.label() ?: "-").takeIf { showCatch }
-        )
-    }
-    SummaryTable(headers, rows)
-}
-
-/** "Average up (m/s)": the header of a column of speeds, whose cells are bare numbers. */
-@Composable
-private fun withSpeedUnit(@StringRes label: Int): String =
-    stringResource(R.string.speed_column_header, stringResource(label))
-
-/** Plate-tracked video analyses fill the phase lists; other lifts leave them empty. */
-private val SetSummary.hasPlateRepMetrics: Boolean
-    get() = repEccentricVelocities.isNotEmpty() || repPauseMs.isNotEmpty()
-
-@Composable
-private fun PlateRepMetricsTable(summary: SetSummary) {
-    val showRom = summary.repRangeOfMotion.isNotEmpty()
-    val headers = listOfNotNull(
-        stringResource(R.string.set_summary_rep_header),
-        withSpeedUnit(summary.exerciseType.concentricMeanHeaderRes()),
-        withSpeedUnit(summary.exerciseType.concentricPeakHeaderRes()),
-        withSpeedUnit(summary.exerciseType.eccentricHeaderRes()),
-        stringResource(summary.exerciseType.pauseLabelRes()),
-        stringResource(R.string.set_summary_rom_header).takeIf { showRom }
-    )
-    fun speed(value: MetersPerSecond?) = SummaryCell(value?.let { "%.2f".format(it.value) } ?: "-")
-    val reps = maxOf(summary.repEccentricVelocities.size, summary.repPauseMs.size, summary.repVelocities.size)
-    val rows = (0 until reps).map { index ->
-        listOfNotNull(
-            SummaryCell("${index + 1}"),
-            speed(summary.repVelocities.getOrNull(index)),
-            speed(summary.repPeakVelocities.getOrNull(index)),
-            speed(summary.repEccentricVelocities.getOrNull(index)),
-            SummaryCell(summary.repPauseMs.getOrNull(index)?.let { "%.1f s".format(it / 1000f) } ?: "-"),
-            SummaryCell(summary.repRangeOfMotion.getOrNull(index)?.let { "%.0f cm".format(it.value * 100) } ?: "-")
-                .takeIf { showRom }
-        )
-    }
-    SummaryTable(headers, rows)
-}
-
-// Uses shared StatItem from com.liftr.ui.components.common
 
 @Composable
 fun CameraPreview(
@@ -1356,96 +883,3 @@ class WorkoutCameraViewModel @Inject constructor(
     val videoRecordingManager: com.liftr.vision.camera.VideoRecordingManager,
     val previewPoseSampler: PreviewPoseSampler
 ) : androidx.lifecycle.ViewModel()
-
-/** Says the speeds are estimated (the plate was not found) and offers the tap fallback while the recording is kept. */
-@Composable
-private fun PlateNotFoundNotice(
-    plateReanalysis: PlateReanalysis?,
-    loadPlateFrame: suspend (String) -> android.graphics.Bitmap?,
-    onPlateTapped: (Pair<Float, Float>) -> Unit
-) {
-    var showTapDialog by remember { mutableStateOf(false) }
-    Column(modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm)) {
-        Text(
-            text = stringResource(
-                if (plateReanalysis?.tapped == true) R.string.set_summary_bar_still_estimated_hint
-                else R.string.set_summary_bar_estimated_hint
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        if (plateReanalysis != null && java.io.File(plateReanalysis.videoPath).exists()) {
-            TextButton(onClick = { showTapDialog = true }) {
-                Text(stringResource(R.string.set_summary_tap_plate))
-            }
-        }
-    }
-    if (showTapDialog && plateReanalysis != null) {
-        TapPlateDialog(
-            videoPath = plateReanalysis.videoPath,
-            loadFrame = loadPlateFrame,
-            onTap = { seed ->
-                showTapDialog = false
-                onPlateTapped(seed)
-            },
-            onDismiss = { showTapDialog = false }
-        )
-    }
-}
-
-/** The first decoded frame, shown fitted; a tap becomes normalized frame coordinates. */
-@Composable
-private fun TapPlateDialog(
-    videoPath: String,
-    loadFrame: suspend (String) -> android.graphics.Bitmap?,
-    onTap: (Pair<Float, Float>) -> Unit,
-    onDismiss: () -> Unit
-) {
-    var frame by remember(videoPath) { mutableStateOf<android.graphics.Bitmap?>(null) }
-    var failed by remember(videoPath) { mutableStateOf(false) }
-    LaunchedEffect(videoPath) {
-        val loaded = loadFrame(videoPath)
-        frame = loaded
-        failed = loaded == null
-    }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.tap_plate_dialog_title)) },
-        text = {
-            Column {
-                Text(
-                    text = stringResource(
-                        if (failed) R.string.tap_plate_frame_failed else R.string.tap_plate_dialog_hint
-                    ),
-                    style = MaterialTheme.typography.bodySmall
-                )
-                frame?.let { bitmap ->
-                    Spacer(modifier = Modifier.height(Spacing.sm))
-                    var boxSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
-                    Image(
-                        bitmap = bitmap.asImageBitmap(),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 480.dp)
-                            .onSizeChanged { boxSize = it }
-                            .pointerInput(bitmap) {
-                                detectTapGestures { tap ->
-                                    val scaling = OverlayCoordinateTransform.calculateScaling(
-                                        bitmap.width, bitmap.height,
-                                        boxSize.width.toFloat(), boxSize.height.toFloat(), 0
-                                    )
-                                    val (x, y) = OverlayCoordinateTransform.fromCanvasOffset(tap.x, tap.y, scaling)
-                                    // Taps on the letterbox bars are not on the frame.
-                                    if (x in 0f..1f && y in 0f..1f) onTap(Pair(x, y))
-                                }
-                            }
-                    )
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }
-    )
-}

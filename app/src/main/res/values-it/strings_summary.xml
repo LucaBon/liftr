@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The summary shown after a set -->
+    <string name="set_summary_score_explained">Su 100. Contano: %1$s.</string>
+    <string name="set_best_title">La cosa migliore</string>
+    <plurals name="set_best_depth">
+        <item quantity="one">Hai raggiunto la profondità (%1$d ripetizione)</item>
+        <item quantity="many">Profondità raggiunta in tutte le %1$d ripetizioni</item>
+        <item quantity="other">Profondità raggiunta in tutte le %1$d ripetizioni</item>
+    </plurals>
+    <plurals name="set_best_lockout">
+        <item quantity="one">Hai chiuso bene il movimento in alto (%1$d ripetizione)</item>
+        <item quantity="many">Movimento chiuso bene in alto in tutte le %1$d ripetizioni</item>
+        <item quantity="other">Movimento chiuso bene in alto in tutte le %1$d ripetizioni</item>
+    </plurals>
+    <string name="set_best_bar_path">Il bilanciere si è mosso in linea retta</string>
+    <string name="set_best_tempo">Hai controllato la discesa, con lo stesso ritmo a ogni ripetizione</string>
+    <string name="set_best_form">Nessun errore di tecnica trovato</string>
+    <string name="set_best_speed">Hai tenuto la velocità fino all\'ultima ripetizione</string>
+    <string name="set_best_rep">La ripetizione %1$d, con %2$d punti</string>
+    <string name="set_fix_title">Da correggere</string>
+    <string name="set_fix_depth">La discesa non è abbastanza profonda</string>
+    <string name="set_fix_depth_tip">Scendi di più prima di risalire. Se non riesci, usa meno peso.</string>
+    <string name="set_fix_lockout">Non hai chiuso il movimento in alto</string>
+    <string name="set_fix_lockout_tip">Finisci con anche e ginocchia dritte.</string>
+    <plurals name="set_fix_others">
+        <item quantity="one">%1$d altro consiglio nei dettagli</item>
+        <item quantity="many">%1$d altri consigli nei dettagli</item>
+        <item quantity="other">%1$d altri consigli nei dettagli</item>
+    </plurals>
+    <string name="set_summary_details">Dettagli</string>
+    <string name="set_summary_details_hint">Ripetizione per ripetizione</string>
+    <string name="set_legend_best">ripetizione migliore</string>
+    <string name="set_legend_worst">ripetizione peggiore</string>
+    <string name="set_legend_depth">profondità raggiunta</string>
+    <string name="set_legend_lockout">movimento chiuso in alto</string>
+</resources>

@@ -15,8 +15,6 @@
     <ID>CyclomaticComplexMethod:TempoProgressBar.kt$@Composable fun TempoProgressBar( tempoState: TempoState, tempoCue: TempoCue?, modifier: Modifier = Modifier )</ID>
     <ID>CyclomaticComplexMethod:UiError.kt$fun Throwable.toUiError( onRetry: (() -&gt; Unit)? = null, onNavigateToSettings: (() -&gt; Unit)? = null ): UiError</ID>
     <ID>CyclomaticComplexMethod:VelocityCalculator.kt$VelocityCalculator$private fun calculateFrontSquatVelocity( poseResult: PoseResult, calibrationData: CalibrationData, timestamp: Long ): VelocityData?</ID>
-    <ID>CyclomaticComplexMethod:WorkoutScreen.kt$@Composable private fun PlateRepMetricsTable(summary: SetSummary)</ID>
-    <ID>CyclomaticComplexMethod:WorkoutScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun SetSummarySheet( summary: SetSummary, onDismiss: () -&gt; Unit, sheetState: SheetState = rememberModalBottomSheetState(), annotatedVideo: AnnotatedVideoInfo? = null, playbackIsAnnotated: Boolean = false, plateReanalysis: PlateReanalysis? = null, loadPlateFrame: suspend (String) -&gt; android.graphics.Bitmap? = { null }, onPlateTapped: (Pair&lt;Float, Float&gt;) -&gt; Unit = {}, onShareVideo: () -&gt; Unit = {}, onSaveVideo: () -&gt; Unit = {}, onDeleteVideo: () -&gt; Unit = {} )</ID>
     <ID>CyclomaticComplexMethod:WorkoutScreen.kt$@OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class) @Composable fun WorkoutScreen( onNavigateBack: () -&gt; Unit, onNavigateToCalibration: () -&gt; Unit = {}, viewModel: WorkoutViewModel = hiltViewModel() )</ID>
     <ID>CyclomaticComplexMethod:WorkoutSession.kt$WorkoutSession$fun saveAnalyzedSet(summary: SetSummary, reanalysis: PlateReanalysis? = null): Long?</ID>
     <ID>CyclomaticComplexMethod:WorkoutViewModel.kt$WorkoutViewModel$private suspend fun collectRepQualityData( result: FrameProcessingResult.Success, newPhase: MovementPhase, repJustCounted: Boolean )</ID>
@@ -209,14 +207,7 @@
     <ID>MaxLineLength:VideoRecordingManager.kt$VideoRecordingManager$logger.e(TAG, "Recording finalized but file is missing or empty: ${outputFile.absolutePath}")</ID>
     <ID>MaxLineLength:WorkoutScreen.kt$.</ID>
     <ID>MaxLineLength:WorkoutScreen.kt$LaunchedEffect</ID>
-    <ID>MaxLineLength:WorkoutScreen.kt$ScoreBreakdown.of(summary.repScores.map { it.parts })?.let { ScoreBreakdownRow(it, summary.exerciseType) }</ID>
-    <ID>MaxLineLength:WorkoutScreen.kt$TableCell(text = summary.repEccentricVelocities.getOrNull(index)?.let { "%.2f".format(it.value) } ?: "-", weight = 1f)</ID>
-    <ID>MaxLineLength:WorkoutScreen.kt$TableCell(text = summary.repPauseMs.getOrNull(index)?.let { "%.1f s".format(it / 1000f) } ?: "-", weight = 1f)</ID>
-    <ID>MaxLineLength:WorkoutScreen.kt$TableCell(text = summary.repPeakVelocities.getOrNull(index)?.let { "%.2f".format(it.value) } ?: "-", weight = 1f)</ID>
-    <ID>MaxLineLength:WorkoutScreen.kt$TableCell(text = summary.repRangeOfMotion.getOrNull(index)?.let { "%.2f m".format(it.value) } ?: "-", weight = 1f)</ID>
-    <ID>MaxLineLength:WorkoutScreen.kt$TableCell(text = summary.repVelocities.getOrNull(index)?.let { "%.2f".format(it.value) } ?: "-", weight = 1f)</ID>
     <ID>MaxLineLength:WorkoutScreen.kt$if</ID>
-    <ID>MaxLineLength:WorkoutScreen.kt$stringResource(R.string.set_summary_reps_format, summary.completedReps.value, summary.targetReps.value)</ID>
     <ID>MaxLineLength:WorkoutViewModel.kt$WorkoutViewModel$"${if (prescription.isExplosiveConcentric) "X" else prescription.concentricSeconds.toInt().toString()}-"</ID>
     <ID>MaxLineLength:WorkoutViewModel.kt$WorkoutViewModel$logger.i(TAG, "Calibration data loaded: pixelsPerMeter=${calibration?.pixelsPerMeter}, isCalibrated=${calibration != null}")</ID>
     <ID>MaxLineLength:WorkoutViewModel.kt$WorkoutViewModel$logger.i(TAG, "Jump: dip %.1f cm, peak %.1f cm above standing".format(it.countermovementCm, it.peakRiseCm))</ID>
