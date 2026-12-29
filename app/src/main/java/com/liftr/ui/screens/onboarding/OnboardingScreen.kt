@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Camera
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material.icons.filled.WavingHand
@@ -100,9 +99,9 @@ fun OnboardingScreen(
                         body = stringResource(R.string.onboarding_welcome_body_v2)
                     )
                     1 -> OnboardingPage(
-                        icon = Icons.Default.Camera,
                         title = stringResource(R.string.onboarding_camera_title),
-                        body = stringResource(R.string.onboarding_camera_body_v2)
+                        body = stringResource(R.string.onboarding_camera_body_v2),
+                        picture = { PhonePlacementDrawing() }
                     )
                     2 -> OnboardingPage(
                         icon = Icons.Default.Straighten,
@@ -183,11 +182,27 @@ fun OnboardingScreen(
 }
 
 @Composable
-private fun OnboardingPage(
-    icon: ImageVector,
-    title: String,
-    body: String
-) {
+private fun OnboardingPage(icon: ImageVector, title: String, body: String) {
+    OnboardingPage(title, body) {
+        Box(
+            modifier = Modifier
+                .size(140.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(68.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun OnboardingPage(title: String, body: String, picture: @Composable () -> Unit) {
     // The pager gives each page a bounded height. The column is at least that tall so the
     // content stays centred, and it scrolls when a large font or landscape leaves less room.
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -200,20 +215,7 @@ private fun OnboardingPage(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(140.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(68.dp)
-                )
-            }
+            picture()
             Spacer(Modifier.height(32.dp))
             Text(
                 text = title,

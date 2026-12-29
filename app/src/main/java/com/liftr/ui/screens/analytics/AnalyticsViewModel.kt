@@ -25,11 +25,15 @@ class AnalyticsViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(AnalyticsState())
     val uiState: StateFlow<AnalyticsState> = _uiState.asStateFlow()
 
+    /** Until the person chooses, or the last exercise is known, the first load looks it up. */
+    private var exerciseChosen = false
+
     init {
         loadAnalytics()
     }
 
     fun setExerciseFilter(exerciseType: ExerciseType?) {
+        exerciseChosen = true
         _uiState.update { it.copy(selectedExercise = exerciseType) }
         loadAnalytics()
     }
@@ -48,15 +52,17 @@ class AnalyticsViewModel @Inject constructor(
         loadJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, loadFailed = false) }
             try {
-                val summary = getAnalyticsSummaryUseCase(
-                    GetAnalyticsSummaryUseCase.Params(
-                        exerciseType = state.selectedExercise,
-                        timeRange = state.selectedTimeRange
-                    )
-                )
+                var exercise = state.selectedExercise
+                var summary = summaryFor(exercise, state.selectedTimeRange)
+                if (!exerciseChosen) {
+                    exerciseChosen = true
+                    exercise = summary.lastExercise()
+                    if (exercise != null) summary = summaryFor(exercise, state.selectedTimeRange)
+                }
                 _uiState.update {
                     it.copy(
                         isLoading = false,
+                        selectedExercise = exercise,
                         summary = summary
                     )
                 }
@@ -70,6 +76,14 @@ class AnalyticsViewModel @Inject constructor(
             }
         }
     }
+
+    private suspend fun summaryFor(exercise: ExerciseType?, timeRange: TimeRange) =
+        getAnalyticsSummaryUseCase(GetAnalyticsSummaryUseCase.Params(exercise, timeRange))
+
+    /** The one trained last. Sets typed in by hand measured nothing, so they have no charts to open on. */
+    private fun AnalyticsSummary.lastExercise(): ExerciseType? =
+        recentWorkouts.sortedByDescending { it.date }
+            .firstNotNullOfOrNull { workout -> workout.sets.lastOrNull { !it.isManual }?.exerciseType }
 }
 
 data class AnalyticsState(

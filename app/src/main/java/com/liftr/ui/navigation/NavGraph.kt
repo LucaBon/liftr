@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
@@ -63,13 +64,7 @@ fun NavGraph(
         return
     }
 
-    val startDestination = remember(resolvedOnboarding, resolvedCalibrated) {
-        when {
-            !resolvedOnboarding -> Screen.Onboarding.route
-            resolvedCalibrated -> Screen.Home.route
-            else -> Screen.Calibration.route
-        }
-    }
+    val startDestination = rememberStartDestination(resolvedOnboarding, resolvedCalibrated)
 
     NavHost(
         navController = navController,
@@ -194,6 +189,21 @@ fun NavGraph(
         }
     }
 }
+
+/**
+ * Where the app opens, decided once. The flags change while the app is in use: replaying the
+ * introduction from Settings clears the first one, and a start that followed it would rebuild the
+ * graph, drop the screens behind and leave no Settings to go back to.
+ */
+@Composable
+internal fun rememberStartDestination(onboardingCompleted: Boolean, calibrated: Boolean): String =
+    rememberSaveable {
+        when {
+            !onboardingCompleted -> Screen.Onboarding.route
+            calibrated -> Screen.Home.route
+            else -> Screen.Calibration.route
+        }
+    }
 
 /**
  * Shared screen-transition spec. Forward navigation slides the new screen in

@@ -227,6 +227,8 @@
     <string name="analytics_title">Progress</string>
     <string name="analytics_stat_workouts">Workouts</string>
     <string name="analytics_all_exercises">All</string>
+    <string name="analytics_filter_exercise">Exercise</string>
+    <string name="analytics_filter_period">Period</string>
     <string name="analytics_personal_records">Personal records</string>
     <string name="analytics_velocity_trend">Speed over time (m/s)</string>
     <string name="analytics_volume">Weight lifted per week (kg)</string>
