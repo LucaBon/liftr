@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Body measurements screen -->
-    <string name="body_title">Misure del corpo</string>
-    <string name="body_none_title">Nessuna misura del corpo</string>
-    <string name="body_none_text">Per prenderle con la fotocamera vai nelle Impostazioni e tocca “Misura il corpo”.</string>
+    <string name="body_title">Altezza e misure</string>
+    <string name="body_none_text">Per iniziare basta l\'altezza. Misurare braccia, gambe e busto rende più precise distanze e forze.</string>
     <string name="body_section_general">Generali</string>
     <string name="body_height_cm">Altezza (cm)</string>
     <string name="body_weight_kg">Peso corporeo (kg), facoltativo</string>

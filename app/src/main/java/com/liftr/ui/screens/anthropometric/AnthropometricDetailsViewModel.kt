@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.liftr.R
 import com.liftr.domain.model.AnthropometricData
+import com.liftr.domain.model.CalibrationData
 import com.liftr.domain.repository.CalibrationRepository
 import com.liftr.ui.common.formatCm
 import com.liftr.ui.common.formatWeightInput
@@ -15,7 +16,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -32,39 +33,46 @@ class AnthropometricDetailsViewModel @Inject constructor(
         loadAnthropometricData()
     }
 
+    /**
+     * The measurements can change while this screen waits behind the camera or the height one.
+     * New ones replace what was typed here; coming back without new ones leaves it alone.
+     */
     private fun loadAnthropometricData() {
         viewModelScope.launch {
-            val calibrationData = calibrationRepository.getCalibrationData().first()
-            val anthropometricData = calibrationData?.anthropometricData
+            calibrationRepository.getCalibrationData().distinctUntilChanged().collect(::show)
+        }
+    }
 
-            if (anthropometricData != null) {
-                // Convert measurements to centimeters for user display
-                val outOfRange = storedOutOfRange(anthropometricData)
-                _uiState.value = _uiState.value.copy(
-                    userHeight = formatCm(anthropometricData.userHeight),
-                    neckHeight = formatCm(anthropometricData.getNeckHeight()),
-                    torsoHeight = formatCm(anthropometricData.getTorsoHeight()),
-                    upperLegHeight = formatCm(anthropometricData.getUpperLegHeight()),
-                    lowerLegHeight = formatCm(anthropometricData.getLowerLegHeight()),
-                    shoulderWidth = formatCm(anthropometricData.getShoulderWidth()),
-                    hipWidth = formatCm(anthropometricData.getHipWidth()),
-                    upperArmLength = formatCm(anthropometricData.getUpperArmLength()),
-                    forearmLength = formatCm(anthropometricData.getForearmLength()),
-                    thighLength = formatCm(anthropometricData.getThighLength()),
-                    shinLength = formatCm(anthropometricData.getShinLength()),
-                    userWeight = anthropometricData.userWeight?.let { formatWeightInput(it) } ?: "",
-                    hasData = true,
-                    captureQuality = anthropometricData.captureQuality,
-                    alignmentWarning = anthropometricData.alignmentIssue?.warningRes
-                        ?: R.string.alignment_warning_generic.takeIf { anthropometricData.alignmentMessage != null },
-                    originalData = anthropometricData,
-                    storedOutOfRange = outOfRange,
-                    hints = outOfRange
-                )
-            } else {
-                // No anthropometric data available
-                _uiState.value = _uiState.value.copy(hasData = false)
-            }
+    private fun show(calibrationData: CalibrationData?) {
+        val anthropometricData = calibrationData?.anthropometricData
+        val savedHeightCm = calibrationData?.let { formatCm(it.userHeight) }
+        if (anthropometricData == null) {
+            _uiState.value = AnthropometricDetailsState(savedHeightCm = savedHeightCm)
+        } else if (anthropometricData != _uiState.value.originalData) {
+            // Convert measurements to centimeters for user display
+            val outOfRange = storedOutOfRange(anthropometricData)
+            _uiState.value = AnthropometricDetailsState(
+                savedHeightCm = savedHeightCm,
+                userHeight = formatCm(anthropometricData.userHeight),
+                neckHeight = formatCm(anthropometricData.getNeckHeight()),
+                torsoHeight = formatCm(anthropometricData.getTorsoHeight()),
+                upperLegHeight = formatCm(anthropometricData.getUpperLegHeight()),
+                lowerLegHeight = formatCm(anthropometricData.getLowerLegHeight()),
+                shoulderWidth = formatCm(anthropometricData.getShoulderWidth()),
+                hipWidth = formatCm(anthropometricData.getHipWidth()),
+                upperArmLength = formatCm(anthropometricData.getUpperArmLength()),
+                forearmLength = formatCm(anthropometricData.getForearmLength()),
+                thighLength = formatCm(anthropometricData.getThighLength()),
+                shinLength = formatCm(anthropometricData.getShinLength()),
+                userWeight = anthropometricData.userWeight?.let { formatWeightInput(it) } ?: "",
+                hasData = true,
+                captureQuality = anthropometricData.captureQuality,
+                alignmentWarning = anthropometricData.alignmentIssue?.warningRes
+                    ?: R.string.alignment_warning_generic.takeIf { anthropometricData.alignmentMessage != null },
+                originalData = anthropometricData,
+                storedOutOfRange = outOfRange,
+                hints = outOfRange
+            )
         }
     }
 
@@ -243,6 +251,8 @@ data class AnthropometricDetailsState(
     val shinLength: String = "",
     val userWeight: String = "",
     val hasData: Boolean = false,
+    /** The height in use, also when nothing else was measured; null before it is known. */
+    val savedHeightCm: String? = null,
     val captureQuality: com.liftr.domain.model.CalibrationQuality = com.liftr.domain.model.CalibrationQuality.NONE,
     @StringRes val alignmentWarning: Int? = null,
     val originalData: AnthropometricData? = null,

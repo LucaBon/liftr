@@ -17,13 +17,6 @@
     <string name="settings_recalibrate_desc">Cambia la tua altezza e la larghezza delle spalle</string>
     <string name="settings_capture_body">Misura il corpo</string>
     <string name="settings_capture_body_desc">Usa la fotocamera per misurare braccia, gambe e busto</string>
-    <string name="settings_view_measurements">Misure del corpo</string>
-    <string name="settings_view_measurements_desc">Guarda le tue misure e correggile a mano</string>
-    <string name="settings_section_exercise">Esercizi</string>
-    <string name="settings_back_squat_depth">Profondità del back squat</string>
-    <string name="settings_front_squat_depth">Profondità del front squat</string>
-    <string name="settings_air_squat_depth">Profondità dello squat a corpo libero</string>
-    <string name="settings_depth_type_label">Quanto scendere</string>
     <string name="settings_threshold_label">Limite</string>
 
     <!-- Home Screen -->
@@ -95,7 +88,6 @@
     <string name="video_recording_subtitle">Serie registrata \u00B7 %1$s</string>
     <string name="video_play">Riproduci</string>
     <string name="video_pause">Pausa</string>
-    <string name="analysis_settings_title">Analisi dei video</string>
 
     <!-- Annotated Video (Feature 09) -->
     <string name="settings_annotated_video_title">Video con i tuoi numeri</string>
@@ -153,7 +145,6 @@
     <string name="vbt_velocity_loss_label">Rallentato del %d%%</string>
     <string name="vbt_stop_alert_title">HAI RALLENTATO PIÙ DEL %d%%</string>
     <string name="vbt_stop_alert_message">Valuta se chiudere la serie</string>
-    <string name="vbt_settings_title">Velocità durante la serie</string>
     <string name="vbt_zones_enabled">Colori della velocità</string>
     <string name="vbt_zones_enabled_description">Colora la velocità sullo schermo in base allo sforzo</string>
     <string name="vbt_velocity_loss_threshold">Avviso di rallentamento</string>
@@ -295,7 +286,6 @@
     <string name="rest_timer_extend">+30 s</string>
 
     <!-- Tempo Training -->
-    <string name="tempo_settings_title">Ritmo della ripetizione</string>
     <string name="tempo_mode_enabled">Allenati con un ritmo</string>
     <string name="tempo_mode_enabled_description">Scegli quanti secondi durano discesa, pausa e salita. Dopo la serie, il punteggio del ritmo dice quanto ti sei avvicinato.</string>
     <string name="tempo_eccentric_label">Giù</string>
@@ -316,12 +306,10 @@
     <string name="tempo_phase_top">In alto</string>
 
     <!-- Rest Timer Settings -->
-    <string name="set_control_settings_title">Fine della serie</string>
     <string name="auto_stop_on_target_reps">Ferma alle ripetizioni previste</string>
     <string name="auto_stop_on_target_reps_description">Chiude la serie da sola quando arrivi alle ripetizioni previste</string>
     <string name="depth_insufficient_cue">Scendi di più</string>
 
-    <string name="rest_timer_settings_title">Riposo</string>
     <string name="rest_timer_enabled">Conto alla rovescia del riposo</string>
     <string name="rest_timer_enabled_description">Parte da solo dopo ogni serie</string>
     <string name="rest_timer_default_duration">Durata del riposo</string>

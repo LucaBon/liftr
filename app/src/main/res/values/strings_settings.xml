@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings: everyday ones first, the rest under "Advanced" -->
+    <string name="settings_body_desc">They turn what the camera sees into real distances</string>
+    <string name="settings_squat_depth">Squat depth</string>
+    <string name="settings_squat_depth_desc">How deep a rep has to go to count as complete</string>
+    <string name="settings_advanced">Advanced</string>
+    <string name="settings_advanced_desc">Plate size, volume key, tempo, voice</string>
+    <string name="body_height_value">%1$s cm</string>
+    <string name="body_measure_with_camera">Measure with the camera</string>
+</resources>

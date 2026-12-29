@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Body measurements screen -->
-    <string name="body_title">Body measurements</string>
-    <string name="body_none_title">No body measurements yet</string>
-    <string name="body_none_text">To take them with the camera, go to Settings and tap “Measure your body”.</string>
+    <string name="body_title">Height and measurements</string>
+    <string name="body_none_text">The height is enough to start. Measuring your arms, legs and torso makes distances and forces more precise.</string>
     <string name="body_section_general">General</string>
     <string name="body_height_cm">Height (cm)</string>
     <string name="body_weight_kg">Body weight (kg), optional</string>

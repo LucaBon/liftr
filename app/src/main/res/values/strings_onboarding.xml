@@ -3,10 +3,9 @@
     <!-- Onboarding copy: a set is recorded first, then analyzed -->
     <string name="onboarding_welcome_body_v2">Liftr measures your lifts and jumps with the phone\'s camera. Record a set and see your reps, the speed of the bar and a score for each rep. Nothing leaves your phone.</string>
     <string name="onboarding_camera_body_v2">Place your phone 2 to 3 meters away, at hip height, so that it sees you from the side. Rest it on something steady and avoid strong light behind you.</string>
-    <string name="onboarding_calibration_body_v2">Next, Liftr asks for your height, and your shoulder width if you know it, to turn what the camera sees into real distances. You can skip this and enter them later in Settings, under Height.</string>
+    <string name="onboarding_calibration_body_v2">Next, Liftr asks for your height, and your shoulder width if you know it, to turn what the camera sees into real distances. You can skip this and enter them later in Settings, under Height and measurements.</string>
     <string name="onboarding_first_set_body_v2">Choose the exercise, enter the weight and tap Start recording. When the set is over tap Stop &amp; analyze: a moment later you see your reps, their speed and what to improve.</string>
 
     <!-- Calibration screen -->
     <string name="calibration_shoulder_width_label_optional">Shoulder width (cm), optional</string>
-    <string name="calibration_update_button">Update</string>
 </resources>

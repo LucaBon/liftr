@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.lifecycle.viewModelScope
 import com.liftr.data.local.preferences.SettingsDataStore
 import com.liftr.data.repository.CalibrationRepositoryImpl
 import com.liftr.domain.model.AnthropometricData
@@ -37,6 +38,7 @@ class AnthropometricDetailsViewModelTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
+    private val models = mutableListOf<AnthropometricDetailsViewModel>()
     private lateinit var scope: CoroutineScope
     private lateinit var prefs: DataStore<Preferences>
     private lateinit var store: SettingsDataStore
@@ -58,6 +60,8 @@ class AnthropometricDetailsViewModelTest {
 
     @After
     fun tearDown() {
+        // They keep watching the store: stop them while there is still a main dispatcher.
+        models.forEach { it.viewModelScope.cancel() }
         Dispatchers.resetMain()
         scope.cancel()
     }
@@ -79,12 +83,29 @@ class AnthropometricDetailsViewModelTest {
     }
 
     private suspend fun openAndSave(edit: (AnthropometricDetailsViewModel) -> Unit) {
-        val vm = AnthropometricDetailsViewModel(repo)
+        val vm = AnthropometricDetailsViewModel(repo).also { models += it }
         withTimeout(TIMEOUT_MS) { vm.uiState.first { it.hasData } }
         edit(vm)
         val saved = CompletableDeferred<Unit>()
         vm.onSave { saved.complete(Unit) }
         withTimeout(TIMEOUT_MS) { saved.await() }
+    }
+
+    @Test
+    fun `measurements taken while the screen waits are shown, and typed text is kept until then`() = runBlocking {
+        repo.saveCalibration(CalibrationData.fromUserInput(heightCm = 178f))
+        val vm = AnthropometricDetailsViewModel(repo).also { models += it }
+        withTimeout(TIMEOUT_MS) { vm.uiState.first { it.savedHeightCm == "178" } }
+        assertEquals("only a height so far", false, vm.uiState.value.hasData)
+
+        repo.saveAnthropometricData(AnthropometricData.getDefaultRatios(1.80f, 82.5f))
+        withTimeout(TIMEOUT_MS) { vm.uiState.first { it.hasData && it.userHeight == "180" } }
+
+        vm.onUserWeightChanged("90")
+        assertEquals("90", vm.uiState.value.userWeight)
+        repo.saveAnthropometricData(AnthropometricData.getDefaultRatios(1.82f, 82.5f))
+        val refreshed = withTimeout(TIMEOUT_MS) { vm.uiState.first { it.userHeight == "182" } }
+        assertEquals("82.5", refreshed.userWeight)
     }
 
     @Test
@@ -194,7 +215,7 @@ class AnthropometricDetailsViewModelTest {
         }
         val vm = AnthropometricDetailsViewModel(
             CalibrationRepositoryImpl(SettingsDataStore(failing), mockk(relaxed = true))
-        )
+        ).also { models += it }
         withTimeout(TIMEOUT_MS) { vm.uiState.first { it.hasData } }
         vm.onShoulderWidthChanged("43")
         var completed = false

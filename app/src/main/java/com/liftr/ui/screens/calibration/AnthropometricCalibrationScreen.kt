@@ -31,6 +31,7 @@ import com.liftr.domain.model.CalibrationQuality
 import com.liftr.ui.common.CameraPermissionButton
 import com.liftr.ui.common.labelRes
 import com.liftr.ui.components.CenterAlignmentGuide
+import com.liftr.ui.components.common.BackTopBar
 import com.liftr.util.OrientationMode
 import com.liftr.util.rememberOrientation
 import com.liftr.vision.camera.CameraManager
@@ -46,7 +47,7 @@ import javax.inject.Inject
 @Composable
 fun AnthropometricCalibrationScreen(
     onComplete: () -> Unit,
-    onSkip: () -> Unit,
+    onNavigateBack: () -> Unit,
     viewModel: AnthropometricCalibrationViewModel = hiltViewModel(),
     cameraManager: CameraManager = hiltViewModel<AnthropometricCameraViewModel>().cameraManager
 ) {
@@ -60,7 +61,9 @@ fun AnthropometricCalibrationScreen(
         onDispose { view.keepScreenOn = false }
     }
 
-    Scaffold {  paddingValues ->
+    Scaffold(
+        topBar = { BackTopBar(stringResource(R.string.settings_capture_body), onNavigateBack) }
+    ) { paddingValues ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -151,16 +154,6 @@ fun AnthropometricCalibrationScreen(
                             )
                         }
                     }
-
-                    // Skip button
-                    if (!uiState.isCapturing) {
-                        TextButton(
-                            onClick = onSkip,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(stringResource(R.string.skip_button))
-                        }
-                    }
                 }
 
                 // Success dialog
@@ -194,12 +187,6 @@ fun AnthropometricCalibrationScreen(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     CameraPermissionButton(cameraPermissionState)
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    TextButton(onClick = onSkip) {
-                        Text(stringResource(R.string.skip_button))
-                    }
                 }
             }
         }
