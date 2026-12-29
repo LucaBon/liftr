@@ -252,6 +252,9 @@ dependencies {
     // dependency resolution, so a clean offline machine fails on first run.
     testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation("androidx.test:core:1.5.0")
+    // Compose layout tests on Robolectric; the version comes from the BOM.
+    testImplementation(platform("androidx.compose:compose-bom:2024.02.00"))
+    testImplementation("androidx.compose.ui:ui-test-junit4")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")

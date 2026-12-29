@@ -102,4 +102,16 @@
     <string name="settings_plate_diameter_error">Inserisci un valore tra %1$d e %2$d cm</string>
     <string name="deadlift_torso_lean">Il busto si inclina in avanti</string>
     <string name="failed_analysis_finishing">Sto finendo l\'analisi precedente</string>
+    <string name="set_summary_issue_tip">Prova così: %1$s</string>
+    <plurals name="set_summary_issue_reps">
+        <item quantity="one">%1$s (ripetizione %2$s)</item>
+        <item quantity="other">%1$s (ripetizioni %2$s)</item>
+    </plurals>
+    <string name="video_deleted_on_close">Se non lo salvi, viene eliminato quando chiudi il riepilogo</string>
+    <string name="video_unsaved_title">Salvare il video?</string>
+    <string name="video_unsaved_message">Il video di questa serie viene eliminato quando chiudi il riepilogo. La serie resta registrata.</string>
+    <string name="video_unsaved_save">Salva e chiudi</string>
+    <string name="video_unsaved_delete">Elimina video</string>
+    <string name="video_saved_to_gallery">Salvato nella galleria</string>
+    <string name="camera_permission_manual_hint">Senza fotocamera puoi comunque registrare le serie con l\'inserimento manuale.</string>
 </resources>

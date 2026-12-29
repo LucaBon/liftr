@@ -176,6 +176,13 @@ data class WorkoutState(
     /** A set is being recorded or about to be: nothing may open over it. */
     val setRunningOrStarting: Boolean get() = isVideoRecording || isRecording || countdownSecondsLeft != null
 
+    /**
+     * Closing the summary would delete an annotated export the athlete asked for and has not
+     * saved. A plain recording comes with every set, so it only gets the note on its card.
+     */
+    val unsavedAnnotatedVideo: Boolean
+        get() = playbackIsAnnotated && annotatedVideo?.savedToGallery == false
+
     /** Start would be offered: camera mode, no summary open, nothing recording. */
     val canStartSet: Boolean get() = !isManualEntryMode && !isSummaryOpen && !isVideoRecording && !isRecording
 
@@ -237,10 +244,12 @@ data class PendingSetResult(
  *
  * @property path Absolute path to the app-private MP4
  * @property sizeBytes File size used to show an estimate in the preview card
+ * @property savedToGallery A copy is in the gallery, so closing the summary loses nothing
  */
 data class AnnotatedVideoInfo(
     val path: String,
-    val sizeBytes: Long
+    val sizeBytes: Long,
+    val savedToGallery: Boolean = false
 )
 
 /**

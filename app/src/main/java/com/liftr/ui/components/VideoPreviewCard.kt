@@ -64,7 +64,8 @@ fun VideoPreviewCard(
     onSaveToGallery: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
-    isAnnotated: Boolean = false
+    isAnnotated: Boolean = false,
+    savedToGallery: Boolean = false
 ) {
     val thumbnail by produceState<ImageBitmap?>(initialValue = null, videoPath) {
         value = withContext(Dispatchers.IO) { extractThumbnail(videoPath) }
@@ -92,6 +93,15 @@ fun VideoPreviewCard(
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
+            )
+            // The file is deleted with the summary: say so while it can still be saved.
+            Text(
+                text = stringResource(
+                    if (savedToGallery) R.string.video_saved_to_gallery else R.string.video_deleted_on_close
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSecondaryContainer
             )
 
             Spacer(Modifier.height(12.dp))

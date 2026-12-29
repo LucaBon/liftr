@@ -1644,6 +1644,14 @@ class WorkoutViewModel @Inject constructor(
     }
 
     private var gallerySaveInProgress = false
+    private var dismissAfterGallerySave = false
+
+    /** Copy the video into the gallery, then close the summary; a failed copy leaves it open. */
+    fun saveVideoAndDismissSummary() {
+        if (_uiState.value.annotatedVideo == null) return dismissSummary()
+        dismissAfterGallerySave = true
+        saveAnnotatedVideoToGallery()  // a copy already running closes the summary when it ends
+    }
 
     /** Copy the annotated workout video into the device gallery. */
     fun saveAnnotatedVideoToGallery() {
@@ -1661,9 +1669,24 @@ class WorkoutViewModel @Inject constructor(
                 } else {
                     context.getString(R.string.video_save_failed)
                 }
-                _uiState.update { it.copy(videoMessage = message) }
+                _uiState.update {
+                    // The summary on screen may be another set's by now.
+                    val video = it.annotatedVideo
+                    it.copy(
+                        videoMessage = message,
+                        annotatedVideo = if (saved && video?.path == info.path) {
+                            video.copy(savedToGallery = true)
+                        } else {
+                            video
+                        }
+                    )
+                }
+                if (saved && dismissAfterGallerySave && _uiState.value.annotatedVideo?.path == info.path) {
+                    dismissSummary()
+                }
             } finally {
                 gallerySaveInProgress = false
+                dismissAfterGallerySave = false
             }
         }
     }
