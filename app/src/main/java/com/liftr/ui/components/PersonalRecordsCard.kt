@@ -5,7 +5,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -14,11 +13,11 @@ import com.liftr.R
 import com.liftr.domain.model.ExerciseType
 import com.liftr.domain.model.PersonalRecord
 import com.liftr.domain.model.PersonalRecordType
+import com.liftr.ui.common.formatDate
 import com.liftr.ui.common.label
+import com.liftr.ui.common.labelRes
 import com.liftr.ui.theme.PrGold
-import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 @Composable
 fun PersonalRecordsCard(
@@ -28,8 +27,6 @@ fun PersonalRecordsCard(
     modifier: Modifier = Modifier
 ) {
     if (records.isEmpty()) return
-
-    val dateFormat = remember { SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()) }
 
     Card(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -63,7 +60,7 @@ fun PersonalRecordsCard(
                                 )
                             }
                             Text(
-                                text = dateFormat.format(Date(record.date)),
+                                text = formatDate(Date(record.date)),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -98,5 +95,5 @@ fun recordLabel(record: PersonalRecord): String =
     if (record.type == PersonalRecordType.FASTEST_REP && record.exerciseType == ExerciseType.LOADED_JUMP) {
         stringResource(R.string.pr_label_fastest_takeoff)
     } else {
-        record.type.displayName
+        stringResource(record.type.labelRes)
     }

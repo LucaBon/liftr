@@ -2,6 +2,17 @@ package com.liftr.domain.model
 
 import kotlinx.serialization.Serializable
 
+/** What went wrong with a measurement; the app names each one in its own language. */
+enum class MeasurementIssueKind {
+    ANKLES_HIDDEN,
+    HIP_WIDTH_UNREALISTIC,
+    KNEE_WIDTH_UNREALISTIC,
+    UPPER_ARM_HIDDEN,
+    UPPER_ARM_UNREALISTIC,
+    FOREARM_HIDDEN,
+    FOREARM_UNREALISTIC
+}
+
 /**
  * Measurement issues detected during capture
  */
@@ -9,7 +20,9 @@ import kotlinx.serialization.Serializable
 data class MeasurementIssue(
     val measurement: String,      // e.g., "Upper Arm", "Hip Width"
     val issue: String,            // e.g., "Elbow not visible", "Value out of range (3.2x height)"
-    val usedFallback: Boolean     // Whether a fallback value was used
+    val usedFallback: Boolean,    // Whether a fallback value was used
+    /** Null for issues stored before kinds existed. */
+    val kind: MeasurementIssueKind? = null
 )
 
 /**
@@ -47,7 +60,9 @@ data class AnthropometricData(
     val captureQuality: CalibrationQuality = CalibrationQuality.OPTIMAL,
     val userHeight: Float,                // Total height in meters (reference for ratios)
     val alignmentMessage: String? = null, // Optional message about camera alignment during capture
-    val measurementIssues: List<MeasurementIssue> = emptyList()  // Issues detected during measurement
+    val measurementIssues: List<MeasurementIssue> = emptyList(),  // Issues detected during measurement
+    /** The issue [alignmentMessage] describes; null when aligned or stored before it existed. */
+    val alignmentIssue: AlignmentIssue? = null
 ) {
     companion object {
         /**

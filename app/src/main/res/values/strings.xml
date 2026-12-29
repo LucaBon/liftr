@@ -4,49 +4,46 @@
 
     <!-- Calibration Screen -->
     <string name="calibration_title">Welcome to Liftr</string>
-    <string name="calibration_description">Enter your height to calibrate distance measurements. Height is used because it remains constant regardless of camera angle (frontal or side view).</string>
-    <string name="height_label">Your Height (cm)</string>
-    <string name="shoulder_width_label">Shoulder Width (cm)</string>
+    <string name="calibration_description">Enter your height: the app uses it to turn what the camera sees into real distances and speeds.</string>
+    <string name="height_label">Your height (cm)</string>
     <string name="continue_button">Continue</string>
     <string name="skip_button">Skip for now</string>
 
     <!-- Settings Screen -->
     <string name="settings_back">Back</string>
-    <string name="settings_section_calibration">Calibration</string>
-    <string name="settings_recalibrate">Re-calibrate</string>
-    <string name="settings_recalibrate_desc">Update your height and shoulder width measurements</string>
-    <string name="settings_capture_body">Capture Body Measurements</string>
-    <string name="settings_capture_body_desc">Use camera to capture detailed body proportions</string>
-    <string name="settings_view_measurements">View/Edit Measurements</string>
-    <string name="settings_view_measurements_desc">View and manually adjust your body measurements</string>
-    <string name="settings_section_exercise">Exercise Settings</string>
-    <string name="settings_back_squat_depth">Back Squat Depth</string>
-    <string name="settings_front_squat_depth">Front Squat Depth</string>
-    <string name="settings_air_squat_depth">Air Squat Depth</string>
-    <string name="settings_depth_type_label">Depth Type</string>
-    <string name="settings_threshold_label">Threshold</string>
+    <string name="settings_section_calibration">Your body</string>
+    <string name="settings_recalibrate">Height</string>
+    <string name="settings_recalibrate_desc">Change your height and shoulder width</string>
+    <string name="settings_capture_body">Measure your body</string>
+    <string name="settings_capture_body_desc">Use the camera to measure your arms, legs and torso</string>
+    <string name="settings_view_measurements">Body measurements</string>
+    <string name="settings_view_measurements_desc">See your measurements and correct them by hand</string>
+    <string name="settings_section_exercise">Exercises</string>
+    <string name="settings_back_squat_depth">Back squat depth</string>
+    <string name="settings_front_squat_depth">Front squat depth</string>
+    <string name="settings_air_squat_depth">Air squat depth</string>
+    <string name="settings_depth_type_label">How deep</string>
+    <string name="settings_threshold_label">Limit</string>
 
     <!-- Home Screen -->
-    <string name="home_title">Liftr</string>
-    <string name="start_workout">Start Workout</string>
-    <string name="view_history">View History</string>
+    <string name="start_workout">Start workout</string>
     <string name="settings">Settings</string>
     <string name="home_ready_eyebrow">Let\'s train</string>
     <string name="home_ready_title">Ready to lift</string>
-    <string name="home_last_workout">Last Workout</string>
+    <string name="home_last_workout">Last workout</string>
     <string name="home_stat_sets">Sets</string>
     <string name="home_stat_reps">Reps</string>
-    <string name="home_stat_avg_vel">Avg Vel</string>
+    <string name="home_stat_avg_vel">Average speed</string>
     <string name="home_empty_title">Ready to lift?</string>
     <string name="home_empty_subtitle">Start your first workout to track your progress</string>
     <string name="nav_history">History</string>
 
     <!-- History Screen -->
-    <string name="history_title">Workout History</string>
+    <string name="history_title">Workout history</string>
     <string name="history_empty_title">No workouts yet</string>
-    <string name="history_empty_subtitle">Complete a workout session to see your history here.</string>
-    <string name="history_stat_peak_vel">Peak Vel</string>
-    <string name="history_delete_title">Delete Workout</string>
+    <string name="history_empty_subtitle">Finish a workout and it will appear here.</string>
+    <string name="history_stat_peak_vel">Top speed</string>
+    <string name="history_delete_title">Delete workout</string>
     <string name="history_delete_message">Are you sure you want to delete this workout? This can\'t be undone.</string>
     <string name="content_desc_delete_workout">Delete workout</string>
 
@@ -56,28 +53,28 @@
 
     <!-- Workout Screen -->
     <string name="workout_title">Workout</string>
-    <string name="pose_detection_unavailable">Camera tracking isn\'t available on this device. You can still log sets with Manual Entry.</string>
-    <string name="select_exercise">Select Exercise</string>
+    <string name="pose_detection_unavailable">This device can\'t track you with the camera. You can still enter your sets by hand.</string>
     <string name="weight_label">Weight (kg)</string>
-    <string name="target_reps">Target Reps</string>
-    <string name="start_recording">Start Recording</string>
-    <string name="stop_recording">Stop Recording</string>
-    <string name="stop_and_analyze">Stop &amp; Analyze</string>
-    <string name="complete_set">Complete Set</string>
+    <string name="target_reps">Target reps</string>
+    <string name="start_recording">Start recording</string>
+    <string name="stop_recording">Stop recording</string>
+    <string name="stop_and_analyze">Stop &amp; analyze</string>
 
     <!-- Post-Exercise Analysis (Feature 17) -->
-    <string name="analysis_mode_post_title">Record &amp; Analyze</string>
-    <string name="analysis_mode_post_subtitle">We\'ll record your set and review every rep with a high-accuracy model right after you stop.</string>
-    <string name="analysis_mode_realtime_title">Live Tracking</string>
-    <string name="analysis_mode_realtime_subtitle">Reps, velocity and form feedback are tracked live as you lift.</string>
+    <string name="analysis_mode_post_title">Record &amp; analyze</string>
+    <string name="analysis_mode_post_subtitle">Record your set. As soon as you stop, the app checks every rep.</string>
+    <string name="analysis_mode_realtime_title">Live tracking</string>
+    <string name="analysis_mode_realtime_subtitle">Reps, speed and form are followed live while you lift.</string>
     <string name="recording_label">REC</string>
     <string name="analysis_in_progress_title">Analyzing your set…</string>
-    <string name="analysis_in_progress_subtitle">Reviewing the recording frame by frame. This takes a few seconds.</string>
-    <string name="analysis_frames_processed">%1$d / %2$d frames</string>
-    <string name="analysis_reps_detected">%1$d reps detected</string>
-    <string name="analysis_dismiss_banner">Dismiss analysis progress</string>
-    <string name="analysis_continue_workout">Continue workout</string>
-    <string name="analysis_complete_snackbar">Set analysis complete</string>
+    <plurals name="analysis_reps_detected">
+        <item quantity="one">%1$d rep found</item>
+        <item quantity="other">%1$d reps found</item>
+    </plurals>
+    <string name="analysis_dismiss_banner">Hide analysis progress</string>
+    <string name="analysis_percent_done">%1$d%% done</string>
+    <string name="analysis_continue_workout">Hide</string>
+    <string name="analysis_complete_snackbar">Set logged and analyzed</string>
     <string name="analysis_view_results">View results</string>
     <string name="analysis_paused_recording">Paused while you record, resumes when you stop</string>
     <plurals name="session_recovered">
@@ -95,301 +92,218 @@
     <string name="video_recording_subtitle">Recorded set \u00B7 %1$s</string>
     <string name="video_play">Play</string>
     <string name="video_pause">Pause</string>
-    <string name="analysis_settings_title">Analysis Mode</string>
-    <string name="analysis_post_enabled">Post-exercise analysis</string>
-    <string name="analysis_post_enabled_description">Record the set first, then analyze it with a slower, more accurate model for better metrics.</string>
-    <string name="analysis_rep_counter_enabled">Live rep counter while recording</string>
-    <string name="analysis_rep_counter_description">Show an approximate rep count on screen during recording. Final results still come from the post-exercise analysis.</string>
+    <string name="analysis_settings_title">Video analysis</string>
 
     <!-- Annotated Video (Feature 09) -->
-    <string name="settings_annotated_video_title">Shareable annotated video</string>
-    <string name="settings_annotated_video_description">After analysis, render a video with the skeleton, velocity and rep counter burned in so you can share it. Adds a little processing time and storage.</string>
-    <string name="video_ready_title">Workout video ready</string>
-    <string name="video_ready_subtitle">Skeleton &amp; metrics burned in \u00B7 %1$s</string>
+    <string name="settings_annotated_video_title">Video with your numbers</string>
+    <string name="settings_annotated_video_description">After the analysis, also make a video that shows your movement, speed and reps, ready to share. It takes some extra time and space.</string>
+    <string name="video_ready_title">Video ready</string>
+    <string name="video_ready_subtitle">With movement and speed \u00B7 %1$s</string>
     <string name="video_share">Share</string>
     <string name="video_save_gallery">Save</string>
     <string name="video_delete">Delete video</string>
-    <string name="video_share_chooser_title">Share workout video</string>
+    <string name="video_share_chooser_title">Share the video</string>
     <string name="video_saved_to_gallery">Saved to gallery</string>
-    <string name="video_save_failed">Couldn\'t save to gallery</string>
+    <string name="video_save_failed">The video could not be saved to the gallery</string>
 
     <!-- Exercise Types -->
-    <string name="exercise_front_squat">Front Squat</string>
-    <string name="exercise_back_squat">Back Squat</string>
+    <string name="exercise_front_squat">Front squat</string>
+    <string name="exercise_back_squat">Back squat</string>
     <string name="exercise_air_squat">Air squat</string>
-    <string name="exercise_bench_press">Bench Press</string>
+    <string name="exercise_bench_press">Bench press</string>
     <string name="exercise_deadlift">Deadlift</string>
     <string name="exercise_clean">Clean</string>
     <string name="exercise_snatch">Snatch</string>
-    <string name="exercise_vertical_jump">Vertical Jump</string>
-    <string name="exercise_loaded_jump">Loaded Jump</string>
-    <string name="exercise_approach_jump">Approach Jump</string>
+    <string name="exercise_vertical_jump">Vertical jump</string>
+    <string name="exercise_loaded_jump">Loaded jump</string>
+    <string name="exercise_approach_jump">Running jump</string>
 
     <!-- Jumps -->
     <string name="jump_height_cm">%1$.0f cm</string>
     <string name="jump_last_label">Last jump</string>
-    <string name="set_summary_best_jump">Best Jump</string>
-    <string name="set_summary_avg_jump">Avg Jump</string>
+    <string name="set_summary_best_jump">Best jump</string>
+    <string name="set_summary_avg_jump">Average jump</string>
     <string name="set_summary_jump_number">Jump %1$d</string>
 
     <!-- Velocity Display -->
-    <string name="velocity_label">Velocity</string>
-    <string name="reps_label">Reps: %d</string>
-    <string name="target_range">Target: %.2f-%.2f m/s</string>
     <string name="reps_badge_label">REPS</string>
     <string name="rep_count_announcement">Rep %1$d of %2$d</string>
 
     <!-- Workout content descriptions (accessibility) -->
     <string name="content_desc_back">Back</string>
     <string name="content_desc_switch_camera">Switch camera</string>
-    <string name="content_desc_calibration_warning">Calibration warning</string>
-    <string name="content_desc_dismiss">Dismiss</string>
+    <string name="content_desc_calibration_warning">Measurement warning</string>
+    <string name="content_desc_dismiss">Close</string>
 
     <!-- Calibration quality short labels (shown in HUD pill) -->
-    <string name="calibration_quality_short_estimated">Estimated</string>
-    <string name="calibration_quality_short_fallback">Fallback</string>
-    <string name="calibration_quality_short_none">No calibration</string>
-    <string name="calibration_quality_dialog_title">Calibration quality</string>
+    <string name="calibration_quality_short_estimated">Estimated distances</string>
+    <string name="calibration_quality_short_fallback">Body not in view</string>
+    <string name="calibration_quality_short_none">Height not set</string>
+    <string name="calibration_quality_dialog_title">How reliable the numbers are</string>
     <string name="calibration_quality_dialog_ok">OK</string>
 
     <!-- Permissions -->
-    <string name="camera_permission_required">Camera permission is required to track your movements</string>
-    <string name="grant_permission">Grant Permission</string>
-
-    <!-- Measurement Accuracy -->
-    <string name="accuracy_info_title">Measurement Accuracy</string>
-    <string name="accuracy_info_description">Liftr uses computer vision and biomechanics calculations to track your movements. Accuracy depends on several factors:</string>
-    <string name="accuracy_centered">Best accuracy (98–99%): Keep your body centered in the frame</string>
-    <string name="accuracy_edge">Reduced accuracy (90–95%): Measurements near frame edges affected by lens distortion</string>
-    <string name="accuracy_optimal">Optimal conditions: Portrait or landscape mode, proper lighting, full body visible</string>
-    <string name="accuracy_tip">Tip: The app automatically corrects for lens distortion on supported devices. For best results, follow the centering guide during calibration.</string>
-
-    <!-- Lens Distortion Info -->
-    <string name="lens_correction_enabled">Lens distortion correction: Enabled (device-specific)</string>
-    <string name="lens_correction_empirical">Lens distortion correction: Enabled (generic model)</string>
-    <string name="lens_correction_disabled">Lens distortion correction: Disabled</string>
-    <string name="lens_correction_info">Smartphone cameras have barrel distortion that affects measurements near edges. This app applies correction when possible.</string>
+    <string name="camera_permission_required">Liftr needs the camera to follow your movements</string>
+    <string name="grant_permission">Allow the camera</string>
 
     <!-- VBT Zones -->
-    <string name="vbt_zone_grinding">Grinding</string>
-    <string name="vbt_zone_max_strength">Max Strength</string>
-    <string name="vbt_zone_strength_speed">Strength-Speed</string>
-    <string name="vbt_zone_speed_strength">Speed-Strength</string>
-    <string name="vbt_zone_speed_power">Speed/Power</string>
-    <string name="vbt_velocity_loss_label">Loss: %d%%</string>
-    <string name="vbt_stop_alert_title">VELOCITY DROP > %d%%</string>
+    <string name="vbt_velocity_loss_label">Slowed by %d%%</string>
+    <string name="vbt_stop_alert_title">YOU SLOWED BY MORE THAN %d%%</string>
     <string name="vbt_stop_alert_message">Consider ending the set</string>
-    <string name="vbt_estimated_1rm">Est. 1RM: %.1f kg</string>
-    <string name="vbt_estimated_1rm_data_points">Based on %d data points</string>
-    <string name="vbt_settings_title">VBT Settings</string>
-    <string name="vbt_zones_enabled">VBT Zones</string>
-    <string name="vbt_zones_enabled_description">Show velocity zone colors during workout</string>
-    <string name="vbt_velocity_loss_threshold">Velocity Loss Threshold</string>
-    <string name="vbt_velocity_loss_threshold_description">Alert when rep velocity drops below fastest rep by this percentage</string>
-    <string name="vbt_threshold_disabled">Disabled</string>
+    <string name="vbt_settings_title">Speed during the set</string>
+    <string name="vbt_zones_enabled">Speed colors</string>
+    <string name="vbt_zones_enabled_description">Color the speed on screen by effort</string>
+    <string name="vbt_velocity_loss_threshold">Slowdown alert</string>
+    <string name="vbt_velocity_loss_threshold_description">Warns you when a rep is slower than your fastest one by this much</string>
+    <string name="vbt_threshold_disabled">Off</string>
 
     <!-- Feedback Settings -->
-    <string name="feedback_settings_title">Feedback</string>
-    <string name="audio_feedback_enabled">Audio Feedback</string>
-    <string name="audio_feedback_description">Voice cues and beeps on rep completion, form alerts, and velocity loss</string>
-    <string name="haptic_feedback_enabled">Haptic Feedback</string>
-    <string name="haptic_feedback_description">Vibration pulses on rep completion, form alerts, and velocity loss</string>
+    <string name="feedback_settings_title">Voice and vibration</string>
+    <string name="audio_feedback_enabled">Voice and sounds</string>
+    <string name="audio_feedback_description">Beeps before the recording starts, and a voice when your rest is over or you set a record</string>
+    <string name="haptic_feedback_enabled">Vibration</string>
+    <string name="haptic_feedback_description">Vibrates when your rest is over or you set a record</string>
 
-    <string name="feedback_language">Voice Language</string>
-    <string name="feedback_language_description">Language used for spoken cues during a workout</string>
-    <string name="feedback_language_system">Follow system</string>
+    <string name="feedback_language">Voice language</string>
+    <string name="feedback_language_description">Language of the spoken messages</string>
+    <string name="feedback_language_system">Same as the phone</string>
     <string name="feedback_language_english">English</string>
     <string name="feedback_language_italian">Italiano</string>
 
-    <string name="feedback_verbosity">Verbosity</string>
-    <string name="feedback_verbosity_description">How much the app talks during a workout</string>
-    <string name="feedback_verbosity_minimal">Minimal</string>
-    <string name="feedback_verbosity_minimal_desc">Rep counts, set complete, critical form alerts</string>
+    <string name="feedback_verbosity">How much it talks</string>
+    <string name="feedback_verbosity_description">How many messages you hear during a live set</string>
+    <string name="feedback_verbosity_minimal">Little</string>
+    <string name="feedback_verbosity_minimal_desc">Rep count, end of set, serious form problems</string>
     <string name="feedback_verbosity_normal">Normal</string>
-    <string name="feedback_verbosity_normal_desc">Minimal + form warnings and velocity loss</string>
-    <string name="feedback_verbosity_verbose">Verbose</string>
-    <string name="feedback_verbosity_verbose_desc">All cues, short cooldowns</string>
+    <string name="feedback_verbosity_normal_desc">Also minor form problems and slowdowns</string>
+    <string name="feedback_verbosity_verbose">A lot</string>
+    <string name="feedback_verbosity_verbose_desc">Everything, repeated more often</string>
 
-    <string name="feedback_tts_engine">TTS Engine</string>
-    <string name="feedback_tts_engine_description">Android text-to-speech engine. Install Google TTS for the best voices.</string>
-    <string name="feedback_tts_engine_system">System default</string>
+    <string name="feedback_tts_engine">Voice</string>
+    <string name="feedback_tts_engine_description">The app on your phone that speaks. Google\'s usually has the best voices.</string>
+    <string name="feedback_tts_engine_system">Phone default</string>
 
     <!-- Spoken TTS cues (short, so TTS pronunciation stays clean) -->
     <string name="tts_set_complete">Set complete</string>
-    <string name="tts_velocity_drop">Velocity dropping</string>
-    <string name="tts_personal_record">Personal record</string>
-    <string name="tts_rest_complete">Rest complete</string>
+    <string name="tts_velocity_drop">Slowing down</string>
+    <string name="tts_personal_record">New record</string>
+    <string name="tts_rest_complete">Rest is over</string>
     <string name="tts_form_warning">Check your form</string>
     <string name="tts_form_critical">Stop. Check your form.</string>
     <string name="tts_tempo_hold">Hold %1$d</string>
     <string name="tts_tempo_slower">Slower</string>
     <string name="tts_tempo_faster">Faster</string>
-    <string name="tts_depth_insufficient">Depth not reached</string>
-    <string name="tts_jump_height">%1$d centimeters</string>
-
-    <!-- Bench Press Form Issues -->
-    <string name="bench_bar_drift">Bar drifting horizontally</string>
-    <string name="bench_bar_drift_suggestion">Keep the bar path more vertical</string>
-
-    <!-- Deadlift Form Issues -->
-    <string name="deadlift_torso_lean">Torso tips forward</string>
-    <string name="deadlift_forward_lean">Excessive forward lean</string>
-    <string name="deadlift_forward_lean_suggestion">Engage lats and keep chest proud</string>
-    <string name="deadlift_incomplete_lockout">Lockout incomplete</string>
-    <string name="deadlift_incomplete_lockout_suggestion">Drive hips through and stand tall at the top</string>
-    <string name="deadlift_bar_drift">Bar drifting away from body</string>
-    <string name="deadlift_bar_drift_suggestion">Keep the bar close to your shins and thighs</string>
-
-    <!-- Clean Form Issues -->
-    <string name="clean_early_arm_bend">Early arm bend during first pull</string>
-    <string name="clean_early_arm_bend_suggestion">Keep arms straight until the second pull</string>
-    <string name="clean_bar_crash">Bar crash at catch position</string>
-    <string name="clean_bar_crash_suggestion">Meet the bar smoothly into the rack position</string>
-    <string name="clean_forward_jump">Forward jump during pull</string>
-    <string name="clean_forward_jump_suggestion">Pull straight up, keep feet under hips</string>
-    <string name="clean_elbow_drop">Elbows dropping in rack position</string>
-    <string name="clean_elbow_drop_suggestion">Drive elbows up and forward in the rack</string>
-
-    <!-- Snatch Form Issues -->
-    <string name="snatch_overhead_instability">Overhead bar instability</string>
-    <string name="snatch_overhead_instability_suggestion">Engage shoulders and stabilize bar overhead</string>
-    <string name="snatch_insufficient_catch_depth">Insufficient catch depth</string>
-    <string name="snatch_insufficient_catch_depth_suggestion">Pull under the bar deeper into overhead squat</string>
-    <string name="snatch_bar_behind_head">Bar too far behind head</string>
-    <string name="snatch_bar_behind_head_suggestion">Keep the bar directly over the base of support</string>
-    <string name="snatch_press_out">Press out after catch</string>
-    <string name="snatch_press_out_suggestion">Lock out arms during the catch, not after</string>
+    <string name="tts_depth_insufficient">Not deep enough</string>
+    <plurals name="tts_jump_height">
+        <item quantity="one">%1$d centimeter</item>
+        <item quantity="other">%1$d centimeters</item>
+    </plurals>
 
     <!-- Set Summary -->
-    <string name="set_summary_title">Set Summary</string>
-    <string name="set_summary_overall_score">Overall Score</string>
+    <string name="set_summary_title">Set summary</string>
     <string name="set_summary_rep_header">Rep</string>
     <string name="set_summary_catch_header">Catch</string>
     <string name="catch_muscle">Muscle</string>
     <string name="catch_power">Power</string>
     <string name="catch_squat">Squat</string>
-    <string name="set_summary_vel_header">Vel</string>
-    <string name="set_summary_con_mean_header">Con</string>
-    <string name="set_summary_con_peak_header">Peak</string>
-    <string name="set_summary_ecc_mean_header">Ecc</string>
-    <string name="set_summary_pause_header">Pause</string>
-    <string name="set_summary_rom_header">ROM</string>
-    <string name="set_summary_bar_estimated_hint">Plate not found \u2014 speeds estimated from the body</string>
-    <string name="set_summary_bar_still_estimated_hint">Plate still not found \u2014 speeds are estimated from the body</string>
-    <string name="set_summary_tap_plate">Tap the plate to re-analyze</string>
+    <string name="set_summary_vel_header">Speed</string>
+    <string name="set_summary_rom_header">Range</string>
+    <string name="set_summary_bar_estimated_hint">Plate not found \u2014 speeds are estimated from your body</string>
+    <string name="set_summary_bar_still_estimated_hint">Plate still not found \u2014 speeds are estimated from your body</string>
+    <string name="set_summary_tap_plate">Show the app where the plate is</string>
     <string name="tap_plate_dialog_title">Tap the plate</string>
-    <string name="tap_plate_dialog_hint">Tap the centre of the barbell plate in the first frame.</string>
-    <string name="tap_plate_frame_failed">Could not load the video frame.</string>
-    <string name="pause_label_bottom">Bottom pause</string>
-    <string name="pause_label_chest">Chest pause</string>
-    <string name="pause_label_floor">Floor pause</string>
-    <string name="set_summary_pull_mean_header">Pull mean</string>
-    <string name="set_summary_pull_peak_header">Pull peak</string>
-    <string name="set_summary_lowering_header">Lowering mean</string>
-    <string name="history_ecc_label">ecc</string>
-    <string name="history_lowering_label">lowering</string>
-    <string name="history_rep_metrics_format">Rep %1$d: %6$s %7$s m/s \u00B7 %8$s %9$s m/s \u00B7 %4$s %2$s m/s \u00B7 %5$s %3$s</string>
+    <string name="tap_plate_dialog_hint">Tap the center of the barbell plate in this picture.</string>
+    <string name="tap_plate_frame_failed">The picture could not be loaded.</string>
+    <string name="pause_label_bottom">Pause at the bottom</string>
+    <string name="pause_label_chest">Pause on the chest</string>
+    <string name="pause_label_floor">Pause on the floor</string>
+    <string name="history_rep_metrics_format">Rep %1$d: %2$s %3$s \u00B7 %4$s %5$s \u00B7 %6$s %7$s \u00B7 %8$s %9$s</string>
     <string name="set_summary_depth_header">Depth</string>
     <string name="set_summary_form_header">Form</string>
-    <string name="set_summary_bar_path_header">Path</string>
+    <string name="set_summary_bar_path_header">Bar path</string>
     <string name="score_part_lockout">Lockout</string>
     <string name="set_summary_tempo_header">Tempo</string>
     <string name="set_summary_score_header">Score</string>
-    <string name="set_summary_form_issues">Form Issues</string>
-    <string name="set_summary_avg_velocity">Avg Velocity</string>
-    <string name="set_summary_velocity_loss">Vel. Loss</string>
-    <string name="set_summary_dismiss">Dismiss</string>
-    <string name="set_summary_best_rep">Best</string>
-    <string name="set_summary_worst_rep">Worst</string>
-    <string name="set_summary_reps_format">%d/%d reps</string>
-    <string name="set_summary_no_reps">No reps detected: check that the whole body and the bar are in frame</string>
-    <string name="recording_interrupted_analyzing">Recording interrupted — analyzing what was captured.</string>
-    <string name="score_excellent">Excellent</string>
-    <string name="score_good">Good</string>
-    <string name="score_fair">Fair</string>
-    <string name="score_poor">Poor</string>
-    <string name="score_bad">Bad</string>
-
-    <!-- Orientation Info -->
-    <string name="orientation_per_exercise">Portrait for standing lifts and jumps, landscape for bench press</string>
-
-    <!-- Save Workout -->
-    <string name="save_workout_title">Save Workout</string>
-    <string name="save_workout_message">You have %d completed sets. Save this workout?</string>
-    <string name="save_workout_save">Save</string>
-    <string name="save_workout_discard">Discard</string>
+    <string name="set_summary_form_issues">What to improve</string>
+    <string name="set_summary_avg_velocity">Average speed</string>
+    <string name="set_summary_velocity_loss">Slowdown</string>
+    <string name="set_summary_dismiss">Close</string>
+    <plurals name="set_summary_reps_format">
+        <item quantity="one">%1$d of %2$d rep</item>
+        <item quantity="other">%1$d of %2$d reps</item>
+    </plurals>
+    <string name="set_summary_no_reps">No reps found: check that your whole body and the bar are in view</string>
+    <string name="recording_interrupted_analyzing">The recording stopped by itself. Analyzing what was recorded.</string>
 
     <!-- Analytics Screen -->
-    <string name="analytics_title">Analytics</string>
+    <string name="analytics_title">Progress</string>
     <string name="analytics_stat_workouts">Workouts</string>
     <string name="analytics_all_exercises">All</string>
-    <string name="analytics_personal_records">Personal Records</string>
-    <string name="analytics_velocity_trend">Velocity Trend</string>
-    <string name="analytics_volume">Weekly Volume</string>
-    <string name="analytics_estimated_1rm">Estimated 1RM</string>
-    <string name="analytics_quality_trend">Quality Score</string>
+    <string name="analytics_personal_records">Personal records</string>
+    <string name="analytics_velocity_trend">Speed over time (m/s)</string>
+    <string name="analytics_volume">Weight lifted per week (kg)</string>
+    <string name="analytics_estimated_1rm">Estimated max, 1RM (kg)</string>
+    <string name="analytics_quality_trend">Rep score over time</string>
     <plurals name="analytics_score_breakdown_caption">
-        <item quantity="one">Average per part over %1$d rep</item>
-        <item quantity="other">Average per part over %1$d reps</item>
+        <item quantity="one">Average of each part over %1$d rep</item>
+        <item quantity="other">Average of each part over %1$d reps</item>
     </plurals>
-    <string name="analytics_recent_workouts">Recent Workouts</string>
-    <string name="analytics_no_data">No workout data yet. Complete a workout to see your analytics.</string>
-    <string name="analytics_select_exercise">Select an exercise to see its trends: velocity, 1RM and quality for lifts, jump height and center of mass for jumps.</string>
-    <string name="analytics_tonnage_format">%.0f kg</string>
-    <string name="analytics_week_change">%+.0f%% vs last week</string>
+    <string name="analytics_recent_workouts">Recent workouts</string>
+    <string name="analytics_no_data">No workouts yet. Finish one to see your progress.</string>
+    <string name="analytics_load_failed">Your workouts could not be loaded. Please try again.</string>
+    <string name="analytics_select_exercise">Choose an exercise to see how it is going: speed, estimated max and score for lifts, height for jumps.</string>
 
     <!-- Bar Path -->
-    <string name="bar_path_title">Bar Path</string>
-    <string name="center_of_mass_path_title">Center of Mass</string>
+    <string name="bar_path_title">Bar path</string>
+    <string name="center_of_mass_path_title">Path of your center of mass</string>
     <string name="drift_your_left">Your left</string>
     <string name="drift_your_right">Your right</string>
-    <string name="bar_path_max_drift">Max Drift</string>
-    <string name="bar_path_linearity">Linearity</string>
-    <string name="bar_path_drift_direction">Drift</string>
+    <string name="bar_path_max_drift">Biggest shift</string>
+    <string name="bar_path_linearity">Straightness</string>
+    <string name="bar_path_drift_direction">Shifts</string>
     <string name="bar_path_rep_format">Rep %d of %d</string>
+    <string name="bar_path_previous_rep">Previous rep</string>
+    <string name="bar_path_next_rep">Next rep</string>
+    <string name="bar_path_no_data">Not enough data for this rep</string>
     <string name="bar_path_drift_forward">Forward</string>
     <string name="bar_path_drift_backward">Backward</string>
-    <string name="bar_path_drift_centered">Centered</string>
-    <string name="bar_path_view">View Bar Path</string>
+    <string name="bar_path_drift_centered">Stays centered</string>
 
     <!-- PR Celebration -->
-    <string name="pr_celebration_title">NEW PR!</string>
-    <string name="pr_celebration_dismiss">Continue</string>
+    <string name="pr_celebration_title">NEW RECORD!</string>
+    <string name="pr_celebration_dismiss">Close</string>
 
     <!-- Workout Mode Toggle -->
-    <string name="mode_camera">Track with Camera</string>
-    <string name="mode_manual">Manual Entry</string>
+    <string name="mode_camera">Camera</string>
+    <string name="mode_manual">By hand</string>
 
     <!-- Manual Entry -->
-    <string name="manual_entry_title">Manual Entry</string>
-    <string name="manual_entry_exercise_name">Exercise Name</string>
+    <string name="manual_entry_title">Enter a set by hand</string>
+    <string name="manual_entry_exercise_name">Exercise name</string>
     <string name="manual_entry_reps">Reps</string>
     <string name="manual_entry_notes">Notes (optional)</string>
-    <string name="manual_entry_log_set">Log Set</string>
+    <string name="manual_entry_log_set">Log set</string>
 
     <!-- Rest Timer -->
     <string name="rest_timer_title">REST</string>
-    <string name="rest_timer_skip">Skip Rest</string>
-    <string name="rest_timer_extend">+30s</string>
+    <string name="rest_timer_skip">Skip rest</string>
+    <string name="rest_timer_extend">+30 s</string>
 
     <!-- Tempo Training -->
-    <string name="tempo_settings_title">Tempo Training</string>
-    <string name="tempo_mode_enabled">Tempo Mode</string>
-    <string name="tempo_mode_enabled_description">Enable tempo prescriptions with real-time countdowns during sets</string>
-    <string name="tempo_input_label">Tempo (E-P1-C-P2)</string>
-    <string name="tempo_eccentric_label">Ecc</string>
-    <string name="tempo_pause_bottom_label">Pause</string>
-    <string name="tempo_concentric_label">Con</string>
-    <string name="tempo_pause_top_label">Top</string>
-    <string name="tempo_preset_hypertrophy">Hypertrophy</string>
+    <string name="tempo_settings_title">Rep tempo</string>
+    <string name="tempo_mode_enabled">Train with a set tempo</string>
+    <string name="tempo_mode_enabled_description">Choose how many seconds to go down, pause and go up. After the set, the tempo score says how close you were.</string>
+    <string name="tempo_eccentric_label">Down</string>
+    <string name="tempo_pause_bottom_label">Hold</string>
+    <string name="tempo_concentric_label">Up</string>
+    <string name="tempo_pause_top_label">Hold</string>
+    <string name="tempo_preset_hypertrophy">Muscle</string>
     <string name="tempo_preset_strength">Strength</string>
-    <string name="tempo_preset_slow">Slow/Rehab</string>
+    <string name="tempo_preset_slow">Slow</string>
     <string name="tempo_preset_explosive">Explosive</string>
-    <string name="tempo_preset_isometric">Isometric</string>
+    <string name="tempo_preset_isometric">Pause</string>
     <string name="tempo_cue_slower">Slower</string>
     <string name="tempo_cue_faster">Faster</string>
-    <string name="tempo_cue_hold">Hold</string>
-    <string name="tempo_cue_go">Go!</string>
     <string name="tempo_cue_explosive">Explosive!</string>
     <string name="tempo_phase_eccentric">Down</string>
     <string name="tempo_phase_bottom">Hold</string>
@@ -397,29 +311,29 @@
     <string name="tempo_phase_top">Top</string>
 
     <!-- Rest Timer Settings -->
-    <string name="set_control_settings_title">Set Control</string>
-    <string name="auto_stop_on_target_reps">Auto-stop at target reps</string>
-    <string name="auto_stop_on_target_reps_description">Automatically end the set when the configured rep target is reached</string>
-    <string name="depth_insufficient_cue">Depth not reached</string>
+    <string name="set_control_settings_title">End of the set</string>
+    <string name="auto_stop_on_target_reps">Stop at the target reps</string>
+    <string name="auto_stop_on_target_reps_description">End the set by itself when you reach the target</string>
+    <string name="depth_insufficient_cue">Go deeper</string>
 
-    <string name="rest_timer_settings_title">Rest Timer</string>
-    <string name="rest_timer_enabled">Auto Rest Timer</string>
-    <string name="rest_timer_enabled_description">Automatically start a rest timer after each set</string>
-    <string name="rest_timer_default_duration">Default Rest Duration</string>
-    <string name="rest_timer_default_duration_description">Default rest period between sets (exercise-specific defaults apply when available)</string>
+    <string name="rest_timer_settings_title">Rest</string>
+    <string name="rest_timer_enabled">Rest countdown</string>
+    <string name="rest_timer_enabled_description">Starts by itself after each set</string>
+    <string name="rest_timer_default_duration">Rest time</string>
+    <string name="rest_timer_default_duration_description">For cleans, snatches and sets entered by hand. Squats and deadlifts always rest 3 min, bench press 2 min, jumps 1 min.</string>
     <string name="rest_timer_duration_label">Duration</string>
 
     <!-- Data Export -->
-    <string name="export_settings_title">Data Export</string>
-    <string name="settings_export_data">Export Data</string>
-    <string name="settings_export_data_desc">Save workout history as CSV or JSON to share or back up</string>
-    <string name="export_dialog_title">Export Workout Data</string>
-    <string name="export_format_label">Format</string>
-    <string name="export_format_csv_sets">CSV — one row per set</string>
-    <string name="export_format_csv_reps">CSV — one row per rep</string>
-    <string name="export_format_json">JSON — full hierarchy</string>
-    <string name="export_range_label">Date range</string>
-    <string name="export_range_all">All time</string>
+    <string name="export_settings_title">Your data</string>
+    <string name="settings_export_data">Export data</string>
+    <string name="settings_export_data_desc">Save your workouts to a file to share or keep</string>
+    <string name="export_dialog_title">Export workouts</string>
+    <string name="export_format_label">File type</string>
+    <string name="export_format_csv_sets">Table (CSV), one row per set</string>
+    <string name="export_format_csv_reps">Table (CSV), one row per rep</string>
+    <string name="export_format_json">Everything (JSON), for other programs</string>
+    <string name="export_range_label">Period</string>
+    <string name="export_range_all">Everything</string>
     <string name="export_range_last_month">Last month</string>
     <string name="export_range_last_3_months">Last 3 months</string>
     <string name="export_range_last_year">Last year</string>
@@ -427,106 +341,110 @@
     <string name="export_exercise_all">All exercises</string>
     <string name="export_button">Export</string>
     <string name="export_cancel">Cancel</string>
-    <string name="export_chooser_title">Export workout data</string>
-    <string name="export_empty_message">No workouts match the selected filters</string>
-    <string name="export_success_message">Exported %1$d workouts (%2$d sets)</string>
-    <string name="export_failure_message">Export failed: %1$s</string>
+    <string name="export_chooser_title">Export workouts</string>
+    <string name="export_empty_message">No workouts match what you chose</string>
+    <string name="export_success_message">Exported: %1$s, %2$s</string>
+    <string name="export_failure_message">The export did not work. Please try again.</string>
 
     <!-- Onboarding -->
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_back">Back</string>
     <string name="onboarding_next">Next</string>
-    <string name="onboarding_start_training">Start Training</string>
+    <string name="onboarding_start_training">Start training</string>
     <string name="onboarding_welcome_title">Welcome to Liftr</string>
-    <string name="onboarding_welcome_body">Track your lifts with AI-powered velocity analysis. Get real-time form feedback and rep quality scores — all from your phone\'s camera.</string>
-    <string name="onboarding_camera_title">Set Up Your Camera</string>
-    <string name="onboarding_camera_body">Place your phone 2–3 meters from the rack, at hip height, with a clear side view of the lifter. Use a stable surface or tripod and avoid strong backlighting.</string>
-    <string name="onboarding_calibration_title">Quick Calibration</string>
-    <string name="onboarding_calibration_body">We\'ll convert pixels to real-world measurements using your height. Stand in the camera view, enter your height, and hold still for a few seconds.</string>
-    <string name="onboarding_first_set_title">Your First Set</string>
-    <string name="onboarding_first_set_body">Pick your exercise, enter the weight, and tap Start Recording. The app counts reps, measures velocity, and scores your form automatically. Tap Stop when you\'re done.</string>
+    <string name="onboarding_camera_title">Place your phone</string>
+    <string name="onboarding_calibration_title">Your height</string>
+    <string name="onboarding_first_set_title">Your first set</string>
 
-    <string name="settings_section_help">Help &amp; Tutorial</string>
-    <string name="settings_replay_tutorial">Replay Tutorial</string>
-    <string name="settings_replay_tutorial_desc">Walk through the setup guide again</string>
-    <string name="analysis_results_ready_one">Set analysis ready — tap to view</string>
-    <string name="analysis_results_ready_many">%1$d set analyses ready — tap to view</string>
-    <string name="jump_countermovement">Countermovement</string>
-    <string name="jump_peak_rise">Peak rise</string>
-    <string name="jump_from_standing">Center of mass from standing</string>
+    <string name="settings_section_help">Help</string>
+    <string name="settings_replay_tutorial">See the introduction again</string>
+    <string name="settings_replay_tutorial_desc">The first steps, one page at a time</string>
+    <plurals name="analysis_results_ready">
+        <item quantity="one">%1$d set analyzed: tap to see it</item>
+        <item quantity="other">%1$d sets analyzed: tap to see them</item>
+    </plurals>
+    <string name="jump_countermovement">Dip before the jump</string>
+    <string name="jump_peak_rise">Highest point</string>
+    <string name="jump_from_standing">Center of mass, compared to standing</string>
     <string name="bodyweight_only">Bodyweight</string>
     <string name="analytics_no_sets_for_exercise">No sets of this exercise in the selected period.</string>
-    <string name="analytics_no_jumps">No jumps in the selected period. Jumps are saved when you finish the workout.</string>
-    <string name="analytics_jump_height">Jump Height</string>
-    <string name="analytics_jump_flight_time">From flight time</string>
+    <string name="analytics_no_jumps">No jumps in this period. Jumps are saved when you finish the workout.</string>
+    <string name="analytics_jump_height">Jump height</string>
+    <string name="analytics_jump_flight_time">From time in the air</string>
     <string name="analytics_jump_com_displacement">From center of mass</string>
-    <string name="analytics_jump_takeoff_to_apex">Takeoff to peak</string>
+    <string name="analytics_jump_takeoff_to_apex">From takeoff to top</string>
     <string name="analytics_jump_takeoff_velocity">From takeoff speed</string>
     <string name="analytics_best_takeoff_velocity">Best takeoff speed</string>
-    <string name="jump_peak_power">Peak power</string>
-    <string name="analytics_best_peak_power">Best peak power</string>
+    <string name="jump_peak_power">Top power</string>
+    <string name="analytics_best_peak_power">Best top power</string>
     <string name="jump_push_off">Push-off</string>
-    <string name="jump_mean_force">Mean force</string>
-    <string name="jump_mean_velocity">Mean velocity</string>
-    <string name="jump_mean_power">Mean power</string>
-    <string name="jump_relative_force">Relative force</string>
-    <string name="jump_relative_power">Relative power</string>
+    <string name="jump_mean_force">Average force</string>
+    <string name="jump_mean_velocity">Average speed</string>
+    <string name="jump_mean_power">Average power</string>
+    <string name="jump_relative_force">Force per kg</string>
+    <string name="jump_relative_power">Power per kg</string>
     <string name="analytics_jump_power">Power</string>
     <string name="analytics_jump_push_off_force">Push-off force</string>
     <string name="jump_push_off_summary">Push-off %1$.0f cm · %2$.0f N · %3$.2f m/s · %4$.0f W</string>
-    <string name="jump_contact_time">Contact time</string>
-    <string name="jump_rsi">RSI</string>
-    <string name="jump_contact_rsi">Contact %1$.0f ms  ·  RSI %2$.2f</string>
-    <string name="set_summary_best_rsi">Best RSI</string>
-    <string name="set_summary_rsi_best_five">RSI (best 5)</string>
-    <string name="jump_heights_legend">Flight time / takeoff to peak</string>
+    <string name="jump_contact_time">Time on the ground</string>
+    <string name="jump_rsi">Reactivity (RSI)</string>
+    <string name="jump_contact_rsi">On the ground %1$.0f ms \u00B7 reactivity %2$.2f</string>
+    <string name="set_summary_best_rsi">Best reactivity (RSI)</string>
+    <string name="set_summary_rsi_best_five">Reactivity (RSI), best 5</string>
+    <string name="jump_heights_legend">From time in the air / from takeoff to top</string>
     <string name="jump_heights_cm">%1$.0f / %2$.0f cm</string>
-    <string name="analytics_jump_averages">Averages over %d jumps</string>
-    <string name="analytics_jump_com_hint">Countermovement and peak rise are measured on jumps recorded from now on. Stand still for a moment before each jump.</string>
-    <string name="analytics_fv_profile">Force-Velocity Profile</string>
-    <string name="analytics_fv_hint">Jump with at least 2 different loads to get your force-velocity profile</string>
-    <string name="analytics_fv_rejected">These jumps give no usable force-velocity profile: force should fall as speed rises. Jump at loads further apart, from bodyweight to heavy.</string>
-    <string name="analytics_fv_based_on">Best jump at each of %1$d loads · push-off %2$.0f cm</string>
-    <string name="analytics_fv_f0">Max force (F0)</string>
-    <string name="analytics_fv_v0">Max velocity (V0)</string>
+    <plurals name="analytics_jump_averages">
+        <item quantity="one">Average of %1$d jump</item>
+        <item quantity="other">Average of %1$d jumps</item>
+    </plurals>
+    <string name="analytics_jump_com_hint">Stand still for a moment before each jump to also see how far you dip and rise.</string>
+    <string name="analytics_fv_profile">Force and speed profile</string>
+    <string name="analytics_fv_hint">Jump with at least 2 different loads to see whether you lack strength or speed</string>
+    <string name="analytics_fv_rejected">These jumps are not enough for a profile. Use loads further apart, from bodyweight to heavy.</string>
+    <plurals name="analytics_fv_based_on">
+        <item quantity="one">Best jump with %1$d load \u00B7 push-off %2$.0f cm</item>
+        <item quantity="other">Best jump with each of %1$d loads \u00B7 push-off %2$.0f cm</item>
+    </plurals>
+    <string name="analytics_fv_f0">Max force</string>
+    <string name="analytics_fv_v0">Max speed</string>
     <string name="analytics_fv_pmax">Max power</string>
-    <string name="analytics_fv_r2">Fit (R²)</string>
-    <string name="analytics_fv_slope">Slope</string>
-    <string name="analytics_fv_optimal_slope">Optimal slope</string>
-    <string name="analytics_fv_force_deficit">%1$.0f%% force deficit: train strength to jump higher</string>
-    <string name="analytics_fv_velocity_deficit">%1$.0f%% velocity deficit: train speed to jump higher</string>
-    <string name="analytics_fv_balanced">Well balanced (%1$.0f%% off the optimum)</string>
-    <string name="analytics_fv_heights">Profile predicts %1$.0f cm, %2$.0f cm with the optimal profile at the same power</string>
-    <string name="analytics_fv_low_confidence">Low confidence: use 3 or more loads, spread from bodyweight to heavy, with consistent jumps</string>
+    <string name="analytics_fv_r2">Reliability (0 to 1)</string>
+    <string name="analytics_fv_slope">Force-speed balance</string>
+    <string name="analytics_fv_optimal_slope">Ideal balance</string>
+    <string name="analytics_fv_force_deficit">You lack strength (%1$.0f%% below ideal): train strength to jump higher</string>
+    <string name="analytics_fv_velocity_deficit">You lack speed (%1$.0f%% below ideal): train speed to jump higher</string>
+    <string name="analytics_fv_balanced">Well balanced (%1$.0f%% from ideal)</string>
+    <string name="analytics_fv_heights">Expected jump %1$.0f cm, or %2$.0f cm with an ideal balance at the same power</string>
+    <string name="analytics_fv_low_confidence">Not very reliable: use 3 or more loads, from bodyweight to heavy, and jump the same way each time</string>
     <string name="analytics_fv_points">Best jump per load</string>
-    <string name="analytics_fv_line">Fitted line</string>
-    <string name="analytics_latest_com_paths">Latest Set: Center of Mass</string>
+    <string name="analytics_fv_line">Estimated line</string>
+    <string name="analytics_latest_com_paths">Latest set: path of your center of mass</string>
     <string name="jump_com_height">Jump (center of mass)</string>
     <string name="jump_velocity_height">Jump (takeoff speed)</string>
     <string name="jump_takeoff_velocity">Takeoff speed</string>
-    <string name="jump_side_view_hint">Film jumps from the side: stand side-on to the camera, whole body in frame.</string>
-    <string name="jump_approach_side_view_hint">Film from the side, camera perpendicular to the run. Frame the last two steps, the jump and the landing, with the whole body in view.</string>
-    <string name="video_speed_suspect">Video speed looks wrong (slow motion?)</string>
+    <string name="jump_side_view_hint">Film jumps from the side, with your whole body in view.</string>
+    <string name="jump_approach_side_view_hint">Film from the side of your run-up. The last two steps, the jump and the landing must be in view, with your whole body.</string>
+    <string name="video_speed_suspect">The video speed looks wrong (slow motion?)</string>
     <plurals name="jump_suspect_excluded">
-        <item quantity="one">%1$d jump excluded: tracking didn\'t match free fall</item>
-        <item quantity="other">%1$d jumps excluded: tracking didn\'t match free fall</item>
+        <item quantity="one">%1$d jump left out: it could not be measured well</item>
+        <item quantity="other">%1$d jumps left out: they could not be measured well</item>
     </plurals>
-    <string name="jump_all_suspect">Tracking didn\'t match free fall on any jump: these heights may be off</string>
-    <string name="jump_front_view_warning">The camera sees you from the front. Turn side-on for accurate jump heights.</string>
-    <string name="lift_side_view_hint">Film from the side: camera at hip height, side-on to you, with your whole body and the bar in frame.</string>
-    <string name="bench_side_view_hint">Film from the side: camera level with the bench, with the bar, your arms and your torso in frame.</string>
-    <string name="lift_front_view_warning">The camera sees you from the front. Turn side-on: form checks and scores need a side view.</string>
-    <string name="lift_filmed_from_front">Filmed from the front: form checks and scores assume a side view, so they may be wrong. Film from the side.</string>
-    <string name="jump_filmed_from_front">Filmed from the front: heights may be off if you moved toward or away from the camera. Film jumps from the side.</string>
+    <string name="jump_all_suspect">No jump could be measured well: these heights may be wrong</string>
+    <string name="jump_front_view_warning">The camera sees you from the front. Turn sideways for accurate heights.</string>
+    <string name="lift_side_view_hint">Film from the side at hip height, with your whole body and the bar in view.</string>
+    <string name="bench_side_view_hint">Film from the side at bench height, with the bar, your arms and your torso in view.</string>
+    <string name="lift_front_view_warning">The camera sees you from the front. Turn sideways: form and scores need a side view.</string>
+    <string name="lift_filmed_from_front">Filmed from the front: form and scores may be wrong. Film from the side.</string>
+    <string name="jump_filmed_from_front">Filmed from the front: heights may be wrong. Film jumps from the side.</string>
     <string name="import_video">Import video</string>
     <string name="import_video_as">Import video as %1$s</string>
-    <string name="jump_head_out_of_frame">Your head left the top of the frame during the jump: move the phone farther away or raise it, leaving room above your head.</string>
-    <string name="high_speed_unavailable_hint">In-app recording is limited to 60 fps. For jumps, cleans and snatches, record in slow motion with your phone\'s camera and import the video.</string>
-    <string name="settings_plate_diameter">Outer plate diameter</string>
-    <string name="settings_plate_diameter_description">The outermost plate on the bar; scales bar speed in video analysis</string>
+    <string name="jump_head_out_of_frame">Your head left the picture during the jump: move the phone further away or higher.</string>
+    <string name="high_speed_unavailable_hint">For jumps, cleans and snatches, slow motion is more accurate: record with your phone\'s camera app and import the video here.</string>
+    <string name="settings_plate_diameter">Size of the outer plate</string>
+    <string name="settings_plate_diameter_description">The app uses it to work out the speed of the bar in the video</string>
     <string name="settings_plate_diameter_cm">%1$d cm</string>
-    <string name="settings_plate_diameter_standard">%1$d cm (standard bumper / 20–25 kg)</string>
-    <string name="settings_plate_diameter_custom">Custom…</string>
+    <string name="settings_plate_diameter_standard">%1$d cm (standard 20–25 kg plate)</string>
+    <string name="settings_plate_diameter_custom">Other…</string>
     <string name="settings_plate_diameter_custom_label">Diameter (cm)</string>
     <string name="settings_plate_diameter_error">Enter a value between %1$d and %2$d cm</string>
 </resources>

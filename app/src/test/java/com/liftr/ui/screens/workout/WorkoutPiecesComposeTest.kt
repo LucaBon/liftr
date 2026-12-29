@@ -23,16 +23,18 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** Parts of the workout screen laid out by real Compose on a 360 dp phone. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w360dp-h800dp-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class WorkoutPiecesComposeTest {
 
     @get:Rule
     val compose = createComposeRule()
 
-    private val headers = listOf("Rep", "Vel", "Depth", "Path", "Tempo", "Form", "Score")
+    private val headers = listOf("Rep", "Score", "Speed (m/s)", "Depth", "Bar path", "Tempo", "Form")
 
     private fun showTable(fontScale: Float) {
         val score = RepQualityScore(81, 26, 17, 14, 24, depthAchieved = true, formIssues = emptyList())
@@ -103,7 +105,7 @@ class WorkoutPiecesComposeTest {
         }
 
         compose.onNodeWithText("Grant").assertIsDisplayed()
-        compose.onNodeWithText("Manual Entry").performClick()
+        compose.onNodeWithText("By hand").performClick()
         compose.onNodeWithText("Log").performClick()
 
         assertTrue(logged == "set")

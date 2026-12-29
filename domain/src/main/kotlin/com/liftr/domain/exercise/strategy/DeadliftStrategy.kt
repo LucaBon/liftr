@@ -497,7 +497,8 @@ class DeadliftStrategy @Inject constructor(
                 kind = FormIssue.TORSO_LEAN,
                 severity = it,
                 message = "Torso tips forward (${angleIncrease.toInt()}° more than at setup)",
-                suggestion = "Keep your chest up and let hips and shoulders rise together"
+                suggestion = "Keep your chest up and let hips and shoulders rise together",
+                value = angleIncrease
             )
         }
     }
@@ -572,10 +573,11 @@ class DeadliftStrategy @Inject constructor(
             if (rise / (spanMs / 1000f) >= ExerciseThresholds.Deadlift.HITCH_VELOCITY_THRESHOLD) continue
 
             return FormIssue(
-                kind = "hitch",
+                kind = FormIssue.HITCH,
                 severity = Severity.WARNING,
                 message = "Bar stalled during the pull ($spanMs ms)",
-                suggestion = "Keep pushing through the floor at a steady speed"
+                suggestion = "Keep pushing through the floor at a steady speed",
+                value = spanMs.toFloat()
             )
         }
         return null
@@ -603,10 +605,11 @@ class DeadliftStrategy @Inject constructor(
 
         return if (drift > ExerciseThresholds.Deadlift.BAR_DRIFT_MAX) {
             FormIssue(
-                kind = "bar_drift",
+                kind = FormIssue.BAR_FROM_MID_FOOT,
                 severity = Severity.WARNING,
                 message = "Bar drifting away from mid-foot (%.0f cm)".format(drift * 100),
-                suggestion = "Keep the bar close to your shins and thighs, over the middle of your foot"
+                suggestion = "Keep the bar close to your shins and thighs, over the middle of your foot",
+                value = drift * 100
             )
         } else null
     }

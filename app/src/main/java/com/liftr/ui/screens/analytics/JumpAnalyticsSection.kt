@@ -3,7 +3,6 @@ package com.liftr.ui.screens.analytics
 import android.graphics.Color as AndroidColor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -12,11 +11,10 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -33,19 +31,19 @@ import com.liftr.domain.model.ForceVelocityProfile
 import com.liftr.domain.model.ForceVelocityProfileResult
 import com.liftr.domain.model.ForceVelocityRejection
 import com.liftr.domain.model.JumpRepRecord
+import com.liftr.domain.model.RepJumpData
 import com.liftr.domain.model.allJumpsSuspect
 import com.liftr.domain.model.jumpsThatCount
-import com.liftr.domain.model.RepJumpData
+import com.liftr.ui.common.formatDayMonth
 import com.liftr.ui.common.formatKg
 import com.liftr.ui.components.BarPathReplayCard
 import com.liftr.ui.components.charts.ChartSeries
 import com.liftr.ui.components.charts.MultiLineTrendChart
 import com.liftr.ui.components.common.StatItem
+import com.liftr.ui.components.common.StatRow
 import com.liftr.ui.theme.ChartPrimary
 import com.liftr.ui.theme.Spacing
-import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 private val ComColor = Color(0xFFFF9800)
 private val ApexColor = Color(0xFF4CAF50)
@@ -100,8 +98,7 @@ fun JumpAnalyticsSection(
             )
         }
 
-        val dateFormat = remember { SimpleDateFormat("dd/MM", Locale.getDefault()) }
-        val xLabels = counted.map { dateFormat.format(Date(it.timestamp)) }
+        val xLabels = counted.map { formatDayMonth(Date(it.timestamp)) }
 
         AnalyticsSectionTitle(stringResource(R.string.analytics_jump_height))
         MultiLineTrendChart(
@@ -210,39 +207,27 @@ private fun JumpAveragesCard(jumps: List<JumpRepRecord>) {
     ) {
         Column(modifier = Modifier.padding(Spacing.md)) {
             Text(
-                text = stringResource(R.string.analytics_jump_averages, jumps.size),
+                text = pluralStringResource(R.plurals.analytics_jump_averages, jumps.size, jumps.size),
                 style = MaterialTheme.typography.titleSmall
             )
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
+            StatRow(modifier = Modifier.padding(top = Spacing.sm)) {
                 StatItem(label = stringResource(R.string.analytics_jump_flight_time), value = avg(jumps.map { it.jump.flightHeightCm }))
                 StatItem(label = stringResource(R.string.analytics_jump_takeoff_to_apex), value = avg(jumps.map { it.jump.apexHeightCm }))
                 StatItem(label = stringResource(R.string.analytics_jump_com_displacement), value = avg(jumps.map { it.jump.comFlightRiseCm }))
             }
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
+            StatRow(modifier = Modifier.padding(top = Spacing.sm)) {
                 StatItem(label = stringResource(R.string.jump_countermovement), value = avg(jumps.map { it.jump.countermovementCm }))
                 StatItem(label = stringResource(R.string.jump_peak_rise), value = avg(jumps.map { it.jump.peakRiseCm }))
                 StatItem(label = stringResource(R.string.analytics_jump_takeoff_velocity), value = avg(jumps.map { it.jump.velocityHeightCm }))
             }
             jumps.mapNotNull { it.jump.takeoffVelocity }.takeIf { it.isNotEmpty() }?.let { speeds ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm),
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
+                StatRow(modifier = Modifier.padding(top = Spacing.sm)) {
                     StatItem(label = stringResource(R.string.jump_takeoff_velocity), value = "%.2f m/s".format(speeds.average()))
                     StatItem(label = stringResource(R.string.analytics_best_takeoff_velocity), value = "%.2f m/s".format(speeds.max()))
                 }
             }
             jumps.mapNotNull { it.jump.peakPowerW }.takeIf { it.isNotEmpty() }?.let { powers ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm),
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
+                StatRow(modifier = Modifier.padding(top = Spacing.sm)) {
                     StatItem(label = stringResource(R.string.jump_peak_power), value = "%.0f W".format(powers.average()))
                     StatItem(label = stringResource(R.string.analytics_best_peak_power), value = "%.0f W".format(powers.max()))
                 }
@@ -252,18 +237,12 @@ private fun JumpAveragesCard(jumps: List<JumpRepRecord>) {
             if (pushOffs.isNotEmpty()) {
                 fun avgOf(format: String, value: (RepJumpData) -> Float?) =
                     format.format(pushOffs.mapNotNull(value).average())
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm),
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
+                StatRow(modifier = Modifier.padding(top = Spacing.sm)) {
                     StatItem(label = stringResource(R.string.jump_push_off), value = avgOf("%.0f cm") { it.pushOffCm })
                     StatItem(label = stringResource(R.string.jump_mean_force), value = avgOf("%.0f N") { it.meanForceN })
                     StatItem(label = stringResource(R.string.jump_mean_velocity), value = avgOf("%.2f m/s") { it.meanVelocity })
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm),
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
+                StatRow(modifier = Modifier.padding(top = Spacing.sm)) {
                     StatItem(label = stringResource(R.string.jump_mean_power), value = avgOf("%.0f W") { it.meanPowerW })
                     StatItem(label = stringResource(R.string.jump_relative_force), value = avgOf("%.1f N/kg") { it.relativeForce })
                     StatItem(label = stringResource(R.string.jump_relative_power), value = avgOf("%.1f W/kg") { it.relativePower })
@@ -272,10 +251,7 @@ private fun JumpAveragesCard(jumps: List<JumpRepRecord>) {
             val contacts = jumps.mapNotNull { it.jump.contactTimeMs }
             val rsis = jumps.mapNotNull { it.jump.reactiveStrengthIndex }
             if (contacts.isNotEmpty() && rsis.isNotEmpty()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm),
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
+                StatRow(modifier = Modifier.padding(top = Spacing.sm)) {
                     StatItem(label = stringResource(R.string.jump_contact_time), value = "%.0f ms".format(contacts.average()))
                     StatItem(label = stringResource(R.string.jump_rsi), value = "%.2f".format(rsis.average()))
                     StatItem(label = stringResource(R.string.set_summary_best_rsi), value = "%.2f".format(rsis.max()))
@@ -298,28 +274,21 @@ private fun ForceVelocityProfileCard(profile: ForceVelocityProfile) {
         Column(modifier = Modifier.padding(Spacing.md)) {
             Text(text = stringResource(R.string.analytics_fv_profile), style = MaterialTheme.typography.titleSmall)
             Text(
-                text = stringResource(R.string.analytics_fv_based_on, profile.points.size, profile.pushOffM * 100f),
+                text = pluralStringResource(
+                    R.plurals.analytics_fv_based_on, profile.points.size, profile.points.size, profile.pushOffM * 100f
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
+            StatRow(modifier = Modifier.padding(top = Spacing.sm)) {
                 StatItem(label = stringResource(R.string.analytics_fv_f0), value = "%.1f N/kg".format(profile.f0))
                 StatItem(label = stringResource(R.string.analytics_fv_v0), value = "%.2f m/s".format(profile.v0))
             }
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
+            StatRow(modifier = Modifier.padding(top = Spacing.sm)) {
                 StatItem(label = stringResource(R.string.analytics_fv_pmax), value = "%.1f W/kg".format(profile.pmax))
                 StatItem(label = stringResource(R.string.analytics_fv_r2), value = "%.2f".format(profile.rSquared))
             }
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
+            StatRow(modifier = Modifier.padding(top = Spacing.sm)) {
                 StatItem(label = stringResource(R.string.analytics_fv_slope), value = "%.1f".format(profile.sfv))
                 StatItem(label = stringResource(R.string.analytics_fv_optimal_slope), value = "%.1f".format(profile.optimalSfv))
             }

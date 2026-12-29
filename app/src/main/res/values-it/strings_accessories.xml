@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Names suggested when a set is entered by hand, mapped in AccessoryNames.kt -->
+    <string name="accessory_barbell_curl">Curl con bilanciere</string>
+    <string name="accessory_dumbbell_curl">Curl con manubri</string>
+    <string name="accessory_hammer_curl">Curl a martello</string>
+    <string name="accessory_lat_pulldown">Lat machine</string>
+    <string name="accessory_cable_row">Pulley</string>
+    <string name="accessory_dumbbell_row">Rematore con manubrio</string>
+    <string name="accessory_dumbbell_press">Panca con manubri</string>
+    <string name="accessory_overhead_press">Military press</string>
+    <string name="accessory_lateral_raise">Alzate laterali</string>
+    <string name="accessory_tricep_extension">Estensioni per i tricipiti</string>
+    <string name="accessory_tricep_pushdown">Push down per i tricipiti</string>
+    <string name="accessory_leg_press">Leg press</string>
+    <string name="accessory_leg_curl">Leg curl</string>
+    <string name="accessory_leg_extension">Leg extension</string>
+    <string name="accessory_calf_raise">Calf</string>
+    <string name="accessory_romanian_deadlift">Stacco rumeno</string>
+    <string name="accessory_hip_thrust">Hip thrust</string>
+    <string name="accessory_face_pull">Face pull</string>
+    <string name="accessory_pull_up">Trazioni</string>
+    <string name="accessory_dip">Dip</string>
+</resources>

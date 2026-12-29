@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Names suggested when a set is entered by hand, mapped in AccessoryNames.kt -->
+    <string name="accessory_barbell_curl">Barbell curl</string>
+    <string name="accessory_dumbbell_curl">Dumbbell curl</string>
+    <string name="accessory_hammer_curl">Hammer curl</string>
+    <string name="accessory_lat_pulldown">Lat pulldown</string>
+    <string name="accessory_cable_row">Cable row</string>
+    <string name="accessory_dumbbell_row">Dumbbell row</string>
+    <string name="accessory_dumbbell_press">Dumbbell press</string>
+    <string name="accessory_overhead_press">Overhead press</string>
+    <string name="accessory_lateral_raise">Lateral raise</string>
+    <string name="accessory_tricep_extension">Tricep extension</string>
+    <string name="accessory_tricep_pushdown">Tricep pushdown</string>
+    <string name="accessory_leg_press">Leg press</string>
+    <string name="accessory_leg_curl">Leg curl</string>
+    <string name="accessory_leg_extension">Leg extension</string>
+    <string name="accessory_calf_raise">Calf raise</string>
+    <string name="accessory_romanian_deadlift">Romanian deadlift</string>
+    <string name="accessory_hip_thrust">Hip thrust</string>
+    <string name="accessory_face_pull">Face pull</string>
+    <string name="accessory_pull_up">Pull-up</string>
+    <string name="accessory_dip">Dip</string>
+</resources>

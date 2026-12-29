@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Finishing a workout -->
+    <string name="workout_finish">Finish</string>
+    <plurals name="workout_sets_logged">
+        <item quantity="one">%1$d set logged</item>
+        <item quantity="other">%1$d sets logged</item>
+    </plurals>
+    <string name="set_logged_message">Set %1$d logged</string>
+    <string name="save_workout_title">Finish the workout?</string>
+    <plurals name="save_workout_message">
+        <item quantity="one">You logged %1$d set. Save it to keep it in your history.</item>
+        <item quantity="other">You logged %1$d sets. Save them to keep them in your history.</item>
+    </plurals>
+    <string name="save_workout_save">Save workout</string>
+    <string name="save_workout_continue">Keep training</string>
+    <string name="save_workout_discard">Delete workout</string>
+    <string name="discard_workout_title">Delete the whole workout?</string>
+    <plurals name="discard_workout_message">
+        <item quantity="one">%1$d set will be deleted. This can\'t be undone.</item>
+        <item quantity="other">%1$d sets will be deleted. This can\'t be undone.</item>
+    </plurals>
+    <string name="discard_workout_confirm">Delete</string>
+    <string name="discard_workout_keep">Go back</string>
+
+    <!-- Counts and lines used in lists of sets -->
+    <string name="exercise_label">Exercise</string>
+    <plurals name="reps_count">
+        <item quantity="one">%1$d rep</item>
+        <item quantity="other">%1$d reps</item>
+    </plurals>
+    <plurals name="jumps_count">
+        <item quantity="one">%1$d jump</item>
+        <item quantity="other">%1$d jumps</item>
+    </plurals>
+    <plurals name="sets_count">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d sets</item>
+    </plurals>
+    <plurals name="workouts_count">
+        <item quantity="one">%1$d workout</item>
+        <item quantity="other">%1$d workouts</item>
+    </plurals>
+    <string name="set_line_title">Set %1$d: %2$s</string>
+    <string name="set_line_average_speed">average speed %1$s m/s</string>
+    <string name="set_line_best_jump">best %1$s cm</string>
+    <string name="duration_seconds">%1$d s</string>
+    <string name="duration_minutes">%1$d min</string>
+    <string name="duration_minutes_seconds">%1$d min %2$d s</string>
+
+    <!-- Drawn on the annotated video -->
+    <string name="video_rep">Rep %1$d</string>
+    <string name="video_rep_of_target">Rep %1$d / %2$d</string>
+
+    <!-- Speeds of a rep: headers of the summary table, labels in the history -->
+    <string name="speed_column_header">%1$s (m/s)</string>
+    <string name="speed_up_average">Average up</string>
+    <string name="speed_up_fastest">Fastest up</string>
+    <string name="speed_down_average">Average down</string>
+    <string name="speed_pull_average">Average pull</string>
+    <string name="speed_pull_fastest">Fastest pull</string>
+    <string name="speed_lowering_average">Average lowering</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Body measurements screen: field errors -->
+    <string name="measure_error_number">Inserisci un numero, per esempio 72.5</string>
+    <string name="measure_error_height">Inserisci un\'altezza tra 100 e 250 cm</string>
+    <string name="measure_error_weight">Inserisci un peso tra 20 e 500 kg</string>
+    <string name="measure_error_not_positive">Inserisci una lunghezza maggiore di 0 cm</string>
+    <string name="measure_error_too_long">Troppo per la tua altezza, controlla</string>
+    <string name="measure_error_shoulder">Inserisci una larghezza tra 20 e 80 cm</string>
+    <string name="measure_hint_stored">Il valore salvato sembra sbagliato, inseriscilo di nuovo</string>
+    <string name="measure_fix_fields">Correggi i campi segnati in rosso</string>
+    <string name="measure_save_failed">Non è stato possibile salvare le misure. Riprova.</string>
+</resources>

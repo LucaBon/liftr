@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Body measurements screen -->
+    <string name="body_title">Misure del corpo</string>
+    <string name="body_none_title">Nessuna misura del corpo</string>
+    <string name="body_none_text">Per prenderle con la fotocamera vai nelle Impostazioni e tocca “Misura il corpo”.</string>
+    <string name="body_section_general">Generali</string>
+    <string name="body_height_cm">Altezza (cm)</string>
+    <string name="body_weight_kg">Peso corporeo (kg), facoltativo</string>
+    <string name="body_section_heights">Altezze (cm)</string>
+    <string name="body_neck">Collo</string>
+    <string name="body_torso">Busto</string>
+    <string name="body_upper_leg">Coscia (dall\'anca al ginocchio)</string>
+    <string name="body_lower_leg">Gamba (dal ginocchio alla caviglia)</string>
+    <string name="body_section_widths">Larghezze (cm)</string>
+    <string name="body_shoulder_width">Spalle (tra le articolazioni)</string>
+    <string name="body_hip_width">Anche</string>
+    <string name="body_section_limbs">Braccia e gambe (cm)</string>
+    <string name="body_upper_arm">Braccio (dalla spalla al gomito)</string>
+    <string name="body_forearm">Avambraccio</string>
+    <string name="body_thigh">Coscia</string>
+    <string name="body_shin">Tibia</string>
+    <string name="body_save">Salva modifiche</string>
+    <string name="body_info">Liftr usa queste misure per calcolare distanze e forze. Puoi correggerle a mano.</string>
+    <string name="body_quality_optimal">Misurato tutto il corpo</string>
+    <string name="body_quality_estimated">Alcune misure sono stimate</string>
+    <string name="body_quality_fallback">Stimate solo dalla tua altezza</string>
+    <string name="body_quality_none">Nessuna misura</string>
+
+    <!-- Measuring the body with the camera -->
+    <string name="capture_button">Misura</string>
+    <string name="capture_button_not_framed">Misura (fai entrare tutto il corpo)</string>
+    <string name="capture_camera_needed">Liftr ha bisogno della fotocamera per misurare il corpo.</string>
+    <plurals name="capture_countdown">
+        <item quantity="one">Misuro tra %1$d secondo</item>
+        <item quantity="many">Misuro tra %1$d secondi</item>
+        <item quantity="other">Misuro tra %1$d secondi</item>
+    </plurals>
+    <string name="capture_hold_still">Non muoverti…</string>
+    <string name="capture_ready">Perfetto! Non muoverti e tocca Misura</string>
+    <string name="capture_step_back">Allontanati finché si vede tutto il corpo.\nMettiti di fronte alla fotocamera.</string>
+    <string name="capture_head_and_feet">Testa e piedi devono vedersi</string>
+    <string name="capture_done_title">Misure pronte</string>
+    <string name="capture_done_text">Ecco le tue misure:</string>
+    <string name="capture_height">Altezza</string>
+    <string name="capture_leg_length">Gambe</string>
+    <string name="capture_quality_high">✓ Tutte misurate direttamente</string>
+    <string name="capture_notes">⚠ Alcune sono stimate:</string>
+    <string name="capture_save">Salva</string>
+    <string name="capture_retake">Ripeti</string>
+    <string name="capture_error_nobody">Non si vedeva nessuno. Riprova.</string>
+    <string name="capture_error_joints">Il corpo non si vedeva bene. Tieni visibili spalle, anche e ginocchia.</string>
+    <string name="capture_error_unrealistic">Le misure sembrano sbagliate. Mettiti più lontano e al centro, poi riprova.</string>
+
+    <!-- Guide that keeps the body in the middle of the picture -->
+    <string name="center_guide_title">Resta al centro</string>
+    <string name="center_guide_body">Mettiti nella zona verde per misure migliori</string>
+    <string name="center_guide_ok">✓ Sei al centro</string>
+    <string name="center_guide_move_right">→ Spostati a destra</string>
+    <string name="center_guide_move_left">← Spostati a sinistra</string>
+    <string name="center_guide_reason">La fotocamera è più precisa al centro dell\'immagine</string>
+</resources>

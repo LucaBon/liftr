@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="camera_permission_rationale">Liftr ha bisogno della fotocamera per vedere il bilanciere e contare le ripetizioni. Niente esce dal tuo telefono.</string>
+    <string name="camera_permission_open_settings">Apri impostazioni</string>
+    <string name="default_height_banner">Altezza non impostata: l\'app usa 170 cm</string>
+    <string name="default_height_set">Imposta altezza</string>
+    <string name="default_height_dismiss">Chiudi</string>
+    <string name="failed_analysis_one">%1$s, %2$s: analisi non riuscita</string>
+    <string name="failed_analysis_one_reason">%1$s, %2$s: analisi non riuscita. %3$s</string>
+    <string name="failed_analysis_retrying">Riprovo l\'analisi</string>
+    <string name="failed_analysis_finishing">Sto finendo l\'analisi precedente</string>
+    <plurals name="failed_analysis_many">
+        <item quantity="one">%1$d analisi non riuscita</item>
+        <item quantity="many">%1$d analisi non riuscite</item>
+        <item quantity="other">%1$d analisi non riuscite</item>
+    </plurals>
+    <string name="failed_analysis_retry">Riprova</string>
+    <string name="failed_analysis_retry_all">Riprova tutte</string>
+    <string name="failed_analysis_discard">Elimina</string>
+    <string name="failed_analysis_discard_all">Elimina tutte</string>
+    <string name="set_summary_issue_tip">Prova così: %1$s</string>
+    <plurals name="set_summary_issue_reps">
+        <item quantity="one">%1$s (ripetizione %2$s)</item>
+        <item quantity="many">%1$s (ripetizioni %2$s)</item>
+        <item quantity="other">%1$s (ripetizioni %2$s)</item>
+    </plurals>
+    <string name="video_deleted_on_close">Se non lo salvi, viene eliminato quando chiudi il riepilogo</string>
+    <string name="video_unsaved_title">Salvare il video?</string>
+    <string name="video_unsaved_message">Il video di questa serie viene eliminato quando chiudi il riepilogo. La serie resta registrata.</string>
+    <string name="video_unsaved_save">Salva e chiudi</string>
+    <string name="video_unsaved_delete">Elimina video</string>
+    <string name="camera_permission_manual_hint">Senza fotocamera puoi comunque inserire le serie a mano.</string>
+</resources>

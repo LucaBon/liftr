@@ -355,11 +355,11 @@ internal class WorkoutAnalyses(
         val summary = current.lastSetSummary ?: return
         val raw = File(offer.videoPath)
         if (!raw.exists()) {
-            uiState.update { it.copy(analysisError = "The recording is no longer available.") }
+            uiState.update { it.copy(analysisError = context.getString(R.string.analysis_retry_recording_gone)) }
             return
         }
         if (calibration == null) {
-            uiState.update { it.copy(analysisError = "Calibration required before analysis.") }
+            uiState.update { it.copy(analysisError = context.getString(R.string.analysis_needs_height)) }
             return
         }
         pendingReanalyses[offer.videoPath] = offer
@@ -399,7 +399,7 @@ internal class WorkoutAnalyses(
             return
         }
         if (calibration == null) {
-            uiState.update { it.copy(analysisError = "Calibration required before analysis.") }
+            uiState.update { it.copy(analysisError = context.getString(R.string.analysis_needs_height)) }
             return
         }
         // The set is what was selected at the pick, whatever is chosen while the file is copied.
@@ -428,7 +428,7 @@ internal class WorkoutAnalyses(
                     return@launch
                 }
                 if (!copied) {
-                    uiState.update { it.copy(analysisError = "Could not import the video.") }
+                    uiState.update { it.copy(analysisError = context.getString(R.string.video_import_failed)) }
                     analysisSettled()
                     return@launch
                 }

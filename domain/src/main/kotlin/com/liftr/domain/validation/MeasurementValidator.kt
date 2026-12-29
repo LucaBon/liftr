@@ -1,6 +1,7 @@
 package com.liftr.domain.validation
 
 import com.liftr.domain.model.MeasurementIssue
+import com.liftr.domain.model.MeasurementIssueKind
 
 /**
  * Validates anthropometric measurements for realistic values.
@@ -42,7 +43,8 @@ class MeasurementValidator {
                 issue = MeasurementIssue(
                     measurement = "Hip Width",
                     issue = "Detected value unrealistic (${actualCm}cm, expected 15-45cm). Using standard ratio.",
-                    usedFallback = true
+                    usedFallback = true,
+                    kind = MeasurementIssueKind.HIP_WIDTH_UNREALISTIC
                 )
             )
         }
@@ -79,7 +81,8 @@ class MeasurementValidator {
                 issue = MeasurementIssue(
                     measurement = "Knee Width",
                     issue = "Detected value unrealistic (${actualCm}cm, expected 5-35cm). Using standard ratio.",
-                    usedFallback = true
+                    usedFallback = true,
+                    kind = MeasurementIssueKind.KNEE_WIDTH_UNREALISTIC
                 )
             )
         }
@@ -116,7 +119,8 @@ class MeasurementValidator {
                 issue = MeasurementIssue(
                     measurement = "Upper Arm",
                     issue = "Detected value unrealistic (${actualCm}cm, expected 17-60cm). Using standard ratio.",
-                    usedFallback = true
+                    usedFallback = true,
+                    kind = MeasurementIssueKind.UPPER_ARM_UNREALISTIC
                 )
             )
         }
@@ -153,7 +157,8 @@ class MeasurementValidator {
                 issue = MeasurementIssue(
                     measurement = "Forearm",
                     issue = "Detected value unrealistic (${actualCm}cm, expected 17-52cm). Using standard ratio.",
-                    usedFallback = true
+                    usedFallback = true,
+                    kind = MeasurementIssueKind.FOREARM_UNREALISTIC
                 )
             )
         }

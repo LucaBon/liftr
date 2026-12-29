@@ -23,7 +23,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.liftr.R
 
 /**
  * Recording indicator with a pulsing red dot and elapsed time, shown during
@@ -64,7 +66,7 @@ fun RecordingIndicator(
         val minutes = elapsedSeconds / 60
         val seconds = elapsedSeconds % 60
         Text(
-            text = "REC  %d:%02d".format(minutes, seconds),
+            text = stringResource(R.string.recording_label) + "  %d:%02d".format(minutes, seconds),
             style = MaterialTheme.typography.titleMedium,
             color = Color.White
         )

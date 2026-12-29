@@ -14,45 +14,47 @@ import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import com.liftr.BuildConfig
 import com.liftr.R
+import com.liftr.domain.error.LiftrError
 import com.liftr.domain.logging.Logger
-import com.liftr.infrastructure.crash.CrashLog
 import com.liftr.domain.model.BarTrackSource
 import com.liftr.domain.model.CalibrationData
 import com.liftr.domain.model.ExerciseType
+import com.liftr.domain.model.FrameAnnotation
 import com.liftr.domain.model.SetSummary
 import com.liftr.domain.model.TempoPrescription
-import com.liftr.domain.model.FrameAnnotation
 import com.liftr.domain.repository.SettingsKeys
 import com.liftr.domain.repository.SettingsRepository
 import com.liftr.domain.repository.VideoStorageRepository
 import com.liftr.domain.usecase.AnalyzeVideoUseCase
 import com.liftr.domain.value.Kilograms
 import com.liftr.domain.vision.PlateTracker
+import com.liftr.infrastructure.crash.CrashLog
+import com.liftr.ui.common.labelRes
 import com.liftr.vision.camera.LensDistortionCorrector
 import com.liftr.vision.pose.VideoFramePoseDetector
 import com.liftr.vision.recording.AnnotatedVideoGenerator
 import com.liftr.vision.recording.FrameCompositor
 import com.liftr.vision.video.VideoFilePoseSource
+import com.liftr.vision.video.VideoFrameExtractor
 import dagger.hilt.android.AndroidEntryPoint
+import java.io.File
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
-import javax.inject.Inject
-import com.liftr.ui.common.labelRes
 
 /**
  * Foreground service that runs post-exercise video analysis (Feature 17).
@@ -442,11 +444,7 @@ class VideoAnalysisService : LifecycleService() {
                     if (throttle.shouldPublish(percent, last)) showProgress(ticket, progress)
                     if (throttle.shouldNotify(last)) {
                         updateNotification(
-                            getString(
-                                R.string.analysis_notification_progress,
-                                progress.currentFrame,
-                                progress.totalFrames
-                            ),
+                            getString(R.string.analysis_notification_progress, percent),
                             percent = percent
                         )
                     }
@@ -486,7 +484,7 @@ class VideoAnalysisService : LifecycleService() {
                 onFailure = { error ->
                     discardRecordings(AnalysisEnd.Failed, ticket)
                     runJournal.failed(error, jobActive = true)
-                    deliver(ticket, failed(videoFile, error.message), "failure")
+                    deliver(ticket, failed(videoFile, userMessage(error)), "failure")
                     logger.e(TAG, "Analysis failed", error)
                 }
             )
@@ -497,13 +495,12 @@ class VideoAnalysisService : LifecycleService() {
             runJournal.failed(e, jobActive = currentCoroutineContext().isActive)
             currentCoroutineContext().ensureActive()
             discardRecordings(AnalysisEnd.Failed, ticket)
-            val message = e.message ?: getString(R.string.analysis_unexpected_error)
-            deliver(ticket, failed(videoFile, message), "stray cancellation")
+            deliver(ticket, failed(videoFile, userMessage(e)), "stray cancellation")
             logger.e(TAG, "Analysis crashed", e)
         } catch (e: Throwable) {
             discardRecordings(AnalysisEnd.Failed, ticket)
             runJournal.failed(e, jobActive = true)
-            deliver(ticket, failed(videoFile, e.message ?: getString(R.string.analysis_unexpected_error)), "crash")
+            deliver(ticket, failed(videoFile, userMessage(e)), "crash")
             logger.e(TAG, "Analysis crashed", e)
         }
         // Per-run resources (pose detectors) are closed by each analysis pass.
@@ -511,6 +508,18 @@ class VideoAnalysisService : LifecycleService() {
         // queue is drained — doing it per run cancelled analyses that were
         // still waiting behind this one.
     }
+
+    /**
+     * What the athlete reads about a failed analysis. An exception's own message is English and
+     * technical: it goes to the log, and the only cause told is the one they can act on.
+     */
+    private fun userMessage(error: Throwable): String = getString(
+        if (error is LiftrError.ValidationError && error.field == VideoFrameExtractor.ERROR_FIELD) {
+            R.string.analysis_variable_speed_video
+        } else {
+            R.string.analysis_failed
+        }
+    )
 
     private fun failed(video: File, message: String?) =
         failedAnalysis(video, message, getString(R.string.analysis_failed))
@@ -589,7 +598,11 @@ class VideoAnalysisService : LifecycleService() {
                     header = FrameCompositor.Header(
                         exerciseLabel = getString(exerciseType.labelRes),
                         weightKg = weight.value,
-                        targetReps = targetReps
+                        repText = { reps ->
+                            if (targetReps > 0) getString(R.string.video_rep_of_target, reps, targetReps)
+                            else getString(R.string.video_rep, reps)
+                        },
+                        zoneText = { zone -> getString(zone.labelRes) }
                     )
                 ),
                 abortIf = { recordingActive.value }

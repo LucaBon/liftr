@@ -3,13 +3,15 @@ package com.liftr.ui.screens.anthropometric
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.liftr.domain.model.AnthropometricData
 import com.liftr.R
+import com.liftr.domain.model.AnthropometricData
 import com.liftr.domain.repository.CalibrationRepository
 import com.liftr.ui.common.formatCm
 import com.liftr.ui.common.formatWeightInput
 import com.liftr.ui.common.parseDecimal
+import com.liftr.ui.common.warningRes
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,7 +19,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import javax.inject.Inject
 
 @HiltViewModel
 class AnthropometricDetailsViewModel @Inject constructor(
@@ -54,7 +55,8 @@ class AnthropometricDetailsViewModel @Inject constructor(
                     userWeight = anthropometricData.userWeight?.let { formatWeightInput(it) } ?: "",
                     hasData = true,
                     captureQuality = anthropometricData.captureQuality,
-                    alignmentMessage = anthropometricData.alignmentMessage,
+                    alignmentWarning = anthropometricData.alignmentIssue?.warningRes
+                        ?: R.string.alignment_warning_generic.takeIf { anthropometricData.alignmentMessage != null },
                     originalData = anthropometricData,
                     storedOutOfRange = outOfRange,
                     hints = outOfRange
@@ -242,7 +244,7 @@ data class AnthropometricDetailsState(
     val userWeight: String = "",
     val hasData: Boolean = false,
     val captureQuality: com.liftr.domain.model.CalibrationQuality = com.liftr.domain.model.CalibrationQuality.NONE,
-    val alignmentMessage: String? = null,
+    @StringRes val alignmentWarning: Int? = null,
     val originalData: AnthropometricData? = null,
     /** String resource of the save failure sentence, null when there is none. */
     @StringRes val errorMessage: Int? = null,

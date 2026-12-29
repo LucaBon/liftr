@@ -199,7 +199,9 @@ class FeedbackManager internal constructor(
             is FeedbackEvent.JumpMeasured -> {
                 if (!throttleCategory("rep", JUMP_DUPLICATE_GUARD_MS)) return
                 speak(
-                    localizedContext.getString(R.string.tts_jump_height, event.heightCm),
+                    localizedContext.resources.getQuantityString(
+                        R.plurals.tts_jump_height, event.heightCm, event.heightCm
+                    ),
                     TextToSpeech.QUEUE_FLUSH
                 )
                 vibrateShort()

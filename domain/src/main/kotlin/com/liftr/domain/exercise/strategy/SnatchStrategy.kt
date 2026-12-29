@@ -552,7 +552,7 @@ class SnatchStrategy @Inject constructor(
 
         return if (hipsBelowKnees < ExerciseThresholds.Snatch.CATCH_DEPTH_THRESHOLD) {
             FormIssue(
-                kind = "catch_depth",
+                kind = FormIssue.CATCH_DEPTH,
                 severity = Severity.INFO,
                 message = "Insufficient catch depth",
                 suggestion = "Drop under the bar deeper — catch with hips at or below knee level"
@@ -585,10 +585,11 @@ class SnatchStrategy @Inject constructor(
 
         return if (behind > ExerciseThresholds.Snatch.BAR_BEHIND_HEAD_MAX) {
             FormIssue(
-                kind = "bar_behind_head",
+                kind = FormIssue.BAR_BEHIND_HEAD,
                 severity = Severity.WARNING,
                 message = "Bar too far behind head (%.0f cm)".format(behind * 100),
-                suggestion = "Keep the bar over your base of support — slightly behind the head is correct but not excessively"
+                suggestion = "Keep the bar over your base of support — slightly behind the head is correct but not excessively",
+                value = behind * 100
             )
         } else null
     }
@@ -603,10 +604,11 @@ class SnatchStrategy @Inject constructor(
 
         return if (elbowAngle < ExerciseThresholds.Snatch.PRESS_OUT_ELBOW_ANGLE) {
             FormIssue(
-                kind = "press_out",
+                kind = FormIssue.PRESS_OUT,
                 severity = Severity.WARNING,
                 message = "Press-out detected: elbow angle %.0f°".format(elbowAngle),
-                suggestion = "Lock out the elbows at the catch — the bar must be caught with straight arms"
+                suggestion = "Lock out the elbows at the catch — the bar must be caught with straight arms",
+                value = elbowAngle
             )
         } else null
     }

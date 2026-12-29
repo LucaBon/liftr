@@ -1,11 +1,11 @@
 package com.liftr.domain.builder
 
 import com.liftr.domain.calculator.AlignmentCheckResult
-import com.liftr.domain.calculator.AlignmentIssue
 import com.liftr.domain.calculator.CameraAlignmentChecker
 import com.liftr.domain.calculator.CoordinateCalculator
 import com.liftr.domain.extractor.BodySegmentExtractor
 import com.liftr.domain.logging.Logger
+import com.liftr.domain.model.AlignmentIssue
 import com.liftr.domain.model.CalibrationQuality
 import com.liftr.domain.model.PoseResultTestFixtures
 import com.liftr.domain.validation.MeasurementValidator
@@ -42,6 +42,7 @@ class AnthropometricDataBuilderAlignmentTest {
         val data = build(AlignmentIssue.INSUFFICIENT_LANDMARKS, "Insufficient landmarks visible for alignment check")
         assertNotEquals(CalibrationQuality.OPTIMAL, data.captureQuality)
         assertEquals("Insufficient landmarks visible for alignment check", data.alignmentMessage)
+        assertEquals(AlignmentIssue.INSUFFICIENT_LANDMARKS, data.alignmentIssue)
     }
 
     @Test
@@ -49,5 +50,6 @@ class AnthropometricDataBuilderAlignmentTest {
         val data = build(AlignmentIssue.NONE, "Camera alignment is good")
         assertEquals(CalibrationQuality.OPTIMAL, data.captureQuality)
         assertNull(data.alignmentMessage)
+        assertNull(data.alignmentIssue)
     }
 }

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crash_title">Registro degli errori</string>
+    <string name="crash_description">Blocchi dell\'app e analisi non riuscite vengono annotati solo su questo telefono. Non viene inviato niente, a meno che tu non condivida il registro. Può contenere nomi di file e il modello del telefono.</string>
+    <plurals name="crash_entries">
+        <item quantity="one">%d voce</item>
+        <item quantity="many">%d voci</item>
+        <item quantity="other">%d voci</item>
+    </plurals>
+    <string name="crash_none">Nessuna voce</string>
+    <string name="crash_share">Condividi il registro</string>
+    <string name="crash_share_chooser">Condividi il registro</string>
+    <string name="crash_share_failed">Non è stato possibile condividere il registro.</string>
+    <string name="crash_clear">Svuota il registro</string>
+    <string name="crash_force_native">Forza un crash nativo (build di debug)</string>
+</resources>

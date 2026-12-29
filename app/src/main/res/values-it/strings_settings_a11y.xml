@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_voice_test">Prova la voce</string>
+    <string name="settings_voice_test_desc">Dice un messaggio di prova nella lingua della voce.</string>
+    <string name="settings_voice_test_spoken">Messaggio di prova inviato.</string>
+    <string name="settings_voice_test_audio_off">Voce e suoni sono spenti. Accendili per sentire la voce.</string>
+    <string name="settings_voice_test_missing">Questa voce non è installata sul telefono</string>
+    <string name="tts_voice_test">Prova della voce. I messaggi suoneranno così.</string>
+
+    <string name="chart_summary_series">%1$s: ultimo valore %2$s, %3$s, %4$d misurazioni</string>
+    <string name="chart_summary_single">%1$s: %2$s, una misurazione</string>
+    <string name="chart_trend_up">in aumento</string>
+    <string name="chart_trend_down">in calo</string>
+    <string name="chart_trend_flat">stabile</string>
+    <string name="chart_value_velocity">%.2f m/s</string>
+</resources>

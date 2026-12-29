@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="analysis_realtime_dev_title">Modalità dal vivo (solo sviluppo)</string>
+    <string name="analysis_realtime_dev_description">Analizza ogni fotogramma dal vivo invece di registrare prima. Serve a confrontare i risultati, non per allenarsi.</string>
+    <string name="rep_counter_dev_title">Conteggio dal vivo (solo sviluppo)</string>
+    <string name="rep_counter_dev_description">Mostra il numero di ripetizioni mentre registri, per back squat, front squat e panca. Il conteggio è approssimativo e non ha superato la prova sul telefono: nel back squat e nel front squat salta ripetizioni e ne aggiunge altre. Non per allenarsi. I risultati finali vengono dall\'analisi dopo la serie.</string>
+</resources>

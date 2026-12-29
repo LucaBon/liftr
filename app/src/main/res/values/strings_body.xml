@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Body measurements screen -->
+    <string name="body_title">Body measurements</string>
+    <string name="body_none_title">No body measurements yet</string>
+    <string name="body_none_text">To take them with the camera, go to Settings and tap “Measure your body”.</string>
+    <string name="body_section_general">General</string>
+    <string name="body_height_cm">Height (cm)</string>
+    <string name="body_weight_kg">Body weight (kg), optional</string>
+    <string name="body_section_heights">Heights (cm)</string>
+    <string name="body_neck">Neck</string>
+    <string name="body_torso">Torso</string>
+    <string name="body_upper_leg">Upper leg (hip to knee)</string>
+    <string name="body_lower_leg">Lower leg (knee to ankle)</string>
+    <string name="body_section_widths">Widths (cm)</string>
+    <string name="body_shoulder_width">Shoulders (joint to joint)</string>
+    <string name="body_hip_width">Hips</string>
+    <string name="body_section_limbs">Arms and legs (cm)</string>
+    <string name="body_upper_arm">Upper arm</string>
+    <string name="body_forearm">Forearm</string>
+    <string name="body_thigh">Thigh</string>
+    <string name="body_shin">Shin</string>
+    <string name="body_save">Save changes</string>
+    <string name="body_info">Liftr uses these measurements to work out distances and forces. You can correct any of them by hand.</string>
+    <string name="body_quality_optimal">Whole body measured</string>
+    <string name="body_quality_estimated">Some measurements are estimated</string>
+    <string name="body_quality_fallback">Estimated from your height only</string>
+    <string name="body_quality_none">No measurements</string>
+
+    <!-- Measuring the body with the camera -->
+    <string name="capture_button">Measure</string>
+    <string name="capture_button_not_framed">Measure (get your whole body in view)</string>
+    <string name="capture_camera_needed">Liftr needs the camera to measure your body.</string>
+    <plurals name="capture_countdown">
+        <item quantity="one">Measuring in %1$d second</item>
+        <item quantity="other">Measuring in %1$d seconds</item>
+    </plurals>
+    <string name="capture_hold_still">Hold still…</string>
+    <string name="capture_ready">Perfect! Stand still and tap Measure</string>
+    <string name="capture_step_back">Step back until your whole body is in view.\nFace the camera.</string>
+    <string name="capture_head_and_feet">Your head and feet must be visible</string>
+    <string name="capture_done_title">Measurements ready</string>
+    <string name="capture_done_text">These are your measurements:</string>
+    <string name="capture_height">Height</string>
+    <string name="capture_leg_length">Legs</string>
+    <string name="capture_quality_high">✓ All measured directly</string>
+    <string name="capture_notes">⚠ Some are estimated:</string>
+    <string name="capture_save">Save</string>
+    <string name="capture_retake">Measure again</string>
+    <string name="capture_error_nobody">Nobody was in view. Please try again.</string>
+    <string name="capture_error_joints">Your body was not clear enough. Keep shoulders, hips and knees in view.</string>
+    <string name="capture_error_unrealistic">The measurements look wrong. Stand further back and in the middle, then try again.</string>
+
+    <!-- Guide that keeps the body in the middle of the picture -->
+    <string name="center_guide_title">Stay in the middle</string>
+    <string name="center_guide_body">Stand in the green area for the best measurements</string>
+    <string name="center_guide_ok">✓ You are in the middle</string>
+    <string name="center_guide_move_right">→ Move right</string>
+    <string name="center_guide_move_left">← Move left</string>
+    <string name="center_guide_reason">The camera is most accurate in the middle of the picture</string>
+</resources>

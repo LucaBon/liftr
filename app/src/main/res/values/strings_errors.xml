@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Messages of UiError.kt and of the workout screen -->
+    <string name="error_action_retry">Retry</string>
+    <string name="error_action_grant_permission">Allow</string>
+    <string name="error_save_failed">Could not save. Please try again.</string>
+    <string name="error_invalid_data">Something in the data is not valid. Check what you entered.</string>
+    <string name="error_camera_permission">Liftr needs your permission to use the camera.</string>
+    <string name="error_camera_missing">The camera is not available on this device.</string>
+    <string name="error_camera_start">The camera did not start.</string>
+    <string name="error_camera_focus">The camera could not focus. Please try again.</string>
+    <string name="error_pose_not_ready">Body tracking is not ready.</string>
+    <string name="error_pose_not_found">Your body is not in view. Make sure you are in the picture.</string>
+    <string name="error_pose_unclear">Your body is hard to see. Try more light or another camera position.</string>
+    <string name="error_measure_pose">Stand straight, facing the camera.</string>
+    <string name="error_measure_body_hidden">Your whole body is not in view. Step back from the camera.</string>
+    <string name="error_measure_alignment">Place the phone upright, at hip height.</string>
+    <string name="error_measure_failed">The measurement did not work. Please try again.</string>
+    <string name="error_permission">A permission is missing.</string>
+    <string name="error_unexpected">Something went wrong. Please try again.</string>
+    <string name="camera_not_ready">The camera is not ready to record. Please try again.</string>
+    <string name="recording_failed">The recording did not work, so there is nothing to analyze.</string>
+    <string name="analysis_needs_height">Enter your height in Settings before analyzing a set.</string>
+    <string name="video_import_failed">The video could not be imported.</string>
+    <string name="save_workout_failed">The workout could not be saved. Your sets are still here.</string>
+    <string name="analysis_variable_speed_video">This slow-motion video changes speed partway. Record it at one steady speed.</string>
+</resources>

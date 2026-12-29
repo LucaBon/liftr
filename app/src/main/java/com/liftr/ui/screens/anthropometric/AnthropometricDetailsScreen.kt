@@ -34,10 +34,13 @@ fun AnthropometricDetailsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Body Measurements") },
+                title = { Text(stringResource(R.string.body_title)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.content_desc_back)
+                        )
                     }
                 }
             )
@@ -55,7 +58,7 @@ fun AnthropometricDetailsScreen(
             if (!uiState.hasData) {
                 // No data available
                 Text(
-                    text = "No body measurements available",
+                    text = stringResource(R.string.body_none_title),
                     style = MaterialTheme.typography.bodyLarge,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
@@ -63,7 +66,7 @@ fun AnthropometricDetailsScreen(
                         .padding(32.dp)
                 )
                 Text(
-                    text = "Go to Settings → Body Measurements to capture your measurements using the camera.",
+                    text = stringResource(R.string.body_none_text),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -78,7 +81,7 @@ fun AnthropometricDetailsScreen(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 // Alignment warning if present
-                uiState.alignmentMessage?.let { message ->
+                uiState.alignmentWarning?.let { message ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
@@ -86,7 +89,7 @@ fun AnthropometricDetailsScreen(
                         )
                     ) {
                         Text(
-                            text = "⚠️ Alignment Issue: $message",
+                            text = "\u26A0\uFE0F " + stringResource(message),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                             modifier = Modifier.padding(12.dp)
@@ -99,7 +102,7 @@ fun AnthropometricDetailsScreen(
 
                 // User height and weight
                 Text(
-                    text = "General",
+                    text = stringResource(R.string.body_section_general),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
@@ -107,7 +110,7 @@ fun AnthropometricDetailsScreen(
                 OutlinedTextField(
                     value = uiState.userHeight,
                     onValueChange = { viewModel.onUserHeightChanged(it) },
-                    label = { Text("Total Height (cm)") },
+                    label = { Text(stringResource(R.string.body_height_cm)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     isError = BodyField.HEIGHT in uiState.fieldErrors,
                     supportingText = fieldSupport(uiState, BodyField.HEIGHT),
@@ -120,7 +123,7 @@ fun AnthropometricDetailsScreen(
                 OutlinedTextField(
                     value = uiState.userWeight,
                     onValueChange = { viewModel.onUserWeightChanged(it) },
-                    label = { Text("Body Weight (kg) - Optional") },
+                    label = { Text(stringResource(R.string.body_weight_kg)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     isError = BodyField.WEIGHT in uiState.fieldErrors,
                     supportingText = fieldSupport(uiState, BodyField.WEIGHT),
@@ -132,34 +135,34 @@ fun AnthropometricDetailsScreen(
 
                 // Vertical segments
                 Text(
-                    text = "Vertical Segments (cm)",
+                    text = stringResource(R.string.body_section_heights),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
 
                 MeasurementField(
-                    "Neck Height",
+                    stringResource(R.string.body_neck),
                     uiState.neckHeight,
                     uiState,
                     BodyField.NECK,
                     { viewModel.onFieldFocusLost(BodyField.NECK) }
                 ) { viewModel.onNeckHeightChanged(it) }
                 MeasurementField(
-                    "Torso Height",
+                    stringResource(R.string.body_torso),
                     uiState.torsoHeight,
                     uiState,
                     BodyField.TORSO,
                     { viewModel.onFieldFocusLost(BodyField.TORSO) }
                 ) { viewModel.onTorsoHeightChanged(it) }
                 MeasurementField(
-                    "Upper Leg (Thigh)",
+                    stringResource(R.string.body_upper_leg),
                     uiState.upperLegHeight,
                     uiState,
                     BodyField.UPPER_LEG,
                     { viewModel.onFieldFocusLost(BodyField.UPPER_LEG) }
                 ) { viewModel.onUpperLegHeightChanged(it) }
                 MeasurementField(
-                    "Lower Leg (Shin)",
+                    stringResource(R.string.body_lower_leg),
                     uiState.lowerLegHeight,
                     uiState,
                     BodyField.LOWER_LEG,
@@ -170,20 +173,20 @@ fun AnthropometricDetailsScreen(
 
                 // Widths
                 Text(
-                    text = "Body Widths (cm)",
+                    text = stringResource(R.string.body_section_widths),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
 
                 MeasurementField(
-                    "Shoulder Width (joint to joint)",
+                    stringResource(R.string.body_shoulder_width),
                     uiState.shoulderWidth,
                     uiState,
                     BodyField.SHOULDER_WIDTH,
                     { viewModel.onFieldFocusLost(BodyField.SHOULDER_WIDTH) }
                 ) { viewModel.onShoulderWidthChanged(it) }
                 MeasurementField(
-                    "Hip Width",
+                    stringResource(R.string.body_hip_width),
                     uiState.hipWidth,
                     uiState,
                     BodyField.HIP_WIDTH,
@@ -194,34 +197,34 @@ fun AnthropometricDetailsScreen(
 
                 // Limb lengths
                 Text(
-                    text = "Limb Lengths (cm)",
+                    text = stringResource(R.string.body_section_limbs),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
 
                 MeasurementField(
-                    "Upper Arm",
+                    stringResource(R.string.body_upper_arm),
                     uiState.upperArmLength,
                     uiState,
                     BodyField.UPPER_ARM,
                     { viewModel.onFieldFocusLost(BodyField.UPPER_ARM) }
                 ) { viewModel.onUpperArmLengthChanged(it) }
                 MeasurementField(
-                    "Forearm",
+                    stringResource(R.string.body_forearm),
                     uiState.forearmLength,
                     uiState,
                     BodyField.FOREARM,
                     { viewModel.onFieldFocusLost(BodyField.FOREARM) }
                 ) { viewModel.onForearmLengthChanged(it) }
                 MeasurementField(
-                    "Thigh",
+                    stringResource(R.string.body_thigh),
                     uiState.thighLength,
                     uiState,
                     BodyField.THIGH,
                     { viewModel.onFieldFocusLost(BodyField.THIGH) }
                 ) { viewModel.onThighLengthChanged(it) }
                 MeasurementField(
-                    "Shin",
+                    stringResource(R.string.body_shin),
                     uiState.shinLength,
                     uiState,
                     BodyField.SHIN,
@@ -235,7 +238,7 @@ fun AnthropometricDetailsScreen(
                     onClick = { viewModel.onSave(onNavigateBack) },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Save Changes")
+                    Text(stringResource(R.string.body_save))
                 }
 
                 if (uiState.saveAttempted && uiState.fieldErrors.isNotEmpty()) {
@@ -260,7 +263,7 @@ fun AnthropometricDetailsScreen(
 
                 // Info text
                 Text(
-                    text = "These measurements are used for advanced biomechanics calculations. You can manually adjust any value for more precise tracking.",
+                    text = stringResource(R.string.body_info),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 16.dp)
@@ -333,13 +336,13 @@ private fun errorText(error: FieldError?): (@Composable () -> Unit)? {
 private fun QualityCard(quality: com.liftr.domain.model.CalibrationQuality) {
     val (text, color) = when (quality) {
         com.liftr.domain.model.CalibrationQuality.OPTIMAL ->
-            "Excellent quality - Full body captured" to MaterialTheme.colorScheme.primary
+            stringResource(R.string.body_quality_optimal) to MaterialTheme.colorScheme.primary
         com.liftr.domain.model.CalibrationQuality.ESTIMATED ->
-            "Good quality - Some measurements estimated" to MaterialTheme.colorScheme.tertiary
+            stringResource(R.string.body_quality_estimated) to MaterialTheme.colorScheme.tertiary
         com.liftr.domain.model.CalibrationQuality.FALLBACK ->
-            "Using standard proportions" to MaterialTheme.colorScheme.error
+            stringResource(R.string.body_quality_fallback) to MaterialTheme.colorScheme.error
         com.liftr.domain.model.CalibrationQuality.NONE ->
-            "No measurement data" to MaterialTheme.colorScheme.error
+            stringResource(R.string.body_quality_none) to MaterialTheme.colorScheme.error
     }
 
     Card(

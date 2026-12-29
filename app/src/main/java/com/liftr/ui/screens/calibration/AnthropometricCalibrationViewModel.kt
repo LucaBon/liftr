@@ -1,23 +1,25 @@
 package com.liftr.ui.screens.calibration
 
+import androidx.annotation.StringRes
 import androidx.camera.core.ImageProxy
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.liftr.BuildConfig
-import com.liftr.domain.calculator.AlignmentIssue
+import com.liftr.R
+import com.liftr.domain.model.AlignmentIssue
 import com.liftr.domain.model.AnthropometricData
-import com.liftr.domain.repository.CalibrationRepository
 import com.liftr.domain.model.CalibrationData
 import com.liftr.domain.model.CalibrationQuality
+import com.liftr.domain.repository.CalibrationRepository
 import com.liftr.util.Constants.TAG_CALIBRATION
 import com.liftr.vision.calculator.PositionCalculator
 import com.liftr.vision.pose.PoseDetector
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 import timber.log.Timber
 
 data class AnthropometricCalibrationState(
@@ -27,7 +29,7 @@ data class AnthropometricCalibrationState(
     val captureComplete: Boolean = false,
     val anthropometricData: AnthropometricData? = null,
     val poseResult: com.liftr.domain.model.PoseResult? = null,
-    val errorMessage: String? = null,
+    @StringRes val errorMessage: Int? = null,
     val isBuffering: Boolean = false,  // True during final 2 seconds when collecting frames
     val bodyCenterX: Float? = null,  // Horizontal center position of body (0-1 range)
     val alignmentMessage: String? = null  // Current alignment guidance message
@@ -183,7 +185,7 @@ class AnthropometricCalibrationViewModel @Inject constructor(
             Timber.tag(TAG_CALIBRATION).w("Cannot capture: no frames buffered")
             _uiState.update { it.copy(
                 isCapturing = false,
-                errorMessage = "No pose detected during capture window. Please try again."
+                errorMessage = R.string.capture_error_nobody
             )}
             return
         }
@@ -217,12 +219,12 @@ class AnthropometricCalibrationViewModel @Inject constructor(
             val errorMsg = if (bestResult == null) {
                 Timber.tag(TAG_CALIBRATION).e("❌ Failed to capture: no valid measurements from ${frames.size} frames")
                 Timber.tag(TAG_CALIBRATION).e("   Missing critical landmarks (shoulders, hips, or knees) in all frames")
-                "Could not detect body landmarks consistently. Ensure shoulders, hips, and knees remain visible."
+                R.string.capture_error_joints
             } else {
                 Timber.tag(TAG_CALIBRATION).e("❌ Failed to capture: data validation failed (unrealistic proportions)")
                 Timber.tag(TAG_CALIBRATION).e("   Shoulder width: ${(bestResult.getShoulderWidth() * 100).toInt()}cm")
                 Timber.tag(TAG_CALIBRATION).e("   Torso height: ${(bestResult.getTorsoHeight() * 100).toInt()}cm")
-                "Measurements appear unrealistic. Try standing further back and more centered."
+                R.string.capture_error_unrealistic
             }
             _uiState.update { it.copy(isCapturing = false, errorMessage = errorMsg) }
         }

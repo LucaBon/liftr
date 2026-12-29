@@ -6,10 +6,10 @@
         <item quantity="other">Recording starts in %d seconds.</item>
     </plurals>
     <string name="settings_section_workout">Workout</string>
-    <string name="countdown_setting_title">Get-ready countdown</string>
+    <string name="countdown_setting_title">Countdown before recording</string>
     <string name="countdown_setting_desc">Time to get in position after tapping Start, with a beep each second.</string>
     <string name="countdown_option_off">Off</string>
     <string name="countdown_option_seconds">%1$d s</string>
-    <string name="volume_key_setting_title">Volume-down starts and stops a set</string>
-    <string name="volume_key_setting_desc">On the workout screen volume-down works like Start and Stop, and no longer changes the volume there.</string>
+    <string name="volume_key_setting_title">Start and stop with volume-down</string>
+    <string name="volume_key_setting_desc">During a workout, volume-down starts and stops the recording instead of changing the volume.</string>
 </resources>

@@ -1,13 +1,11 @@
 package com.liftr.ui.screens.analytics
 
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Column
-import androidx.compose.ui.res.pluralStringResource
-import com.liftr.ui.components.ScoreBreakdownRow
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -23,26 +21,29 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.liftr.R
-import com.liftr.ui.components.common.StatItem
-import com.liftr.ui.theme.Spacing
 import com.liftr.domain.model.ExerciseType
 import com.liftr.domain.model.TimeRange
 import com.liftr.domain.model.Workout
+import com.liftr.ui.common.formatDateTime
+import com.liftr.ui.common.formatVelocity
+import com.liftr.ui.common.label
+import com.liftr.ui.common.labelRes
+import com.liftr.ui.common.summaryLine
 import com.liftr.ui.components.PersonalRecordsCard
+import com.liftr.ui.components.ScoreBreakdownRow
 import com.liftr.ui.components.charts.Estimated1RMChart
 import com.liftr.ui.components.charts.QualityScoreChart
 import com.liftr.ui.components.charts.VelocityTrendChart
 import com.liftr.ui.components.charts.VolumeTonnageChart
-import java.text.SimpleDateFormat
-import java.util.Locale
-import com.liftr.ui.common.formatVelocity
-import com.liftr.ui.common.label
-import com.liftr.ui.common.summaryLine
+import com.liftr.ui.components.common.StatItem
+import com.liftr.ui.components.common.StatRow
+import com.liftr.ui.theme.Spacing
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -79,7 +80,7 @@ fun AnalyticsScreen(
                 }
             }
 
-            uiState.error != null -> {
+            uiState.loadFailed -> {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -88,7 +89,7 @@ fun AnalyticsScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = uiState.error ?: "",
+                        text = stringResource(R.string.analytics_load_failed),
                         style = MaterialTheme.typography.bodyLarge,
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.error
@@ -351,21 +352,18 @@ private fun ExerciseFilterRow(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TimeRangeSelector(
     selectedTimeRange: TimeRange,
     onTimeRangeSelected: (TimeRange) -> Unit
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
-    ) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         TimeRange.entries.forEach { range ->
             FilterChip(
                 selected = selectedTimeRange == range,
                 onClick = { onTimeRangeSelected(range) },
-                label = { Text(range.displayName) },
-                modifier = Modifier.weight(1f)
+                label = { Text(stringResource(range.labelRes)) }
             )
         }
     }
@@ -383,12 +381,7 @@ private fun SummaryStatsRow(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
         )
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(Spacing.lg),
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
+        StatRow(modifier = Modifier.padding(Spacing.lg)) {
             StatItem(
                 label = stringResource(R.string.analytics_stat_workouts),
                 value = "$totalWorkouts",
@@ -421,21 +414,16 @@ private fun SectionHeader(
 
 @Composable
 private fun RecentWorkoutCard(workout: Workout, modifier: Modifier = Modifier) {
-    val dateFormat = remember { SimpleDateFormat("MMM dd, yyyy  HH:mm", Locale.getDefault()) }
-
     Card(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(Spacing.md)) {
             Text(
-                text = dateFormat.format(workout.date),
+                text = formatDateTime(workout.date),
                 style = MaterialTheme.typography.titleMedium
             )
 
             Spacer(modifier = Modifier.height(Spacing.sm))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
+            StatRow {
                 StatItem(label = stringResource(R.string.home_stat_sets), value = "${workout.sets.size}")
                 StatItem(label = stringResource(R.string.home_stat_reps), value = "${workout.getTotalReps()}")
                 StatItem(

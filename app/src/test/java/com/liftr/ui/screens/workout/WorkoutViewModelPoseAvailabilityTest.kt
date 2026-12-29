@@ -1,5 +1,6 @@
 package com.liftr.ui.screens.workout
 
+import com.liftr.R
 import com.liftr.domain.error.LiftrError
 import com.liftr.domain.usecase.FrameProcessingResult
 import com.liftr.ui.common.UiError
@@ -26,7 +27,7 @@ class WorkoutViewModelPoseAvailabilityTest : WorkoutViewModelTestBase() {
         idle()
 
         assertFalse(state.poseDetectionAvailable)
-        assertEquals(UiError.Message(poseUnavailableText), state.error)
+        assertEquals(UiError.Message(R.string.pose_detection_unavailable), state.error)
     }
 
     @Test
@@ -48,12 +49,12 @@ class WorkoutViewModelPoseAvailabilityTest : WorkoutViewModelTestBase() {
         coEvery { processFrameUseCase(any()) } returns FrameProcessingResult.Error("failed", failure)
         viewModel.processFrame(mockk(relaxed = true))
         settle()
-        assertEquals(UiError.Message("Invalid data: bad value"), state.error)
+        assertEquals(UiError.Message(R.string.error_invalid_data), state.error)
         poseAvailability.value = true
         idle()
 
         assertTrue(state.poseDetectionAvailable)
-        assertEquals(UiError.Message("Invalid data: bad value"), state.error)
+        assertEquals(UiError.Message(R.string.error_invalid_data), state.error)
     }
 
     @Test
@@ -64,6 +65,6 @@ class WorkoutViewModelPoseAvailabilityTest : WorkoutViewModelTestBase() {
         viewModel.startRecording()
 
         assertFalse(state.isRecording)
-        assertEquals(UiError.Message(poseUnavailableText), state.error)
+        assertEquals(UiError.Message(R.string.pose_detection_unavailable), state.error)
     }
 }

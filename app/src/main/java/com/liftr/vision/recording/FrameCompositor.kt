@@ -8,6 +8,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import com.liftr.domain.model.FrameAnnotation
 import com.liftr.domain.model.PoseResult
+import com.liftr.domain.model.VbtZone
 import com.liftr.ui.common.formatKg
 
 /**
@@ -27,11 +28,17 @@ class FrameCompositor(
     private val height: Int
 ) {
 
-    /** Header text shared by every frame (exercise + load). */
+    /**
+     * Header text shared by every frame (exercise + load).
+     *
+     * @property repText the counter's text for a rep count, in the language of the interface
+     * @property zoneText the name of a speed zone, in the language of the interface
+     */
     data class Header(
         val exerciseLabel: String,
         val weightKg: Float,
-        val targetReps: Int,
+        val repText: (Int) -> String,
+        val zoneText: (VbtZone) -> String,
         val watermark: String = "Liftr"
     )
 
@@ -111,12 +118,7 @@ class FrameCompositor(
 
     private fun drawHud(canvas: Canvas, annotation: FrameAnnotation?, header: Header) {
         val padding = unit
-        val repCount = annotation?.repCount ?: 0
-        val repText = if (header.targetReps > 0) {
-            "Rep $repCount / ${header.targetReps}"
-        } else {
-            "Rep $repCount"
-        }
+        val repText = header.repText(annotation?.repCount ?: 0)
         val velocityValue = annotation?.velocity?.value ?: 0f
         val velocityText = "%.2f m/s".format(velocityValue)
         val zoneColor = annotation?.vbtZone?.let { (it.colorHex and 0xFFFFFFFF).toInt() } ?: Color.WHITE
@@ -141,7 +143,7 @@ class FrameCompositor(
 
         // Zone label under the velocity, when known.
         annotation?.vbtZone?.let { zone ->
-            val label = zone.displayName
+            val label = header.zoneText(zone)
             labelTextPaint.color = zoneColor
             canvas.drawText(label, panel.left + padding, cursorY + unit * 1.6f, labelTextPaint)
             labelTextPaint.color = Color.argb(220, 255, 255, 255)

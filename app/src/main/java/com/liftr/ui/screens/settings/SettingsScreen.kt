@@ -4,8 +4,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -20,6 +20,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -33,6 +34,9 @@ import com.liftr.domain.feedback.FeedbackLanguage
 import com.liftr.domain.feedback.FeedbackVerbosity
 import com.liftr.domain.feedback.TtsEngineInfo
 import com.liftr.domain.model.SquatDepthType
+import com.liftr.ui.common.descriptionRes
+import com.liftr.ui.common.labelRes
+import com.liftr.ui.common.restDurationText
 import com.liftr.ui.components.ExportDialog
 import com.liftr.ui.theme.Spacing
 import kotlinx.coroutines.flow.collectLatest
@@ -76,15 +80,19 @@ fun SettingsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val exportChooserTitle = stringResource(R.string.export_chooser_title)
     val exportEmptyMessage = stringResource(R.string.export_empty_message)
-    val exportSuccessTemplate = stringResource(R.string.export_success_message)
-    val exportFailureTemplate = stringResource(R.string.export_failure_message)
+    val exportFailureMessage = stringResource(R.string.export_failure_message)
+    val resources = LocalContext.current.resources
 
     LaunchedEffect(viewModel) {
         viewModel.exportEvents.collectLatest { event ->
             val message = when (event) {
-                is ExportEvent.Success -> exportSuccessTemplate.format(event.workoutCount, event.setCount)
+                is ExportEvent.Success -> resources.getString(
+                    R.string.export_success_message,
+                    resources.getQuantityString(R.plurals.workouts_count, event.workoutCount, event.workoutCount),
+                    resources.getQuantityString(R.plurals.sets_count, event.setCount, event.setCount)
+                )
                 ExportEvent.Empty -> exportEmptyMessage
-                is ExportEvent.Failure -> exportFailureTemplate.format(event.reason)
+                is ExportEvent.Failure -> exportFailureMessage
             }
             snackbarHostState.showSnackbar(message)
         }
@@ -508,12 +516,15 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(Spacing.sm + Spacing.xs))
 
-            FeedbackVerbositySelector(
-                current = feedbackVerbosity,
-                onSelected = { viewModel.updateFeedbackVerbosity(it) }
-            )
+            // Only the live cues of the real-time mode come in more or less detail.
+            if (viewModel.realTimeSwitchVisible) {
+                FeedbackVerbositySelector(
+                    current = feedbackVerbosity,
+                    onSelected = { viewModel.updateFeedbackVerbosity(it) }
+                )
 
-            Spacer(modifier = Modifier.height(Spacing.sm + Spacing.xs))
+                Spacer(modifier = Modifier.height(Spacing.sm + Spacing.xs))
+            }
 
             TtsEngineSelector(
                 current = ttsEngine,
@@ -945,7 +956,7 @@ fun SquatDepthSelector(
                 onExpandedChange = { expanded = it }
             ) {
                 OutlinedTextField(
-                    value = currentDepth.displayName,
+                    value = stringResource(currentDepth.labelRes),
                     onValueChange = {},
                     readOnly = true,
                     label = { Text(stringResource(R.string.settings_depth_type_label)) },
@@ -967,11 +978,11 @@ fun SquatDepthSelector(
                             text = {
                                 Column {
                                     Text(
-                                        text = depthType.displayName,
+                                        text = stringResource(depthType.labelRes),
                                         style = MaterialTheme.typography.bodyLarge
                                     )
                                     Text(
-                                        text = depthType.description,
+                                        text = stringResource(depthType.descriptionRes),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -989,7 +1000,7 @@ fun SquatDepthSelector(
 
             // Show description of current selection
             Text(
-                text = currentDepth.description,
+                text = stringResource(currentDepth.descriptionRes),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = Spacing.sm)
@@ -1413,20 +1424,8 @@ fun RestDurationSelector(
 ) {
     var expanded by remember { mutableStateOf(false) }
 
-    val durationOptions = listOf(
-        30 to "30s",
-        60 to "1 min",
-        90 to "1 min 30s",
-        120 to "2 min",
-        150 to "2 min 30s",
-        180 to "3 min",
-        240 to "4 min",
-        300 to "5 min"
-    )
-
-    val currentLabel = durationOptions
-        .firstOrNull { it.first == currentDuration }?.second
-        ?: "${currentDuration / 60}m ${currentDuration % 60}s"
+    val durationOptions = listOf(30, 60, 90, 120, 150, 180, 240, 300).map { it to restDurationText(it) }
+    val currentLabel = restDurationText(currentDuration)
 
     Card(modifier = modifier.fillMaxWidth()) {
         Column(

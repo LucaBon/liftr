@@ -337,12 +337,13 @@ class WorkoutViewModelSessionTest : WorkoutViewModelTestBase() {
     fun `an import that cannot be read leaves the in-flight count at zero`() {
         every { videoStorageRepository.getRecordingFile(any(), any()) } returns temp.newFile("import_bad.mp4")
         every { context.contentResolver.openInputStream(any()) } returns null
+        every { context.getString(R.string.video_import_failed) } returns "import failed"
 
         viewModel.importVideo(mockk(relaxed = true))
         awaitIo { state.analysisError != null }
 
         assertEquals(0, state.analysesInFlight)
-        assertEquals("Could not import the video.", state.analysisError)
+        assertEquals("import failed", state.analysisError)
     }
 
     @Test

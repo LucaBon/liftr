@@ -515,13 +515,15 @@ abstract class SquatStrategyBase(
                 kind = limits.kind,
                 severity = Severity.CRITICAL,
                 message = "Excessive forward lean (${angleFromVertical.toInt()}° from vertical)",
-                suggestion = limits.criticalSuggestion
+                suggestion = limits.criticalSuggestion,
+                value = angleFromVertical
             )
             angleFromVertical > limits.warningDegrees -> FormIssue(
                 kind = limits.kind,
                 severity = Severity.WARNING,
                 message = "Moderate forward lean (${angleFromVertical.toInt()}° from vertical)",
-                suggestion = limits.warningSuggestion
+                suggestion = limits.warningSuggestion,
+                value = angleFromVertical
             )
             else -> null
         }
@@ -566,7 +568,7 @@ abstract class SquatStrategyBase(
         if (reference - slopes.min() <= ExerciseThresholds.SquatForm.HEEL_LIFT_WARNING) return emptyList()
         return listOf(
             FormIssue(
-                kind = "foot_stability",
+                kind = FormIssue.FOOT_STABILITY,
                 severity = Severity.WARNING,
                 message = "Heels lifting off ground",
                 suggestion = heelLiftSuggestion

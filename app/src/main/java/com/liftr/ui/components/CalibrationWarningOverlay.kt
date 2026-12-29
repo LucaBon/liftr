@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.liftr.R
 import com.liftr.domain.model.CalibrationQuality
+import com.liftr.ui.common.warningRes
 
 @Composable
 fun CalibrationWarningOverlay(
@@ -102,7 +103,7 @@ private fun CalibrationDetailDialog(
         title = { Text(stringResource(R.string.calibration_quality_dialog_title)) },
         text = {
             Text(
-                text = calibrationQuality.getWarningMessage()
+                text = calibrationQuality.warningRes?.let { stringResource(it) }
                     ?: calibrationQuality.getShortLabel()
             )
         },

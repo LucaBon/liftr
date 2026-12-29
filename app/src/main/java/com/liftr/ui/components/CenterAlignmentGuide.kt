@@ -14,10 +14,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.liftr.R
 
 /**
  * Visual guide overlay to help users center their body in the camera frame.
@@ -109,7 +111,7 @@ fun CenterAlignmentGuide(
             ) {
                 Icon(
                     imageVector = Icons.Default.CenterFocusStrong,
-                    contentDescription = "Center alignment",
+                    contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(32.dp)
                 )
@@ -117,7 +119,7 @@ fun CenterAlignmentGuide(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "Keep Your Body Centered",
+                    text = stringResource(R.string.center_guide_title),
                     style = MaterialTheme.typography.titleMedium,
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
@@ -127,7 +129,7 @@ fun CenterAlignmentGuide(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "Position yourself in the green zone for best accuracy",
+                    text = stringResource(R.string.center_guide_body),
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.9f),
                     textAlign = TextAlign.Center
@@ -139,9 +141,9 @@ fun CenterAlignmentGuide(
 
                     val isInCenter = centerX in 0.35f..0.65f
                     val statusText = when {
-                        isInCenter -> "✓ Centered - Great!"
-                        centerX < 0.35f -> "→ Move right"
-                        else -> "← Move left"
+                        isInCenter -> stringResource(R.string.center_guide_ok)
+                        centerX < 0.35f -> stringResource(R.string.center_guide_move_right)
+                        else -> stringResource(R.string.center_guide_move_left)
                     }
 
                     Text(
@@ -159,7 +161,7 @@ fun CenterAlignmentGuide(
         // Bottom info
         if (showInstructions) {
             Text(
-                text = "Centered positioning reduces lens distortion errors",
+                text = stringResource(R.string.center_guide_reason),
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.White.copy(alpha = 0.7f),
                 textAlign = TextAlign.Center,

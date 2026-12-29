@@ -669,10 +669,11 @@ class CleanStrategy @Inject constructor(
 
         return if (elbowAngle < ExerciseThresholds.Clean.EARLY_ARM_BEND_ANGLE) {
             FormIssue(
-                kind = "early_arm_bend",
+                kind = FormIssue.EARLY_ARM_BEND,
                 severity = Severity.WARNING,
                 message = "Early arm bend detected (elbow: %.0f°)".format(elbowAngle),
-                suggestion = "Keep arms straight during the first pull until the bar passes your knees"
+                suggestion = "Keep arms straight during the first pull until the bar passes your knees",
+                value = elbowAngle
             )
         } else null
     }
@@ -712,10 +713,11 @@ class CleanStrategy @Inject constructor(
 
         return if (fastest > ExerciseThresholds.Clean.BAR_CRASH_VELOCITY) {
             FormIssue(
-                kind = "bar_crash",
+                kind = FormIssue.BAR_CRASH,
                 severity = Severity.WARNING,
                 message = "Bar crash detected at catch (%.1f m/s)".format(fastest),
-                suggestion = "Meet the bar actively — pull yourself under it and receive it in a solid front rack"
+                suggestion = "Meet the bar actively — pull yourself under it and receive it in a solid front rack",
+                value = fastest
             )
         } else null
     }
@@ -740,10 +742,11 @@ class CleanStrategy @Inject constructor(
 
         return if (displacement > ExerciseThresholds.Clean.FORWARD_JUMP_MAX) {
             FormIssue(
-                kind = "forward_jump",
+                kind = FormIssue.FORWARD_JUMP,
                 severity = Severity.INFO,
                 message = "Forward jump detected (%.0f cm)".format(displacement * 100),
-                suggestion = "Keep feet planted; drive straight up rather than forward"
+                suggestion = "Keep feet planted; drive straight up rather than forward",
+                value = displacement * 100
             )
         } else null
     }
@@ -762,7 +765,7 @@ class CleanStrategy @Inject constructor(
 
         return if (elbow.y > wrist.y) {
             FormIssue(
-                kind = "elbow_drop",
+                kind = FormIssue.ELBOW_DROP,
                 severity = Severity.WARNING,
                 message = "Elbows dropping below wrists in front rack",
                 suggestion = "Drive elbows up and forward to secure the bar in a high front rack position"

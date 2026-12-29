@@ -137,7 +137,7 @@ private fun PhaseProgressBar(
                 )
             }
             Text(
-                text = "%.1fs".format(remaining),
+                text = "%.1f s".format(remaining),
                 style = MaterialTheme.typography.titleMedium,
                 color = Color.White,
                 fontWeight = FontWeight.Bold

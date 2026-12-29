@@ -8,6 +8,7 @@ import com.liftr.domain.logging.Logger
 import com.liftr.domain.model.AnthropometricData
 import com.liftr.domain.model.BodyPartPositions
 import com.liftr.domain.model.CalibrationData
+import com.liftr.domain.model.FormIssue
 import com.liftr.domain.model.MovementPhase
 import com.liftr.domain.model.PoseKeypoint
 import com.liftr.domain.model.PoseResult
@@ -137,14 +138,14 @@ class DeadliftScoringChecksTest {
         // Mid-foot is halfway from ankle (0.50) to toes (0.56).
         val issues = strategy.validateForm(pose { side(left = true, visibility = 1f, wristX = 0.53f) }, calibrationData).issues
 
-        assertNull(issues.find { it.kind == "bar_drift" })
+        assertNull(issues.find { it.kind == FormIssue.BAR_FROM_MID_FOOT })
     }
 
     @Test
     fun `hands well ahead of mid-foot are bar drift`() {
         val issues = strategy.validateForm(pose { side(left = true, visibility = 1f, wristX = 0.65f) /* 12% of width: about 13 cm */ }, calibrationData).issues
 
-        assertNotNull(issues.find { it.kind == "bar_drift" })
+        assertNotNull(issues.find { it.kind == FormIssue.BAR_FROM_MID_FOOT })
     }
 
     @Test
