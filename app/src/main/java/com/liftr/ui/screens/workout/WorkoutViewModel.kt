@@ -242,7 +242,8 @@ class WorkoutViewModel @Inject constructor(
         checkPersonalRecordsUseCase = checkPersonalRecordsUseCase,
         workoutDraftRepository = workoutDraftRepository,
         feedbackEmitter = feedbackEmitter,
-        logger = logger
+        logger = logger,
+        saveFailedMessage = { context.getString(R.string.save_workout_failed) }
     )
 
     // Above init, which starts following them.
@@ -297,15 +298,15 @@ class WorkoutViewModel @Inject constructor(
     private fun observePoseAvailability() {
         viewModelScope.launch {
             poseDetector.availability.collect { available ->
-                val unavailableText = context.getString(R.string.pose_detection_unavailable)
+                val unavailable = UiError.Message(R.string.pose_detection_unavailable)
                 if (!available) logger.w(TAG, "Pose detection unavailable on this device")
                 _uiState.update { state ->
                     val shown = state.error
                     state.copy(
                         poseDetectionAvailable = available,
                         error = when {
-                            !available -> UiError.Message(unavailableText)
-                            shown == UiError.Message(unavailableText) -> null
+                            !available -> unavailable
+                            shown == unavailable -> null
                             else -> shown
                         }
                     )
@@ -1022,7 +1023,7 @@ class WorkoutViewModel @Inject constructor(
         if (!_uiState.value.poseDetectionAvailable) {
             logger.w(TAG, "startRecording ignored: pose detection unavailable")
             _uiState.update {
-                it.copy(error = UiError.Message(context.getString(R.string.pose_detection_unavailable)))
+                it.copy(error = UiError.Message(R.string.pose_detection_unavailable))
             }
             return
         }
@@ -1059,7 +1060,7 @@ class WorkoutViewModel @Inject constructor(
         if (!rebindInitiated) {
             logger.e(TAG, "No VideoCapture bound and rebind could not be attempted")
             _uiState.update {
-                it.copy(analysisError = "Camera not ready for recording. Try again.")
+                it.copy(analysisError = context.getString(R.string.camera_not_ready))
             }
             return
         }
@@ -1072,7 +1073,7 @@ class WorkoutViewModel @Inject constructor(
             } else {
                 logger.e(TAG, "Camera rebind timed out; still no VideoCapture")
                 _uiState.update {
-                    it.copy(analysisError = "Camera not ready for recording. Try again.")
+                    it.copy(analysisError = context.getString(R.string.camera_not_ready))
                 }
             }
         }
@@ -1125,7 +1126,7 @@ class WorkoutViewModel @Inject constructor(
         if (!started) {
             logger.e(TAG, "VideoRecordingManager refused to start recording")
             _uiState.update {
-                it.copy(analysisError = "Recording failed — nothing to analyze.")
+                it.copy(analysisError = context.getString(R.string.recording_failed))
             }
             return
         }
@@ -1168,7 +1169,7 @@ class WorkoutViewModel @Inject constructor(
                 isVideoRecording = false,
                 isRecording = false,
                 failedRecordings = it.failedRecordings + 1,
-                analysisError = "Recording failed — nothing to analyze."
+                analysisError = context.getString(R.string.recording_failed)
             )
         }
     }
@@ -1354,7 +1355,7 @@ class WorkoutViewModel @Inject constructor(
                     it.copy(
                         isVideoRecording = false,
                         isRecording = false,
-                        analysisError = "Calibration required before analysis."
+                        analysisError = context.getString(R.string.analysis_needs_height)
                     )
                 }
             }
@@ -1422,7 +1423,7 @@ class WorkoutViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     analysisProgress = null,
-                    analysisError = "Recording failed — nothing to analyze."
+                    analysisError = context.getString(R.string.recording_failed)
                 )
             }
             analyses.analysisSettled()
@@ -1531,6 +1532,11 @@ class WorkoutViewModel @Inject constructor(
 
     fun dismissRecoveredSession() {
         _uiState.update { it.copy(recoveredSession = null) }
+    }
+
+    /** The "set logged" message for [logged] was shown; a newer one stays. */
+    fun dismissLoggedSet(logged: LoggedSet) {
+        _uiState.update { if (it.loggedSet == logged) it.copy(loggedSet = null) else it }
     }
 
     /** True while sets are saved in the session or still being recorded-out or analyzed. */
@@ -1786,7 +1792,6 @@ class WorkoutViewModel @Inject constructor(
                 TAG,
                 "Manual set logged: $exerciseName ${weight}kg x $reps (${session.setCount} sets in session)"
             )
-            _uiState.update { it.copy(completedSetCount = session.setCount) }
 
             // Start rest timer after manual set if enabled. The exercise was typed, not
             // selected, so no exercise-specific duration applies.

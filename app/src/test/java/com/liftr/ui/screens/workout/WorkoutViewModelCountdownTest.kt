@@ -1,5 +1,6 @@
 package com.liftr.ui.screens.workout
 
+import com.liftr.R
 import com.liftr.ui.common.UiError
 import io.mockk.coEvery
 import io.mockk.verify
@@ -103,7 +104,7 @@ class WorkoutViewModelCountdownTest : WorkoutViewModelTestBase() {
         advanceMs(10_000)
 
         assertNull(state.countdownSecondsLeft)
-        assertEquals(UiError.Message(poseUnavailableText), state.error)
+        assertEquals(UiError.Message(R.string.pose_detection_unavailable), state.error)
         assertEquals(0, feedbackEmitter.countdownBeeps)
         assertEquals(0, recordingsStarted())
     }

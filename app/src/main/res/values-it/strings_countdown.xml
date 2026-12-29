@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="countdown_cancel">Annulla</string>
+    <plurals name="countdown_a11y">
+        <item quantity="one">La registrazione parte tra %d secondo.</item>
+        <item quantity="many">La registrazione parte tra %d secondi.</item>
+        <item quantity="other">La registrazione parte tra %d secondi.</item>
+    </plurals>
+    <string name="settings_section_workout">Allenamento</string>
+    <string name="countdown_setting_title">Conto alla rovescia prima di registrare</string>
+    <string name="countdown_setting_desc">Il tempo per metterti in posizione dopo aver toccato Inizia, con un bip ogni secondo.</string>
+    <string name="countdown_option_off">No</string>
+    <string name="countdown_option_seconds">%1$d s</string>
+    <string name="volume_key_setting_title">Inizia e ferma con il tasto volume giù</string>
+    <string name="volume_key_setting_desc">Durante l\'allenamento il tasto volume giù avvia e ferma la registrazione invece di cambiare il volume.</string>
+</resources>

@@ -51,7 +51,7 @@ class FrontSquatStrategy @Inject constructor(
     // Front squat requires a more upright torso (stricter than back squat) so
     // the bar does not roll off the shoulders.
     override val torsoLimits = TorsoLimits(
-        kind = "torso_uprightness",
+        kind = FormIssue.TORSO_UPRIGHTNESS,
         criticalDegrees = 35f,
         warningDegrees = 25f,
         criticalSuggestion = "Keep chest up and elbows high to maintain upright torso",
@@ -101,13 +101,13 @@ class FrontSquatStrategy @Inject constructor(
 
         return when {
             elbowDrop > 0.15f -> FormIssue(
-                kind = "elbow_position",
+                kind = FormIssue.ELBOW_POSITION,
                 severity = Severity.CRITICAL,
                 message = "Elbows dropped significantly below shoulders",
                 suggestion = "Drive elbows up and keep them high throughout the movement"
             )
             elbowDrop > 0.08f -> FormIssue(
-                kind = "elbow_position",
+                kind = FormIssue.ELBOW_POSITION,
                 severity = Severity.WARNING,
                 message = "Elbows lowering below optimal position",
                 suggestion = "Focus on keeping elbows parallel to ground"

@@ -1,5 +1,6 @@
 package com.liftr.domain.calculator
 
+import com.liftr.domain.model.AlignmentIssue
 import com.liftr.domain.model.PoseKeypoint
 import com.liftr.domain.model.PoseResult
 import com.liftr.domain.model.PoseResultTestFixtures

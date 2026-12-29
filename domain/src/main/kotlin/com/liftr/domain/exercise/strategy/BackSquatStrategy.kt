@@ -4,6 +4,7 @@ import com.liftr.domain.exercise.ExercisePhaseState
 import com.liftr.domain.exercise.ExerciseThresholds
 import com.liftr.domain.logging.Logger
 import com.liftr.domain.model.ExerciseType
+import com.liftr.domain.model.FormIssue
 import com.liftr.domain.model.PoseResult
 import com.liftr.domain.vision.IPositionCalculator
 import javax.inject.Inject
@@ -42,7 +43,7 @@ class BackSquatStrategy @Inject constructor(
     override val topStabilizationThreshold = ExerciseThresholds.BackSquat.TOP_STABILIZATION_THRESHOLD
 
     override val torsoLimits = TorsoLimits(
-        kind = "torso_angle",
+        kind = FormIssue.TORSO_ANGLE,
         criticalDegrees = 50f,
         warningDegrees = 35f,
         criticalSuggestion = "Keep chest up and sit back into the squat",

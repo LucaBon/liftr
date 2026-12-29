@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="analysis_preparing">Preparo l\'analisi…</string>
+    <string name="analysis_service_start_failed">Non è stato possibile avviare l\'analisi.</string>
+    <string name="analysis_recording_missing">La registrazione manca o è vuota.</string>
+    <string name="analysis_pose_unavailable">Questo dispositivo non può analizzare i video.</string>
+    <string name="analysis_interrupted">L\'analisi è stata interrotta.</string>
+    <string name="analysis_timed_out">Analisi fermata: ha superato il tempo che Android concede in background. Registra di nuovo la serie.</string>
+    <string name="analysis_failed">Analisi non riuscita</string>
+    <string name="analysis_notification_title">Analizzo la serie</string>
+    <string name="analysis_notification_progress">%1$d%% completato</string>
+    <string name="analysis_notification_paused">In pausa mentre registri</string>
+    <string name="analysis_notification_rendering">Creo il video con i tuoi numeri…</string>
+    <string name="analysis_channel_name">Analisi dei video</string>
+    <string name="analysis_channel_description">Avanzamento dell\'analisi dei video</string>
+</resources>

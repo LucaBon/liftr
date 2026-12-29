@@ -5,115 +5,114 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import com.liftr.vision.camera.shouldWarnHighSpeedUnavailable
+import androidx.annotation.StringRes
 import androidx.camera.view.PreviewView
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import com.liftr.ui.components.OverlayCoordinateTransform
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Cameraswitch
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import com.liftr.ui.common.CameraPermissionButton
-import com.liftr.ui.common.DevicePermissionPromptsViewModel
-import com.liftr.ui.common.HardwareKeyRouter
-import com.liftr.ui.common.LocalHardwareKeyRouter
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
 import com.liftr.R
-import com.liftr.ui.components.common.StatItem
-import com.liftr.ui.components.common.pressScale
+import com.liftr.domain.model.BarTrackSource
+import com.liftr.domain.model.CameraView
+import com.liftr.domain.model.CatchType
+import com.liftr.domain.model.ExerciseType
+import com.liftr.domain.model.JumpMechanics
+import com.liftr.domain.model.JumpQuality
+import com.liftr.domain.model.PoseResult
 import com.liftr.domain.model.RepQualityScore
 import com.liftr.domain.model.ScoreBreakdown
-import com.liftr.ui.components.ScoreBreakdownRow
+import com.liftr.domain.model.ScoreGrade
+import com.liftr.domain.model.SetSummary
+import com.liftr.domain.value.Meters
+import com.liftr.domain.value.MetersPerSecond
+import com.liftr.domain.value.Watts
+import com.liftr.ui.common.CameraPermissionButton
+import com.liftr.ui.common.DevicePermissionPromptsViewModel
+import com.liftr.ui.common.HardwareKeyRouter
+import com.liftr.ui.common.LocalHardwareKeyRouter
+import com.liftr.ui.common.catchCountsText
 import com.liftr.ui.common.depthPartLabelRes
 import com.liftr.ui.common.formatKg
 import com.liftr.ui.common.formatWeightInput
+import com.liftr.ui.common.label
+import com.liftr.ui.common.labelRes
 import com.liftr.ui.common.parseTargetReps
 import com.liftr.ui.common.parseWeightKg
 import com.liftr.ui.common.shouldRequestNotificationPermission
 import com.liftr.ui.common.weightFieldHasError
-import com.liftr.domain.model.ScoreGrade
-import com.liftr.domain.model.BarTrackSource
-import com.liftr.domain.model.SetSummary
-import com.liftr.domain.model.JumpQuality
+import com.liftr.ui.common.suggestedExerciseNames
 import com.liftr.ui.components.AnalysisInProgressIndicator
 import com.liftr.ui.components.AnalysisProgressBanner
 import com.liftr.ui.components.AnalysisResultsReadyChip
 import com.liftr.ui.components.BarPathOverlay
 import com.liftr.ui.components.BarPathReplayCard
-import com.liftr.ui.components.CalibrationWarningOverlay
-import com.liftr.ui.components.RecordingIndicator
 import com.liftr.ui.components.ManualEntryForm
-import com.liftr.ui.components.PrCelebrationOverlay
+import com.liftr.ui.components.OverlayCoordinateTransform
 import com.liftr.ui.components.PoseOverlay
+import com.liftr.ui.components.PrCelebrationOverlay
 import com.liftr.ui.components.RealTimeFeedbackOverlay
+import com.liftr.ui.components.RecordingIndicator
 import com.liftr.ui.components.RestAndCalibrationRow
-import com.liftr.ui.components.VelocityLossStrip
+import com.liftr.ui.components.ScoreBreakdownRow
 import com.liftr.ui.components.TempoInputWidget
 import com.liftr.ui.components.TempoProgressBar
+import com.liftr.ui.components.VelocityLossStrip
+import com.liftr.ui.components.common.StatItem
+import com.liftr.ui.components.common.StatRow
+import com.liftr.ui.components.common.pressScale
 import com.liftr.ui.theme.Spacing
 import com.liftr.ui.theme.VbtStopAlert
 import com.liftr.util.Constants
 import com.liftr.util.Constants.TAG_WORKOUT
-import com.liftr.util.getRotationDegrees
 import com.liftr.util.findActivity
-import com.liftr.vision.pose.PreviewPoseSampler
-import timber.log.Timber
-import com.liftr.domain.model.PoseResult
-import com.liftr.domain.model.CameraView
-import com.liftr.domain.model.JumpMechanics
+import com.liftr.util.getRotationDegrees
 import com.liftr.util.isPortrait
 import com.liftr.util.preferredScreenOrientation
 import com.liftr.util.rememberOrientation
 import com.liftr.vision.camera.CameraManager
+import com.liftr.vision.camera.shouldWarnHighSpeedUnavailable
+import com.liftr.vision.pose.PreviewPoseSampler
 import javax.inject.Inject
-import com.liftr.domain.value.MetersPerSecond
-import com.liftr.domain.value.Meters
-import com.liftr.domain.value.Watts
-import com.liftr.domain.model.ExerciseType
-import com.liftr.ui.common.catchCountsText
-import com.liftr.ui.common.label
-import com.liftr.domain.model.CatchType
+import timber.log.Timber
 
 @OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -227,6 +226,12 @@ fun WorkoutScreen(
             else -> leaveRequested = true
         }
     }
+    // Finish asks the same questions as Back, but never just leaves: with a set logged there
+    // is always one to ask. The get-ready countdown ends first, or a set would start behind it.
+    val onFinishRequested = {
+        viewModel.cancelCountdown()
+        leaveRequested = true
+    }
     // Discards what is in flight only; completed sets still get their Save question.
     val onDiscardInFlight = {
         viewModel.abandonInFlightWork()
@@ -253,9 +258,7 @@ fun WorkoutScreen(
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = onDiscardInFlight) {
-                        Text(stringResource(R.string.recording_leave_discard))
-                    }
+                    DestructiveTextButton(stringResource(R.string.recording_leave_discard), onDiscardInFlight)
                 }
             )
             LeaveDialog.WAIT_FOR_ANALYSIS -> AlertDialog(
@@ -276,36 +279,25 @@ fun WorkoutScreen(
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = onDiscardInFlight) {
-                        Text(stringResource(R.string.analyzing_leave_discard))
-                    }
+                    DestructiveTextButton(stringResource(R.string.analyzing_leave_discard), onDiscardInFlight)
                 }
             )
-            LeaveDialog.SAVE -> AlertDialog(
-                onDismissRequest = { leaveRequested = false },
-                title = { Text(stringResource(R.string.save_workout_title)) },
-                text = { Text(stringResource(R.string.save_workout_message, uiState.completedSetCount)) },
-                confirmButton = {
-                    TextButton(onClick = {
-                        viewModel.saveWorkout()
-                        // An analysis that started in the instant before the tap makes
-                        // saveWorkout() a no-op: stay, the dialog turns into the wait question.
-                        if (viewModel.uiState.value.analysesInFlight == 0) {
-                            leaveRequested = false
-                            onNavigateBack()
-                        }
-                    }) {
-                        Text(stringResource(R.string.save_workout_save))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = {
-                        viewModel.discardSession()
+            LeaveDialog.SAVE -> FinishWorkoutDialog(
+                completedSets = uiState.completedSetCount,
+                onSave = {
+                    viewModel.saveWorkout()
+                    // An analysis that started in the instant before the tap makes
+                    // saveWorkout() a no-op: stay, the dialog turns into the wait question.
+                    if (viewModel.uiState.value.analysesInFlight == 0) {
                         leaveRequested = false
                         onNavigateBack()
-                    }) {
-                        Text(stringResource(R.string.save_workout_discard))
                     }
+                },
+                onContinue = { leaveRequested = false },
+                onDiscard = {
+                    viewModel.discardSession()
+                    leaveRequested = false
+                    onNavigateBack()
                 }
             )
             LeaveDialog.NONE -> Unit
@@ -324,21 +316,32 @@ fun WorkoutScreen(
         }
     }
 
+    LoggedSetMessage(
+        loggedSet = uiState.loggedSet,
+        clear = !uiState.isSummaryOpen && !uiState.setRunningOrStarting,
+        announced = uiState.analysisCompleteMessage != null,
+        snackbarHostState = snackbarHostState,
+        onShown = viewModel::dismissLoggedSet
+    )
+
     // Handle errors via Snackbar
+    val errorText = uiState.error?.let { stringResource(it.textRes) }.orEmpty()
+    val errorActionLabel = (uiState.error as? com.liftr.ui.common.UiError.Recoverable)
+        ?.let { stringResource(it.action.labelRes) }
     LaunchedEffect(uiState.error) {
         uiState.error?.let { error ->
             when (error) {
                 is com.liftr.ui.common.UiError.Message -> {
                     snackbarHostState.showSnackbar(
-                        message = error.text,
+                        message = errorText,
                         duration = SnackbarDuration.Short
                     )
                     viewModel.clearError()
                 }
                 is com.liftr.ui.common.UiError.Recoverable -> {
                     val result = snackbarHostState.showSnackbar(
-                        message = error.text,
-                        actionLabel = error.action.label,
+                        message = errorText,
+                        actionLabel = errorActionLabel,
                         duration = SnackbarDuration.Long
                     )
                     if (result == SnackbarResult.ActionPerformed) {
@@ -352,16 +355,10 @@ fun WorkoutScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.workout_title)) },
-                navigationIcon = {
-                    IconButton(onClick = { onBackRequested() }) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.content_desc_back)
-                        )
-                    }
-                }
+            WorkoutTopBar(
+                completedSets = uiState.completedSetCount,
+                onBack = { onBackRequested() },
+                onFinish = onFinishRequested
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -520,7 +517,10 @@ fun WorkoutScreen(
                         if (uiState.isManualEntryMode) {
                             // Manual entry form
                             ManualEntryForm(
-                                exerciseNames = uiState.customExerciseNames,
+                                exerciseNames = suggestedExerciseNames(
+                                    uiState.customExerciseNames,
+                                    LocalContext.current.resources
+                                ),
                                 onLogSet = { name, weight, reps, notes ->
                                     viewModel.logManualSet(name, weight, reps, notes)
                                 }
@@ -677,7 +677,10 @@ fun WorkoutScreen(
                     onToggleMode = { viewModel.toggleManualEntryMode() },
                     manualEntry = {
                         ManualEntryForm(
-                            exerciseNames = uiState.customExerciseNames,
+                            exerciseNames = suggestedExerciseNames(
+                                uiState.customExerciseNames,
+                                LocalContext.current.resources
+                            ),
                             onLogSet = { name, weight, reps, notes ->
                                 viewModel.logManualSet(name, weight, reps, notes)
                             }
@@ -861,7 +864,12 @@ fun SetSummarySheet(
             Text(
                 text = summary.exerciseType.label() +
                     (if (showWeight) " \u00B7 ${formatKg(summary.weight.value)}" else "") + " \u00B7 " +
-                    stringResource(R.string.set_summary_reps_format, summary.completedReps.value, summary.targetReps.value),
+                    pluralStringResource(
+                        R.plurals.set_summary_reps_format,
+                        summary.targetReps.value,
+                        summary.completedReps.value,
+                        summary.targetReps.value
+                    ),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1010,10 +1018,7 @@ fun SetSummarySheet(
             Spacer(modifier = Modifier.height(Spacing.md))
 
             // Stats row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
+            StatRow {
                 if (isJump) {
                     StatItem(
                         label = stringResource(R.string.set_summary_best_jump),
@@ -1169,7 +1174,7 @@ fun ScoreBar(score: Int, grade: ScoreGrade) {
                 color = gradeColor
             )
             Text(
-                text = grade.label,
+                text = stringResource(grade.labelRes),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = gradeColor
@@ -1196,99 +1201,43 @@ fun RepScoreTable(
     worstIndex: Int,
     catchTypes: List<CatchType?> = emptyList()
 ) {
-    val fixedScale = scoreTableFixedFontScale(LocalDensity.current.fontScale)
-    CompositionLocalProvider(LocalScoreTableFontScale provides fixedScale) {
-        RepScoreTableContent(scores, exerciseType, velocities, bestIndex, worstIndex, catchTypes)
-    }
-}
-
-@Composable
-private fun RepScoreTableHeader(exerciseType: ExerciseType, showCatch: Boolean) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
-            .padding(horizontal = 8.dp, vertical = 6.dp)
-    ) {
-        TableCell(text = stringResource(R.string.set_summary_rep_header), weight = 0.8f, bold = true)
-        TableCell(text = stringResource(R.string.set_summary_vel_header), weight = 1f, bold = true)
-        if (exerciseType.scoresDepth()) {
-            TableCell(text = stringResource(exerciseType.depthPartLabelRes), weight = 1f, bold = true)
-        }
-        if (exerciseType.scoresBarPath()) {
-            TableCell(text = stringResource(R.string.set_summary_bar_path_header), weight = 1f, bold = true)
-        }
-        TableCell(text = stringResource(R.string.set_summary_tempo_header), weight = 1f, bold = true)
-        TableCell(text = stringResource(R.string.set_summary_form_header), weight = 0.8f, bold = true)
-        if (showCatch) TableCell(text = stringResource(R.string.set_summary_catch_header), weight = 1f, bold = true)
-        TableCell(text = stringResource(R.string.set_summary_score_header), weight = 1f, bold = true)
-        TableCell(text = "", weight = 0.6f, bold = false) // marker column
-    }
-}
-
-@Composable
-private fun RepScoreTableContent(
-    scores: List<RepQualityScore>,
-    exerciseType: ExerciseType,
-    velocities: List<com.liftr.domain.value.MetersPerSecond>,
-    bestIndex: Int,
-    worstIndex: Int,
-    catchTypes: List<CatchType?>
-) {
     val showCatch = catchTypes.any { it != null }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            // Weighted cells get no width at all inside a scroll: scroll only with the fixed ones.
-            .then(
-                if (LocalScoreTableFontScale.current != null) {
-                    Modifier.horizontalScroll(rememberScrollState())
-                } else {
-                    Modifier
-                }
-            )
-    ) {
-        RepScoreTableHeader(exerciseType, showCatch)
-
-        // Data rows
-        scores.forEachIndexed { index, score ->
-            val velocity = velocities.getOrNull(index)
-            val marker = when (index) {
-                bestIndex -> "\u2605" // star
-                worstIndex -> "\u25BC" // down triangle
-                else -> ""
-            }
-            val rowColor = if (index % 2 == 0) {
-                MaterialTheme.colorScheme.surface
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(rowColor)
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-            ) {
-                TableCell(text = "${index + 1}", weight = 0.8f)
-                TableCell(text = velocity?.let { "%.2f".format(it.value) } ?: "-", weight = 1f)
-                if (exerciseType.scoresDepth()) {
-                    TableCell(text = "${score.depthScore}" + if (score.depthAchieved) " \u2713" else "", weight = 1f)
-                }
-                if (exerciseType.scoresBarPath()) TableCell(text = "${score.barPathScore}", weight = 1f)
-                TableCell(text = "${score.tempoScore}", weight = 1f)
-                TableCell(text = "${score.formScore}", weight = 0.8f)
-                if (showCatch) TableCell(text = catchTypes.getOrNull(index)?.label() ?: "-", weight = 1f)
-                TableCell(
-                    text = "${score.totalScore}",
-                    weight = 1f,
-                    color = Color(score.grade.colorHex)
-                )
-                TableCell(text = marker, weight = 0.6f)
-            }
+    // The score comes first: with long words or large text the last columns are reached by scrolling.
+    val headers = listOfNotNull(
+        stringResource(R.string.set_summary_rep_header),
+        stringResource(R.string.set_summary_score_header),
+        withSpeedUnit(R.string.set_summary_vel_header),
+        stringResource(exerciseType.depthPartLabelRes).takeIf { exerciseType.scoresDepth() },
+        stringResource(R.string.set_summary_bar_path_header).takeIf { exerciseType.scoresBarPath() },
+        stringResource(R.string.set_summary_tempo_header),
+        stringResource(R.string.set_summary_form_header),
+        stringResource(R.string.set_summary_catch_header).takeIf { showCatch }
+    )
+    val rows = scores.mapIndexed { index, score ->
+        val marker = when (index) {
+            bestIndex -> " \u2605" // star
+            worstIndex -> " \u25BC" // down triangle
+            else -> ""
         }
+        listOfNotNull(
+            SummaryCell("${index + 1}"),
+            SummaryCell("${score.totalScore}$marker", Color(score.grade.colorHex)),
+            SummaryCell(velocities.getOrNull(index)?.let { "%.2f".format(it.value) } ?: "-"),
+            SummaryCell("${score.depthScore}" + if (score.depthAchieved) " \u2713" else "")
+                .takeIf { exerciseType.scoresDepth() },
+            SummaryCell("${score.barPathScore}").takeIf { exerciseType.scoresBarPath() },
+            SummaryCell("${score.tempoScore}"),
+            SummaryCell("${score.formScore}"),
+            SummaryCell(catchTypes.getOrNull(index)?.label() ?: "-").takeIf { showCatch }
+        )
     }
+    SummaryTable(headers, rows)
 }
+
+/** "Average up (m/s)": the header of a column of speeds, whose cells are bare numbers. */
+@Composable
+private fun withSpeedUnit(@StringRes label: Int): String =
+    stringResource(R.string.speed_column_header, stringResource(label))
 
 /** Plate-tracked video analyses fill the phase lists; other lifts leave them empty. */
 private val SetSummary.hasPlateRepMetrics: Boolean
@@ -1297,63 +1246,28 @@ private val SetSummary.hasPlateRepMetrics: Boolean
 @Composable
 private fun PlateRepMetricsTable(summary: SetSummary) {
     val showRom = summary.repRangeOfMotion.isNotEmpty()
-    val rows = maxOf(summary.repEccentricVelocities.size, summary.repPauseMs.size, summary.repVelocities.size)
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
-                .padding(horizontal = 8.dp, vertical = 6.dp)
-        ) {
-            TableCell(text = stringResource(R.string.set_summary_rep_header), weight = 0.8f, bold = true)
-            TableCell(text = stringResource(summary.exerciseType.concentricMeanHeaderRes()), weight = 1f, bold = true)
-            TableCell(text = stringResource(summary.exerciseType.concentricPeakHeaderRes()), weight = 1f, bold = true)
-            TableCell(text = stringResource(summary.exerciseType.eccentricHeaderRes()), weight = 1f, bold = true)
-            TableCell(text = stringResource(summary.exerciseType.pauseLabelRes()), weight = 1f, bold = true)
-            if (showRom) TableCell(text = stringResource(R.string.set_summary_rom_header), weight = 1f, bold = true)
-        }
-        for (index in 0 until rows) {
-            val rowColor = if (index % 2 == 0) MaterialTheme.colorScheme.surface
-            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(rowColor)
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-            ) {
-                TableCell(text = "${index + 1}", weight = 0.8f)
-                TableCell(text = summary.repVelocities.getOrNull(index)?.let { "%.2f".format(it.value) } ?: "-", weight = 1f)
-                TableCell(text = summary.repPeakVelocities.getOrNull(index)?.let { "%.2f".format(it.value) } ?: "-", weight = 1f)
-                TableCell(text = summary.repEccentricVelocities.getOrNull(index)?.let { "%.2f".format(it.value) } ?: "-", weight = 1f)
-                TableCell(text = summary.repPauseMs.getOrNull(index)?.let { "%.1f s".format(it / 1000f) } ?: "-", weight = 1f)
-                if (showRom) {
-                    TableCell(text = summary.repRangeOfMotion.getOrNull(index)?.let { "%.2f m".format(it.value) } ?: "-", weight = 1f)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun RowScope.TableCell(
-    text: String,
-    weight: Float,
-    bold: Boolean = false,
-    color: Color = Color.Unspecified
-) {
-    val fontScale = LocalScoreTableFontScale.current
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodySmall,
-        fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
-        color = color,
-        textAlign = TextAlign.Center,
-        modifier = if (fontScale != null) {
-            Modifier.width(scoreCellWidthDp(weight, fontScale).dp)
-        } else {
-            Modifier.weight(weight)
-        }
+    val headers = listOfNotNull(
+        stringResource(R.string.set_summary_rep_header),
+        withSpeedUnit(summary.exerciseType.concentricMeanHeaderRes()),
+        withSpeedUnit(summary.exerciseType.concentricPeakHeaderRes()),
+        withSpeedUnit(summary.exerciseType.eccentricHeaderRes()),
+        stringResource(summary.exerciseType.pauseLabelRes()),
+        stringResource(R.string.set_summary_rom_header).takeIf { showRom }
     )
+    fun speed(value: MetersPerSecond?) = SummaryCell(value?.let { "%.2f".format(it.value) } ?: "-")
+    val reps = maxOf(summary.repEccentricVelocities.size, summary.repPauseMs.size, summary.repVelocities.size)
+    val rows = (0 until reps).map { index ->
+        listOfNotNull(
+            SummaryCell("${index + 1}"),
+            speed(summary.repVelocities.getOrNull(index)),
+            speed(summary.repPeakVelocities.getOrNull(index)),
+            speed(summary.repEccentricVelocities.getOrNull(index)),
+            SummaryCell(summary.repPauseMs.getOrNull(index)?.let { "%.1f s".format(it / 1000f) } ?: "-"),
+            SummaryCell(summary.repRangeOfMotion.getOrNull(index)?.let { "%.0f cm".format(it.value * 100) } ?: "-")
+                .takeIf { showRom }
+        )
+    }
+    SummaryTable(headers, rows)
 }
 
 // Uses shared StatItem from com.liftr.ui.components.common
@@ -1469,7 +1383,7 @@ fun ExerciseSelector(
             value = selectedExercise.label(),
             onValueChange = {},
             readOnly = true,
-            label = { Text("Exercise") },
+            label = { Text(stringResource(R.string.exercise_label)) },
             trailingIcon = {
                 ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
             },
@@ -1589,7 +1503,8 @@ fun WorkoutInfoChip(
     modifier: Modifier = Modifier
 ) {
     Text(
-        text = exerciseName + (weight?.let { " \u00B7 ${formatKg(it)}" } ?: "") + " \u00B7 $targetReps reps",
+        text = exerciseName + (weight?.let { " \u00B7 ${formatKg(it)}" } ?: "") + " \u00B7 " +
+            pluralStringResource(R.plurals.reps_count, targetReps, targetReps),
         style = MaterialTheme.typography.labelLarge,
         color = Color.White,
         modifier = modifier

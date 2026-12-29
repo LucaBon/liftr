@@ -1,18 +1,20 @@
 package com.liftr.ui.screens.calibration
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.liftr.R
 import com.liftr.domain.model.CalibrationData
 import com.liftr.domain.repository.CalibrationRepository
 import com.liftr.ui.common.formatCm
 import com.liftr.ui.common.parseDecimal
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
 class CalibrationViewModel @Inject constructor(
@@ -60,7 +62,7 @@ class CalibrationViewModel @Inject constructor(
         // Validation
         if (height == null || height !in MIN_HEIGHT_CM..MAX_HEIGHT_CM) {
             _uiState.value = _uiState.value.copy(
-                heightError = "Please enter a valid height (100-250 cm)"
+                heightError = R.string.measure_error_height
             )
             return
         }
@@ -69,7 +71,7 @@ class CalibrationViewModel @Inject constructor(
         val widthIsValid = shoulderWidth != null && shoulderWidth in MIN_SHOULDER_CM..MAX_SHOULDER_CM
         if (shoulderWidthText.isNotBlank() && !widthIsValid) {
             _uiState.value = _uiState.value.copy(
-                shoulderWidthError = "Please enter a valid shoulder width (20-80 cm)"
+                shoulderWidthError = R.string.measure_error_shoulder
             )
             return
         }
@@ -115,7 +117,7 @@ private const val MAX_SHOULDER_CM = 80f
 data class CalibrationState(
     val height: String = "",
     val shoulderWidth: String = "",
-    val heightError: String? = null,
-    val shoulderWidthError: String? = null,
+    @StringRes val heightError: Int? = null,
+    @StringRes val shoulderWidthError: Int? = null,
     val isRecalibrating: Boolean = false
 )

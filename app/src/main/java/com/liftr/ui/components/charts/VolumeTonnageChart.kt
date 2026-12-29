@@ -6,11 +6,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.liftr.R
 import androidx.compose.ui.viewinterop.AndroidView
 import com.github.mikephil.charting.charts.BarChart
 import com.github.mikephil.charting.components.XAxis
@@ -18,13 +17,13 @@ import com.github.mikephil.charting.data.BarData
 import com.github.mikephil.charting.data.BarDataSet
 import com.github.mikephil.charting.data.BarEntry
 import com.github.mikephil.charting.formatter.ValueFormatter
+import com.liftr.R
 import com.liftr.domain.model.ExerciseType
 import com.liftr.domain.model.WeeklyVolume
+import com.liftr.ui.common.formatDayMonth
 import com.liftr.ui.common.label
 import com.liftr.ui.theme.*
-import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 @Composable
 fun VolumeTonnageChart(
@@ -86,11 +85,10 @@ fun VolumeTonnageChart(
             chart.legend.isEnabled = stacks.exercises.size > 1
 
             chart.xAxis.valueFormatter = object : ValueFormatter() {
-                private val dateFormat = SimpleDateFormat("MMM dd", Locale.getDefault())
                 override fun getFormattedValue(value: Float): String {
                     val index = value.toInt()
                     if (index < 0 || index >= stacks.weekStarts.size) return ""
-                    return dateFormat.format(Date(stacks.weekStarts[index]))
+                    return formatDayMonth(Date(stacks.weekStarts[index]))
                 }
             }
 

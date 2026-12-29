@@ -30,6 +30,7 @@ import com.liftr.domain.model.VelocityData
 import com.liftr.domain.model.VelocityZone
 import com.liftr.domain.value.Meters
 import com.liftr.domain.value.RepCount
+import com.liftr.ui.common.labelRes
 import com.liftr.ui.theme.*
 import com.liftr.util.OrientationMode
 import com.liftr.util.rememberOrientation
@@ -87,10 +88,11 @@ private fun LiveVelocityCard(
     vbtZonesEnabled: Boolean,
     targetVelocityRange: ClosedFloatingPointRange<Float>?
 ) {
+    val speedZone = VelocityZone.fromVelocity(data.average)
     val zoneColor = if (vbtZonesEnabled && vbtZone != null) {
         Color(vbtZone.colorHex)
     } else {
-        when (VelocityZone.fromVelocity(data.average)) {
+        when (speedZone) {
             VelocityZone.VERY_SLOW -> VelocityRed
             VelocityZone.SLOW -> VelocityOrange
             VelocityZone.MODERATE -> VelocityYellow
@@ -99,9 +101,9 @@ private fun LiveVelocityCard(
         }
     }
     val zoneLabel = if (vbtZonesEnabled && vbtZone != null) {
-        vbtZone.displayName
+        stringResource(vbtZone.labelRes)
     } else {
-        VelocityZone.fromVelocity(data.average).name.replace("_", " ")
+        stringResource(speedZone.labelRes)
     }
 
     CompactVelocityCard(

@@ -19,12 +19,5 @@ enum class CalibrationQuality {
     /** No calibration data available */
     NONE;
 
-    fun getWarningMessage(): String? = when (this) {
-        OPTIMAL -> null
-        ESTIMATED -> "⚠️ Move back - only partial body visible. Distance measurements are estimated."
-        FALLBACK -> "❌ Full body not detected. Please ensure your entire body is in frame for accurate measurements."
-        NONE -> "❌ No calibration data. Please complete calibration in settings."
-    }
-
     fun shouldShowWarning(): Boolean = this != OPTIMAL
 }

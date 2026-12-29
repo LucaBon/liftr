@@ -14,6 +14,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -81,7 +82,7 @@ fun FailedAnalysisRow(
     val text = when {
         actionable.isEmpty() && failed.none { it.retrying } -> stringResource(R.string.failed_analysis_finishing)
         actionable.isEmpty() -> stringResource(R.string.failed_analysis_retrying)
-        several -> stringResource(R.string.failed_analysis_many, actionable.size)
+        several -> pluralStringResource(R.plurals.failed_analysis_many, actionable.size, actionable.size)
         else -> {
             val one = actionable.single()
             val what = one.exercise.label()

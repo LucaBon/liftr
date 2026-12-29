@@ -116,8 +116,8 @@ android {
 
     // Regenerate with: ./gradlew :app:updateLintBaseline
     lint {
-        // English first; restore to error with the Italian translation work (I18N-IT)
-        warning += "MissingTranslation"
+        // Every text exists in every language: see values-it
+        error += "MissingTranslation"
         baseline = file("lint-baseline.xml")
         abortOnError = true
         warningsAsErrors = false

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Finishing a workout -->
+    <string name="workout_finish">Termina</string>
+    <plurals name="workout_sets_logged">
+        <item quantity="one">%1$d serie registrata</item>
+        <item quantity="many">%1$d serie registrate</item>
+        <item quantity="other">%1$d serie registrate</item>
+    </plurals>
+    <string name="set_logged_message">Serie %1$d registrata</string>
+    <string name="save_workout_title">Terminare l\'allenamento?</string>
+    <plurals name="save_workout_message">
+        <item quantity="one">Hai registrato %1$d serie. Salvala per ritrovarla nella cronologia.</item>
+        <item quantity="many">Hai registrato %1$d serie. Salvale per ritrovarle nella cronologia.</item>
+        <item quantity="other">Hai registrato %1$d serie. Salvale per ritrovarle nella cronologia.</item>
+    </plurals>
+    <string name="save_workout_save">Salva allenamento</string>
+    <string name="save_workout_continue">Continua ad allenarti</string>
+    <string name="save_workout_discard">Elimina allenamento</string>
+    <string name="discard_workout_title">Eliminare tutto l\'allenamento?</string>
+    <plurals name="discard_workout_message">
+        <item quantity="one">Verrà eliminata %1$d serie. Non si può annullare.</item>
+        <item quantity="many">Verranno eliminate %1$d serie. Non si può annullare.</item>
+        <item quantity="other">Verranno eliminate %1$d serie. Non si può annullare.</item>
+    </plurals>
+    <string name="discard_workout_confirm">Elimina</string>
+    <string name="discard_workout_keep">Torna indietro</string>
+
+    <!-- Counts and lines used in lists of sets -->
+    <string name="exercise_label">Esercizio</string>
+    <plurals name="reps_count">
+        <item quantity="one">%1$d ripetizione</item>
+        <item quantity="many">%1$d ripetizioni</item>
+        <item quantity="other">%1$d ripetizioni</item>
+    </plurals>
+    <plurals name="jumps_count">
+        <item quantity="one">%1$d salto</item>
+        <item quantity="many">%1$d salti</item>
+        <item quantity="other">%1$d salti</item>
+    </plurals>
+    <plurals name="sets_count">
+        <item quantity="one">%1$d serie</item>
+        <item quantity="many">%1$d serie</item>
+        <item quantity="other">%1$d serie</item>
+    </plurals>
+    <plurals name="workouts_count">
+        <item quantity="one">%1$d allenamento</item>
+        <item quantity="many">%1$d allenamenti</item>
+        <item quantity="other">%1$d allenamenti</item>
+    </plurals>
+    <string name="set_line_title">Serie %1$d: %2$s</string>
+    <string name="set_line_average_speed">velocità media %1$s m/s</string>
+    <string name="set_line_best_jump">migliore %1$s cm</string>
+    <string name="duration_seconds">%1$d s</string>
+    <string name="duration_minutes">%1$d min</string>
+    <string name="duration_minutes_seconds">%1$d min %2$d s</string>
+
+    <!-- Drawn on the annotated video -->
+    <string name="video_rep">Rip. %1$d</string>
+    <string name="video_rep_of_target">Rip. %1$d / %2$d</string>
+
+    <!-- Speeds of a rep: headers of the summary table, labels in the history -->
+    <string name="speed_column_header">%1$s (m/s)</string>
+    <string name="speed_up_average">Salita media</string>
+    <string name="speed_up_fastest">Salita massima</string>
+    <string name="speed_down_average">Discesa media</string>
+    <string name="speed_pull_average">Tirata media</string>
+    <string name="speed_pull_fastest">Tirata massima</string>
+    <string name="speed_lowering_average">Discesa media</string>
+</resources>

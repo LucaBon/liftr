@@ -15,6 +15,7 @@ import com.liftr.R
 import com.liftr.domain.model.AggregateFormIssue
 import com.liftr.domain.model.Severity
 import com.liftr.ui.common.displayMessage
+import com.liftr.ui.common.displaySuggestion
 import com.liftr.ui.theme.Spacing
 
 /** The form issues of the set, each with what to do about it. Nothing when there are none. */
@@ -55,9 +56,10 @@ private fun FormIssueRow(aggregate: AggregateFormIssue) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         // Plain readings, such as a chest pause, have nothing to correct.
-        if (aggregate.issue.suggestion.isNotBlank()) {
+        val suggestion = aggregate.issue.displaySuggestion()
+        if (suggestion.isNotBlank()) {
             Text(
-                text = stringResource(R.string.set_summary_issue_tip, aggregate.issue.suggestion),
+                text = stringResource(R.string.set_summary_issue_tip, suggestion),
                 style = MaterialTheme.typography.bodyMedium
             )
         }

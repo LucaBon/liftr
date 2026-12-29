@@ -985,7 +985,8 @@ class JumpStrategy(
             severity = Severity.WARNING,
             message = "Stiff landing: knees bent only %.0f°".format(peakFlexion),
             suggestion = "Land softly: let the hips and knees bend to absorb the landing",
-            kind = "stiff_landing"
+            kind = FormIssue.STIFF_LANDING,
+            value = peakFlexion
         )
     }
 

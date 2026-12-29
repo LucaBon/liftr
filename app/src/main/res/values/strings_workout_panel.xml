@@ -2,18 +2,21 @@
 <resources>
     <string name="camera_permission_rationale">Liftr needs the camera to see the bar and count your reps. Nothing leaves your phone.</string>
     <string name="camera_permission_open_settings">Open settings</string>
-    <string name="default_height_banner">Height not set: results use a default of 170 cm</string>
+    <string name="default_height_banner">Height not set: the app assumes 170 cm</string>
     <string name="default_height_set">Set height</string>
-    <string name="default_height_dismiss">Dismiss</string>
+    <string name="default_height_dismiss">Close</string>
     <string name="failed_analysis_one">%1$s, %2$s: analysis failed</string>
     <string name="failed_analysis_one_reason">%1$s, %2$s: analysis failed. %3$s</string>
     <string name="failed_analysis_retrying">Retrying the analysis</string>
     <string name="failed_analysis_finishing">Finishing the previous analysis</string>
-    <string name="failed_analysis_many">%1$d analyses failed</string>
+    <plurals name="failed_analysis_many">
+        <item quantity="one">%1$d analysis failed</item>
+        <item quantity="other">%1$d analyses failed</item>
+    </plurals>
     <string name="failed_analysis_retry">Retry</string>
     <string name="failed_analysis_retry_all">Retry all</string>
-    <string name="failed_analysis_discard">Discard</string>
-    <string name="failed_analysis_discard_all">Discard all</string>
+    <string name="failed_analysis_discard">Delete</string>
+    <string name="failed_analysis_discard_all">Delete all</string>
     <string name="set_summary_issue_tip">Try this: %1$s</string>
     <plurals name="set_summary_issue_reps">
         <item quantity="one">%1$s (rep %2$s)</item>
@@ -24,5 +27,5 @@
     <string name="video_unsaved_message">The video of this set is deleted when you close the summary. Your set stays logged.</string>
     <string name="video_unsaved_save">Save and close</string>
     <string name="video_unsaved_delete">Delete video</string>
-    <string name="camera_permission_manual_hint">No camera? You can still log your sets with Manual Entry.</string>
+    <string name="camera_permission_manual_hint">No camera? You can still enter your sets by hand.</string>
 </resources>

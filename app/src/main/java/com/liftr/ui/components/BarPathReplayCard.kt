@@ -21,6 +21,7 @@ import com.liftr.R
 import com.liftr.domain.exercise.BarPathAnalyzer
 import com.liftr.domain.model.BarPathData
 import com.liftr.domain.model.DriftDirection
+import com.liftr.ui.components.common.StatRow
 import com.liftr.ui.theme.BarPathEnd
 import com.liftr.ui.theme.BarPathReference
 import com.liftr.ui.theme.BarPathStart
@@ -75,7 +76,7 @@ fun BarPathReplayCard(
                     onClick = { if (selectedRepIndex > 0) selectedRepIndex-- },
                     enabled = selectedRepIndex > 0
                 ) {
-                    Icon(Icons.Default.ChevronLeft, contentDescription = "Previous rep")
+                    Icon(Icons.Default.ChevronLeft, contentDescription = stringResource(R.string.bar_path_previous_rep))
                 }
 
                 Text(
@@ -92,7 +93,7 @@ fun BarPathReplayCard(
                     onClick = { if (selectedRepIndex < repBarPaths.size - 1) selectedRepIndex++ },
                     enabled = selectedRepIndex < repBarPaths.size - 1
                 ) {
-                    Icon(Icons.Default.ChevronRight, contentDescription = "Next rep")
+                    Icon(Icons.Default.ChevronRight, contentDescription = stringResource(R.string.bar_path_next_rep))
                 }
             }
 
@@ -108,7 +109,7 @@ fun BarPathReplayCard(
                 )
             } else {
                 Text(
-                    text = "Insufficient data for this rep",
+                    text = stringResource(R.string.bar_path_no_data),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -117,10 +118,7 @@ fun BarPathReplayCard(
             Spacer(modifier = Modifier.height(12.dp))
 
             // Metrics row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
+            StatRow {
                 MetricItem(
                     label = stringResource(R.string.bar_path_max_drift),
                     value = "%.1f cm".format(currentPath.maxDriftCm)
@@ -145,10 +143,7 @@ fun BarPathReplayCard(
 
             currentPath.excursion?.let { excursion ->
                 Spacer(modifier = Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
+                StatRow {
                     MetricItem(
                         label = stringResource(R.string.jump_countermovement),
                         value = "%.0f cm".format(excursion.countermovementCm)
@@ -166,10 +161,7 @@ fun BarPathReplayCard(
                 }
                 if (excursion.takeoffVelocity != null && excursion.velocityHeightCm != null) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly
-                    ) {
+                    StatRow {
                         MetricItem(
                             label = stringResource(R.string.jump_takeoff_velocity),
                             value = "%.2f m/s".format(excursion.takeoffVelocity)
@@ -192,6 +184,9 @@ fun BarPathReplayCard(
     }
 }
 
+/** Longer labels wrap, so three metrics share a phone's width. */
+private val METRIC_LABEL_MAX_WIDTH = 120.dp
+
 @Composable
 private fun MetricItem(label: String, value: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -203,7 +198,9 @@ private fun MetricItem(label: String, value: String) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(max = METRIC_LABEL_MAX_WIDTH)
         )
     }
 }

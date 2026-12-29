@@ -65,9 +65,8 @@ fun AnalysisProgressBanner(
                             stringResource(R.string.analysis_paused_recording)
                         } else {
                             stringResource(
-                                R.string.analysis_frames_processed,
-                                progress.currentFrame,
-                                progress.totalFrames
+                                R.string.analysis_percent_done,
+                                (progress.percentComplete.coerceIn(0f, 1f) * 100).toInt()
                             )
                         },
                         style = MaterialTheme.typography.bodySmall,
@@ -96,7 +95,11 @@ fun AnalysisProgressBanner(
 
             if (progress.currentRep > 0) {
                 Text(
-                    text = stringResource(R.string.analysis_reps_detected, progress.currentRep),
+                    text = pluralStringResource(
+                        R.plurals.analysis_reps_detected,
+                        progress.currentRep,
+                        progress.currentRep
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -191,11 +194,11 @@ fun AnalysisResultsReadyChip(
                 tint = MaterialTheme.colorScheme.onPrimaryContainer
             )
             Text(
-                text = if (count > 1) {
-                    stringResource(R.string.analysis_results_ready_many, count)
-                } else {
-                    stringResource(R.string.analysis_results_ready_one)
-                },
+                text = pluralStringResource(
+                    R.plurals.analysis_results_ready,
+                    count.coerceAtLeast(1),
+                    count.coerceAtLeast(1)
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,

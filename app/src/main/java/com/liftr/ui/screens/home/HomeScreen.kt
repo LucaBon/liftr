@@ -7,9 +7,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.FitnessCenter
@@ -26,8 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -35,14 +35,14 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.liftr.R
 import com.liftr.domain.model.Workout
+import com.liftr.ui.common.formatDate
+import com.liftr.ui.common.formatVelocity
+import com.liftr.ui.common.label
 import com.liftr.ui.components.common.StatItem
+import com.liftr.ui.components.common.StatRow
 import com.liftr.ui.components.common.pressScale
 import com.liftr.ui.theme.Brand
 import com.liftr.ui.theme.Spacing
-import java.text.SimpleDateFormat
-import java.util.Locale
-import com.liftr.ui.common.formatVelocity
-import com.liftr.ui.common.label
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -231,8 +231,6 @@ private fun StartWorkoutButton(onClick: () -> Unit) {
 
 @Composable
 private fun LastWorkoutCard(workout: Workout) {
-    val dateFormat = remember { SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()) }
-
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -249,16 +247,13 @@ private fun LastWorkoutCard(workout: Workout) {
             Spacer(modifier = Modifier.height(Spacing.xs))
 
             Text(
-                text = dateFormat.format(workout.date),
+                text = formatDate(workout.date),
                 style = MaterialTheme.typography.titleMedium
             )
 
             Spacer(modifier = Modifier.height(Spacing.md))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
+            StatRow {
                 StatItem(
                     label = stringResource(R.string.home_stat_sets),
                     value = "${workout.sets.size}"

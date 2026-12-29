@@ -1,50 +1,84 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Spoken cues only: the screens are in English. Cues follow the feedback language setting. -->
-    <string name="tts_set_complete">Serie completata</string>
-    <string name="tts_velocity_drop">Velocità in calo</string>
-    <string name="tts_personal_record">Nuovo record</string>
-    <string name="tts_rest_complete">Riposo finito</string>
-    <string name="tts_form_warning">Controlla la tecnica</string>
-    <string name="tts_form_critical">Ferma. Controlla la tecnica.</string>
-    <string name="tts_tempo_hold">Tieni %1$d</string>
-    <string name="tts_tempo_slower">Più lento</string>
-    <string name="tts_tempo_faster">Più veloce</string>
-    <string name="tts_jump_height">%1$d centimetri</string>
-    <string name="tts_depth_insufficient">Profondità insufficiente</string>
-    <string name="video_speed_suspect">La velocità del video sembra sbagliata (slow motion?)</string>
-    <string name="jump_peak_power">Potenza di picco</string>
-    <string name="analytics_best_peak_power">Miglior potenza di picco</string>
-    <string name="set_summary_catch_header">Ricezione</string>
-    <string name="set_summary_con_mean_header">Con</string>
-    <string name="set_summary_con_peak_header">Picco</string>
-    <string name="set_summary_ecc_mean_header">Ecc</string>
-    <string name="set_summary_pause_header">Pausa</string>
-    <string name="set_summary_rom_header">ROM</string>
-    <string name="set_summary_bar_estimated_hint">Disco non trovato \u2014 velocit\u00E0 stimate dal corpo</string>
-    <string name="set_summary_bar_still_estimated_hint">Disco ancora non trovato \u2014 velocit\u00E0 stimate dal corpo</string>
-    <string name="set_summary_tap_plate">Tocca il disco per rianalizzare</string>
-    <string name="tap_plate_dialog_title">Tocca il disco</string>
-    <string name="tap_plate_dialog_hint">Tocca il centro del disco del bilanciere nel primo fotogramma.</string>
-    <string name="tap_plate_frame_failed">Impossibile caricare il fotogramma del video.</string>
-    <string name="pause_label_bottom">Pausa in basso</string>
-    <string name="pause_label_chest">Pausa al petto</string>
-    <string name="pause_label_floor">Pausa a terra</string>
-    <string name="set_summary_pull_mean_header">Stacco medio</string>
-    <string name="set_summary_pull_peak_header">Stacco picco</string>
-    <string name="set_summary_lowering_header">Discesa media</string>
-    <string name="history_ecc_label">ecc</string>
-    <string name="history_lowering_label">discesa</string>
-    <string name="history_rep_metrics_format">Rep %1$d: %6$s %7$s m/s \u00B7 %8$s %9$s m/s \u00B7 %4$s %2$s m/s \u00B7 %5$s %3$s</string>
-    <string name="catch_muscle">Muscle</string>
-    <string name="catch_power">Power</string>
-    <string name="catch_squat">Squat</string>
-    <string name="exercise_air_squat">Squat a corpo libero</string>
-    <string name="settings_air_squat_depth">Profondità air squat</string>
-    <string name="import_video">Importa video</string>
-    <string name="import_video_as">Importa video come %1$s</string>
-    <string name="jump_head_out_of_frame">Durante il salto la testa è uscita dall\'inquadratura: allontana il telefono o alzalo, lasciando spazio sopra la testa.</string>
-    <string name="high_speed_unavailable_hint">La registrazione nell\'app è limitata a 60 fps. Per salti, clean e snatch registra in slow-motion con la fotocamera del telefono e importa il video.</string>
+    <!-- Same files and names as values/. The tts_ texts are spoken and follow the feedback language setting. -->
+    <string name="app_name">Liftr</string>
+
+    <!-- Calibration Screen -->
+    <string name="calibration_title">Ti diamo il benvenuto in Liftr</string>
+    <string name="calibration_description">Inserisci la tua altezza: l\'app la usa per trasformare quello che vede la fotocamera in distanze e velocità reali.</string>
+    <string name="height_label">La tua altezza (cm)</string>
+    <string name="continue_button">Continua</string>
+    <string name="skip_button">Salta per ora</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_back">Indietro</string>
+    <string name="settings_section_calibration">Il tuo corpo</string>
+    <string name="settings_recalibrate">Altezza</string>
+    <string name="settings_recalibrate_desc">Cambia la tua altezza e la larghezza delle spalle</string>
+    <string name="settings_capture_body">Misura il corpo</string>
+    <string name="settings_capture_body_desc">Usa la fotocamera per misurare braccia, gambe e busto</string>
+    <string name="settings_view_measurements">Misure del corpo</string>
+    <string name="settings_view_measurements_desc">Guarda le tue misure e correggile a mano</string>
+    <string name="settings_section_exercise">Esercizi</string>
+    <string name="settings_back_squat_depth">Profondità del back squat</string>
+    <string name="settings_front_squat_depth">Profondità del front squat</string>
+    <string name="settings_air_squat_depth">Profondità dello squat a corpo libero</string>
+    <string name="settings_depth_type_label">Quanto scendere</string>
+    <string name="settings_threshold_label">Limite</string>
+
+    <!-- Home Screen -->
+    <string name="start_workout">Inizia allenamento</string>
+    <string name="settings">Impostazioni</string>
+    <string name="home_ready_eyebrow">Alleniamoci</string>
+    <string name="home_ready_title">Tutto pronto</string>
+    <string name="home_last_workout">Ultimo allenamento</string>
+    <string name="home_stat_sets">Serie</string>
+    <string name="home_stat_reps">Ripetizioni</string>
+    <string name="home_stat_avg_vel">Velocità media</string>
+    <string name="home_empty_title">Iniziamo?</string>
+    <string name="home_empty_subtitle">Fai il primo allenamento per vedere i tuoi progressi</string>
+    <string name="nav_history">Cronologia</string>
+
+    <!-- History Screen -->
+    <string name="history_title">Cronologia allenamenti</string>
+    <string name="history_empty_title">Ancora nessun allenamento</string>
+    <string name="history_empty_subtitle">Termina un allenamento e lo troverai qui.</string>
+    <string name="history_stat_peak_vel">Velocità massima</string>
+    <string name="history_delete_title">Elimina allenamento</string>
+    <string name="history_delete_message">Vuoi eliminare questo allenamento? Non si può annullare.</string>
+    <string name="content_desc_delete_workout">Elimina allenamento</string>
+
+    <!-- Common actions -->
+    <string name="action_delete">Elimina</string>
+    <string name="action_cancel">Annulla</string>
+
+    <!-- Workout Screen -->
+    <string name="workout_title">Allenamento</string>
+    <string name="pose_detection_unavailable">Questo dispositivo non può seguirti con la fotocamera. Puoi comunque inserire le serie a mano.</string>
+    <string name="weight_label">Peso (kg)</string>
+    <string name="target_reps">Ripetizioni</string>
+    <string name="start_recording">Inizia a registrare</string>
+    <string name="stop_recording">Ferma la registrazione</string>
+    <string name="stop_and_analyze">Ferma e analizza</string>
+
+    <!-- Post-Exercise Analysis (Feature 17) -->
+    <string name="analysis_mode_post_title">Registra e analizza</string>
+    <string name="analysis_mode_post_subtitle">Registra la serie. Appena ti fermi, l\'app controlla ogni ripetizione.</string>
+    <string name="analysis_mode_realtime_title">Dal vivo</string>
+    <string name="analysis_mode_realtime_subtitle">Ripetizioni, velocità e tecnica vengono seguite mentre ti alleni.</string>
+    <string name="recording_label">REC</string>
+    <string name="analysis_in_progress_title">Analizzo la serie…</string>
+    <plurals name="analysis_reps_detected">
+        <item quantity="one">%1$d ripetizione trovata</item>
+        <item quantity="many">%1$d ripetizioni trovate</item>
+        <item quantity="other">%1$d ripetizioni trovate</item>
+    </plurals>
+    <string name="analysis_dismiss_banner">Nascondi l\'avanzamento dell\'analisi</string>
+    <string name="analysis_percent_done">%1$d%% completato</string>
+    <string name="analysis_continue_workout">Nascondi</string>
+    <string name="analysis_complete_snackbar">Serie registrata e analizzata</string>
+    <string name="analysis_view_results">Vedi risultati</string>
+    <string name="analysis_paused_recording">In pausa mentre registri, riprende quando ti fermi</string>
     <plurals name="session_recovered">
         <item quantity="one">Allenamento interrotto recuperato: %1$d serie</item>
         <item quantity="many">Allenamento interrotto recuperato: %1$d serie</item>
@@ -55,63 +89,374 @@
         <item quantity="many">Allenamento interrotto salvato nella cronologia: %1$d serie</item>
         <item quantity="other">Allenamento interrotto salvato nella cronologia: %1$d serie</item>
     </plurals>
-    <plurals name="jump_suspect_excluded">
-        <item quantity="one">%1$d salto escluso: il tracciamento non corrisponde alla caduta libera</item>
-        <item quantity="many">%1$d salti esclusi: il tracciamento non corrisponde alla caduta libera</item>
-        <item quantity="other">%1$d salti esclusi: il tracciamento non corrisponde alla caduta libera</item>
+    <plurals name="analysis_queued">
+        <item quantity="one">%1$d altra serie in attesa</item>
+        <item quantity="many">altre %1$d serie in attesa</item>
+        <item quantity="other">altre %1$d serie in attesa</item>
     </plurals>
-    <string name="jump_all_suspect">Il tracciamento non corrisponde alla caduta libera in nessun salto: queste altezze potrebbero essere sbagliate</string>
+    <string name="video_recording_subtitle">Serie registrata \u00B7 %1$s</string>
+    <string name="video_play">Riproduci</string>
+    <string name="video_pause">Pausa</string>
+    <string name="analysis_settings_title">Analisi dei video</string>
+
+    <!-- Annotated Video (Feature 09) -->
+    <string name="settings_annotated_video_title">Video con i tuoi numeri</string>
+    <string name="settings_annotated_video_description">Dopo l\'analisi crea anche un video con il tuo movimento, la velocità e le ripetizioni, pronto da condividere. Serve un po\' più di tempo e di spazio.</string>
+    <string name="video_ready_title">Video pronto</string>
+    <string name="video_ready_subtitle">Con movimento e velocità \u00B7 %1$s</string>
+    <string name="video_share">Condividi</string>
+    <string name="video_save_gallery">Salva</string>
+    <string name="video_delete">Elimina video</string>
+    <string name="video_share_chooser_title">Condividi il video</string>
+    <string name="video_saved_to_gallery">Salvato nella galleria</string>
+    <string name="video_save_failed">Non è stato possibile salvare il video nella galleria</string>
+
+    <!-- Exercise Types -->
+    <string name="exercise_front_squat">Front squat</string>
+    <string name="exercise_back_squat">Back squat</string>
+    <string name="exercise_air_squat">Squat a corpo libero</string>
+    <string name="exercise_bench_press">Panca piana</string>
+    <string name="exercise_deadlift">Stacco da terra</string>
+    <string name="exercise_clean">Clean</string>
+    <string name="exercise_snatch">Snatch</string>
+    <string name="exercise_vertical_jump">Salto verticale</string>
+    <string name="exercise_loaded_jump">Salto con carico</string>
+    <string name="exercise_approach_jump">Salto con rincorsa</string>
+
+    <!-- Jumps -->
+    <string name="jump_height_cm">%1$.0f cm</string>
+    <string name="jump_last_label">Ultimo salto</string>
+    <string name="set_summary_best_jump">Salto migliore</string>
+    <string name="set_summary_avg_jump">Media dei salti</string>
+    <string name="set_summary_jump_number">Salto %1$d</string>
+
+    <!-- Velocity Display -->
+    <string name="reps_badge_label">RIP.</string>
+    <string name="rep_count_announcement">Ripetizione %1$d di %2$d</string>
+
+    <!-- Workout content descriptions (accessibility) -->
+    <string name="content_desc_back">Indietro</string>
+    <string name="content_desc_switch_camera">Cambia fotocamera</string>
+    <string name="content_desc_calibration_warning">Avviso sulle misure</string>
+    <string name="content_desc_dismiss">Chiudi</string>
+
+    <!-- Calibration quality short labels (shown in HUD pill) -->
+    <string name="calibration_quality_short_estimated">Distanze stimate</string>
+    <string name="calibration_quality_short_fallback">Corpo non visibile</string>
+    <string name="calibration_quality_short_none">Altezza non impostata</string>
+    <string name="calibration_quality_dialog_title">Quanto sono affidabili i numeri</string>
+    <string name="calibration_quality_dialog_ok">OK</string>
+
+    <!-- Permissions -->
+    <string name="camera_permission_required">Liftr ha bisogno della fotocamera per seguire i tuoi movimenti</string>
+    <string name="grant_permission">Consenti la fotocamera</string>
+
+    <!-- VBT Zones -->
+    <string name="vbt_velocity_loss_label">Rallentato del %d%%</string>
+    <string name="vbt_stop_alert_title">HAI RALLENTATO PIÙ DEL %d%%</string>
+    <string name="vbt_stop_alert_message">Valuta se chiudere la serie</string>
+    <string name="vbt_settings_title">Velocità durante la serie</string>
+    <string name="vbt_zones_enabled">Colori della velocità</string>
+    <string name="vbt_zones_enabled_description">Colora la velocità sullo schermo in base allo sforzo</string>
+    <string name="vbt_velocity_loss_threshold">Avviso di rallentamento</string>
+    <string name="vbt_velocity_loss_threshold_description">Ti avvisa quando una ripetizione è più lenta della più veloce di questa percentuale</string>
+    <string name="vbt_threshold_disabled">Mai</string>
+
+    <!-- Feedback Settings -->
+    <string name="feedback_settings_title">Voce e vibrazione</string>
+    <string name="audio_feedback_enabled">Voce e suoni</string>
+    <string name="audio_feedback_description">Un bip prima che parta la registrazione, e una voce quando il riposo è finito o fai un nuovo record</string>
+    <string name="haptic_feedback_enabled">Vibrazione</string>
+    <string name="haptic_feedback_description">Vibra quando il riposo è finito o fai un nuovo record</string>
+
+    <string name="feedback_language">Lingua della voce</string>
+    <string name="feedback_language_description">Lingua dei messaggi parlati</string>
+    <string name="feedback_language_system">Come il telefono</string>
+    <string name="feedback_language_english">English</string>
+    <string name="feedback_language_italian">Italiano</string>
+
+    <string name="feedback_verbosity">Quanto parla</string>
+    <string name="feedback_verbosity_description">Quanti messaggi senti durante una serie dal vivo</string>
+    <string name="feedback_verbosity_minimal">Poco</string>
+    <string name="feedback_verbosity_minimal_desc">Conteggio, fine serie, errori di tecnica gravi</string>
+    <string name="feedback_verbosity_normal">Normale</string>
+    <string name="feedback_verbosity_normal_desc">Anche errori di tecnica minori e rallentamenti</string>
+    <string name="feedback_verbosity_verbose">Molto</string>
+    <string name="feedback_verbosity_verbose_desc">Tutto, ripetuto più spesso</string>
+
+    <string name="feedback_tts_engine">Voce</string>
+    <string name="feedback_tts_engine_description">L\'app del telefono che parla. Quella di Google di solito ha le voci migliori.</string>
+    <string name="feedback_tts_engine_system">Predefinita del telefono</string>
+
+    <!-- Spoken TTS cues (short, so TTS pronunciation stays clean) -->
+    <string name="tts_set_complete">Serie completata</string>
+    <string name="tts_velocity_drop">Stai rallentando</string>
+    <string name="tts_personal_record">Nuovo record</string>
+    <string name="tts_rest_complete">Riposo finito</string>
+    <string name="tts_form_warning">Controlla la tecnica</string>
+    <string name="tts_form_critical">Fermati. Controlla la tecnica.</string>
+    <string name="tts_tempo_hold">Tieni %1$d</string>
+    <string name="tts_tempo_slower">Più lento</string>
+    <string name="tts_tempo_faster">Più veloce</string>
+    <string name="tts_depth_insufficient">Scendi di più</string>
+    <plurals name="tts_jump_height">
+        <item quantity="one">%1$d centimetro</item>
+        <item quantity="many">%1$d centimetri</item>
+        <item quantity="other">%1$d centimetri</item>
+    </plurals>
+
+    <!-- Set Summary -->
+    <string name="set_summary_title">Riepilogo della serie</string>
+    <string name="set_summary_rep_header">Rip.</string>
+    <string name="set_summary_catch_header">Ricezione</string>
+    <string name="catch_muscle">Muscle</string>
+    <string name="catch_power">Power</string>
+    <string name="catch_squat">Squat</string>
+    <string name="set_summary_vel_header">Velocità</string>
+    <string name="set_summary_rom_header">Ampiezza</string>
+    <string name="set_summary_bar_estimated_hint">Disco non trovato \u2014 velocità stimate dal corpo</string>
+    <string name="set_summary_bar_still_estimated_hint">Disco ancora non trovato \u2014 velocità stimate dal corpo</string>
+    <string name="set_summary_tap_plate">Indica dov\'è il disco</string>
+    <string name="tap_plate_dialog_title">Tocca il disco</string>
+    <string name="tap_plate_dialog_hint">Tocca il centro del disco del bilanciere in questa immagine.</string>
+    <string name="tap_plate_frame_failed">Non è stato possibile caricare l\'immagine.</string>
+    <string name="pause_label_bottom">Pausa in basso</string>
+    <string name="pause_label_chest">Pausa al petto</string>
+    <string name="pause_label_floor">Pausa a terra</string>
+    <string name="history_rep_metrics_format">Rip. %1$d: %2$s %3$s \u00B7 %4$s %5$s \u00B7 %6$s %7$s \u00B7 %8$s %9$s</string>
+    <string name="set_summary_depth_header">Profondità</string>
+    <string name="set_summary_form_header">Tecnica</string>
+    <string name="set_summary_bar_path_header">Traiettoria</string>
+    <string name="score_part_lockout">Chiusura</string>
+    <string name="set_summary_tempo_header">Ritmo</string>
+    <string name="set_summary_score_header">Punti</string>
+    <string name="set_summary_form_issues">Cosa migliorare</string>
+    <string name="set_summary_avg_velocity">Velocità media</string>
+    <string name="set_summary_velocity_loss">Rallentamento</string>
+    <string name="set_summary_dismiss">Chiudi</string>
+    <plurals name="set_summary_reps_format">
+        <item quantity="one">%1$d ripetizione su %2$d</item>
+        <item quantity="many">%1$d ripetizioni su %2$d</item>
+        <item quantity="other">%1$d ripetizioni su %2$d</item>
+    </plurals>
+    <string name="set_summary_no_reps">Nessuna ripetizione trovata: controlla che si vedano tutto il corpo e il bilanciere</string>
+    <string name="recording_interrupted_analyzing">La registrazione si è interrotta. Analizzo la parte registrata.</string>
+
+    <!-- Analytics Screen -->
+    <string name="analytics_title">Progressi</string>
+    <string name="analytics_stat_workouts">Allenamenti</string>
+    <string name="analytics_all_exercises">Tutti</string>
+    <string name="analytics_personal_records">Record personali</string>
+    <string name="analytics_velocity_trend">Velocità nel tempo (m/s)</string>
+    <string name="analytics_volume">Peso sollevato a settimana (kg)</string>
+    <string name="analytics_estimated_1rm">Massimale stimato, 1RM (kg)</string>
+    <string name="analytics_quality_trend">Punteggio nel tempo</string>
+    <plurals name="analytics_score_breakdown_caption">
+        <item quantity="one">Media di ogni voce su %1$d ripetizione</item>
+        <item quantity="many">Media di ogni voce su %1$d ripetizioni</item>
+        <item quantity="other">Media di ogni voce su %1$d ripetizioni</item>
+    </plurals>
+    <string name="analytics_recent_workouts">Allenamenti recenti</string>
+    <string name="analytics_no_data">Ancora nessun allenamento. Terminane uno per vedere i progressi.</string>
+    <string name="analytics_load_failed">Non è stato possibile caricare gli allenamenti. Riprova.</string>
+    <string name="analytics_select_exercise">Scegli un esercizio per vedere come va: velocità, massimale stimato e punteggio per i sollevamenti, altezza per i salti.</string>
+
+    <!-- Bar Path -->
+    <string name="bar_path_title">Traiettoria del bilanciere</string>
+    <string name="center_of_mass_path_title">Traiettoria del baricentro</string>
+    <string name="drift_your_left">Alla tua sinistra</string>
+    <string name="drift_your_right">Alla tua destra</string>
+    <string name="bar_path_max_drift">Spostamento massimo</string>
+    <string name="bar_path_linearity">Linea dritta</string>
+    <string name="bar_path_drift_direction">Si sposta</string>
+    <string name="bar_path_rep_format">Ripetizione %d di %d</string>
+    <string name="bar_path_previous_rep">Ripetizione precedente</string>
+    <string name="bar_path_next_rep">Ripetizione successiva</string>
+    <string name="bar_path_no_data">Dati insufficienti per questa ripetizione</string>
+    <string name="bar_path_drift_forward">In avanti</string>
+    <string name="bar_path_drift_backward">Indietro</string>
+    <string name="bar_path_drift_centered">Resta al centro</string>
+
+    <!-- PR Celebration -->
+    <string name="pr_celebration_title">NUOVO RECORD!</string>
+    <string name="pr_celebration_dismiss">Chiudi</string>
+
+    <!-- Workout Mode Toggle -->
+    <string name="mode_camera">Fotocamera</string>
+    <string name="mode_manual">A mano</string>
+
+    <!-- Manual Entry -->
+    <string name="manual_entry_title">Inserisci una serie a mano</string>
+    <string name="manual_entry_exercise_name">Nome dell\'esercizio</string>
+    <string name="manual_entry_reps">Ripetizioni</string>
+    <string name="manual_entry_notes">Note (facoltative)</string>
+    <string name="manual_entry_log_set">Registra serie</string>
+
+    <!-- Rest Timer -->
+    <string name="rest_timer_title">RIPOSO</string>
+    <string name="rest_timer_skip">Salta il riposo</string>
+    <string name="rest_timer_extend">+30 s</string>
+
+    <!-- Tempo Training -->
+    <string name="tempo_settings_title">Ritmo della ripetizione</string>
+    <string name="tempo_mode_enabled">Allenati con un ritmo</string>
+    <string name="tempo_mode_enabled_description">Scegli quanti secondi durano discesa, pausa e salita. Dopo la serie, il punteggio del ritmo dice quanto ti sei avvicinato.</string>
+    <string name="tempo_eccentric_label">Giù</string>
+    <string name="tempo_pause_bottom_label">Stop</string>
+    <string name="tempo_concentric_label">Su</string>
+    <string name="tempo_pause_top_label">Stop</string>
+    <string name="tempo_preset_hypertrophy">Massa</string>
+    <string name="tempo_preset_strength">Forza</string>
+    <string name="tempo_preset_slow">Lento</string>
+    <string name="tempo_preset_explosive">Esplosivo</string>
+    <string name="tempo_preset_isometric">Pausa</string>
+    <string name="tempo_cue_slower">Più lento</string>
+    <string name="tempo_cue_faster">Più veloce</string>
+    <string name="tempo_cue_explosive">Esplosivo!</string>
+    <string name="tempo_phase_eccentric">Giù</string>
+    <string name="tempo_phase_bottom">Tieni</string>
+    <string name="tempo_phase_concentric">Su</string>
+    <string name="tempo_phase_top">In alto</string>
+
+    <!-- Rest Timer Settings -->
+    <string name="set_control_settings_title">Fine della serie</string>
+    <string name="auto_stop_on_target_reps">Ferma alle ripetizioni previste</string>
+    <string name="auto_stop_on_target_reps_description">Chiude la serie da sola quando arrivi alle ripetizioni previste</string>
+    <string name="depth_insufficient_cue">Scendi di più</string>
+
+    <string name="rest_timer_settings_title">Riposo</string>
+    <string name="rest_timer_enabled">Conto alla rovescia del riposo</string>
+    <string name="rest_timer_enabled_description">Parte da solo dopo ogni serie</string>
+    <string name="rest_timer_default_duration">Durata del riposo</string>
+    <string name="rest_timer_default_duration_description">Per clean, snatch e serie inserite a mano. Squat e stacco hanno sempre 3 min, la panca 2 min, i salti 1 min.</string>
+    <string name="rest_timer_duration_label">Durata</string>
+
+    <!-- Data Export -->
+    <string name="export_settings_title">I tuoi dati</string>
+    <string name="settings_export_data">Esporta i dati</string>
+    <string name="settings_export_data_desc">Salva i tuoi allenamenti in un file da condividere o conservare</string>
+    <string name="export_dialog_title">Esporta gli allenamenti</string>
+    <string name="export_format_label">Tipo di file</string>
+    <string name="export_format_csv_sets">Tabella (CSV), una riga per serie</string>
+    <string name="export_format_csv_reps">Tabella (CSV), una riga per ripetizione</string>
+    <string name="export_format_json">Tutto (JSON), per altri programmi</string>
+    <string name="export_range_label">Periodo</string>
+    <string name="export_range_all">Tutto</string>
+    <string name="export_range_last_month">Ultimo mese</string>
+    <string name="export_range_last_3_months">Ultimi 3 mesi</string>
+    <string name="export_range_last_year">Ultimo anno</string>
+    <string name="export_exercise_label">Esercizio</string>
+    <string name="export_exercise_all">Tutti gli esercizi</string>
+    <string name="export_button">Esporta</string>
+    <string name="export_cancel">Annulla</string>
+    <string name="export_chooser_title">Esporta gli allenamenti</string>
+    <string name="export_empty_message">Nessun allenamento corrisponde alla scelta</string>
+    <string name="export_success_message">Esportati: %1$s, %2$s</string>
+    <string name="export_failure_message">L\'esportazione non è riuscita. Riprova.</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_skip">Salta</string>
+    <string name="onboarding_back">Indietro</string>
+    <string name="onboarding_next">Avanti</string>
+    <string name="onboarding_start_training">Inizia</string>
+    <string name="onboarding_welcome_title">Ti diamo il benvenuto in Liftr</string>
+    <string name="onboarding_camera_title">Posiziona il telefono</string>
+    <string name="onboarding_calibration_title">La tua altezza</string>
+    <string name="onboarding_first_set_title">La tua prima serie</string>
+
+    <string name="settings_section_help">Aiuto</string>
+    <string name="settings_replay_tutorial">Rivedi l\'introduzione</string>
+    <string name="settings_replay_tutorial_desc">I primi passi, una pagina alla volta</string>
+    <plurals name="analysis_results_ready">
+        <item quantity="one">%1$d serie analizzata: tocca per vederla</item>
+        <item quantity="many">%1$d serie analizzate: tocca per vederle</item>
+        <item quantity="other">%1$d serie analizzate: tocca per vederle</item>
+    </plurals>
+    <string name="jump_countermovement">Caricamento</string>
+    <string name="jump_peak_rise">Punto più alto</string>
+    <string name="jump_from_standing">Baricentro, rispetto a quando sei in piedi</string>
+    <string name="bodyweight_only">A corpo libero</string>
+    <string name="analytics_no_sets_for_exercise">Nessuna serie di questo esercizio nel periodo scelto.</string>
+    <string name="analytics_no_jumps">Nessun salto in questo periodo. I salti si salvano quando termini l\'allenamento.</string>
+    <string name="analytics_jump_height">Altezza del salto</string>
+    <string name="analytics_jump_flight_time">Dal tempo in aria</string>
+    <string name="analytics_jump_com_displacement">Dal baricentro</string>
+    <string name="analytics_jump_takeoff_to_apex">Dallo stacco al punto più alto</string>
+    <string name="analytics_jump_takeoff_velocity">Dalla velocità di stacco</string>
+    <string name="analytics_best_takeoff_velocity">Miglior velocità di stacco</string>
+    <string name="jump_peak_power">Potenza massima</string>
+    <string name="analytics_best_peak_power">Miglior potenza massima</string>
     <string name="jump_push_off">Spinta</string>
     <string name="jump_mean_force">Forza media</string>
     <string name="jump_mean_velocity">Velocità media</string>
     <string name="jump_mean_power">Potenza media</string>
-    <string name="jump_relative_force">Forza relativa</string>
-    <string name="jump_relative_power">Potenza relativa</string>
+    <string name="jump_relative_force">Forza per kg</string>
+    <string name="jump_relative_power">Potenza per kg</string>
     <string name="analytics_jump_power">Potenza</string>
     <string name="analytics_jump_push_off_force">Forza di spinta</string>
     <string name="jump_push_off_summary">Spinta %1$.0f cm · %2$.0f N · %3$.2f m/s · %4$.0f W</string>
+    <string name="jump_contact_time">Tempo a terra</string>
+    <string name="jump_rsi">Reattività (RSI)</string>
+    <string name="jump_contact_rsi">A terra %1$.0f ms \u00B7 reattività %2$.2f</string>
+    <string name="set_summary_best_rsi">Miglior reattività (RSI)</string>
+    <string name="set_summary_rsi_best_five">Reattività (RSI), migliori 5</string>
+    <string name="jump_heights_legend">Dal tempo in aria / dallo stacco al punto più alto</string>
+    <string name="jump_heights_cm">%1$.0f / %2$.0f cm</string>
+    <plurals name="analytics_jump_averages">
+        <item quantity="one">Media di %1$d salto</item>
+        <item quantity="many">Media di %1$d salti</item>
+        <item quantity="other">Media di %1$d salti</item>
+    </plurals>
+    <string name="analytics_jump_com_hint">Resta un attimo senza muoverti prima di ogni salto per vedere anche quanto scendi e quanto sali.</string>
     <string name="analytics_fv_profile">Profilo forza-velocità</string>
-    <string name="analytics_fv_hint">Salta con almeno 2 carichi diversi per ottenere il tuo profilo forza-velocità</string>
-    <string name="analytics_fv_rejected">Questi salti non danno un profilo forza-velocità utilizzabile: la forza dovrebbe calare al crescere della velocità. Salta con carichi più distanti, dal corpo libero a pesante.</string>
-    <string name="analytics_fv_based_on">Miglior salto per ciascuno di %1$d carichi · spinta %2$.0f cm</string>
-    <string name="analytics_fv_f0">Forza max (F0)</string>
-    <string name="analytics_fv_v0">Velocità max (V0)</string>
-    <string name="analytics_fv_pmax">Potenza max</string>
-    <string name="analytics_fv_r2">Adattamento (R²)</string>
-    <string name="analytics_fv_slope">Pendenza</string>
-    <string name="analytics_fv_optimal_slope">Pendenza ottimale</string>
-    <string name="analytics_fv_force_deficit">Deficit di forza del %1$.0f%%: allena la forza per saltare più in alto</string>
-    <string name="analytics_fv_velocity_deficit">Deficit di velocità del %1$.0f%%: allena la velocità per saltare più in alto</string>
-    <string name="analytics_fv_balanced">Ben bilanciato (%1$.0f%% dall\'ottimo)</string>
-    <string name="analytics_fv_heights">Il profilo prevede %1$.0f cm, %2$.0f cm con il profilo ottimale alla stessa potenza</string>
-    <string name="analytics_fv_low_confidence">Affidabilità bassa: usa 3 o più carichi, dal corpo libero a pesante, con salti costanti</string>
+    <string name="analytics_fv_hint">Salta con almeno 2 carichi diversi per scoprire se ti manca forza o velocità</string>
+    <string name="analytics_fv_rejected">Questi salti non bastano per un profilo. Usa carichi più distanti tra loro, dal corpo libero al pesante.</string>
+    <plurals name="analytics_fv_based_on">
+        <item quantity="one">Miglior salto con %1$d carico \u00B7 spinta %2$.0f cm</item>
+        <item quantity="many">Miglior salto con ciascuno dei %1$d carichi \u00B7 spinta %2$.0f cm</item>
+        <item quantity="other">Miglior salto con ciascuno dei %1$d carichi \u00B7 spinta %2$.0f cm</item>
+    </plurals>
+    <string name="analytics_fv_f0">Forza massima</string>
+    <string name="analytics_fv_v0">Velocità massima</string>
+    <string name="analytics_fv_pmax">Potenza massima</string>
+    <string name="analytics_fv_r2">Affidabilità (da 0 a 1)</string>
+    <string name="analytics_fv_slope">Rapporto forza-velocità</string>
+    <string name="analytics_fv_optimal_slope">Rapporto ideale</string>
+    <string name="analytics_fv_force_deficit">Ti manca forza (%1$.0f%% sotto l\'ideale): allena la forza per saltare più in alto</string>
+    <string name="analytics_fv_velocity_deficit">Ti manca velocità (%1$.0f%% sotto l\'ideale): allena la velocità per saltare più in alto</string>
+    <string name="analytics_fv_balanced">Ben bilanciato (%1$.0f%% dall\'ideale)</string>
+    <string name="analytics_fv_heights">Salto previsto %1$.0f cm, oppure %2$.0f cm con un rapporto ideale a parità di potenza</string>
+    <string name="analytics_fv_low_confidence">Poco affidabile: usa 3 o più carichi, dal corpo libero al pesante, e salta sempre allo stesso modo</string>
     <string name="analytics_fv_points">Miglior salto per carico</string>
     <string name="analytics_fv_line">Retta stimata</string>
-    <string name="jump_contact_time">Tempo di contatto</string>
-    <string name="jump_rsi">RSI</string>
-    <string name="jump_contact_rsi">Contatto %1$.0f ms  ·  RSI %2$.2f</string>
-    <string name="set_summary_best_rsi">Miglior RSI</string>
-    <string name="set_summary_rsi_best_five">RSI (migliori 5)</string>
-    <string name="settings_plate_diameter">Diametro del disco esterno</string>
-    <string name="settings_plate_diameter_description">Il disco più esterno sul bilanciere; scala la velocità del bilanciere nell\'analisi video</string>
-    <string name="settings_plate_diameter_cm">%1$d cm</string>
-    <string name="settings_plate_diameter_standard">%1$d cm (bumper standard / 20–25 kg)</string>
-    <string name="settings_plate_diameter_custom">Personalizzato…</string>
-    <string name="settings_plate_diameter_custom_label">Diametro (cm)</string>
-    <string name="tts_voice_test">Prova della voce. Gli avvisi suoneranno così.</string>
-    <string name="settings_plate_diameter_error">Inserisci un valore tra %1$d e %2$d cm</string>
-    <string name="deadlift_torso_lean">Il busto si inclina in avanti</string>
-    <string name="failed_analysis_finishing">Sto finendo l\'analisi precedente</string>
-    <string name="set_summary_issue_tip">Prova così: %1$s</string>
-    <plurals name="set_summary_issue_reps">
-        <item quantity="one">%1$s (ripetizione %2$s)</item>
-        <item quantity="other">%1$s (ripetizioni %2$s)</item>
+    <string name="analytics_latest_com_paths">Ultima serie: traiettoria del baricentro</string>
+    <string name="jump_com_height">Salto (baricentro)</string>
+    <string name="jump_velocity_height">Salto (velocità di stacco)</string>
+    <string name="jump_takeoff_velocity">Velocità di stacco</string>
+    <string name="jump_side_view_hint">Filma i salti di lato, con tutto il corpo inquadrato.</string>
+    <string name="jump_approach_side_view_hint">Filma di lato rispetto alla rincorsa. Devono vedersi gli ultimi due passi, il salto e l\'atterraggio, con tutto il corpo.</string>
+    <string name="video_speed_suspect">La velocità del video sembra sbagliata (è al rallentatore?)</string>
+    <plurals name="jump_suspect_excluded">
+        <item quantity="one">%1$d salto escluso: non è stato misurato bene</item>
+        <item quantity="many">%1$d salti esclusi: non sono stati misurati bene</item>
+        <item quantity="other">%1$d salti esclusi: non sono stati misurati bene</item>
     </plurals>
-    <string name="video_deleted_on_close">Se non lo salvi, viene eliminato quando chiudi il riepilogo</string>
-    <string name="video_unsaved_title">Salvare il video?</string>
-    <string name="video_unsaved_message">Il video di questa serie viene eliminato quando chiudi il riepilogo. La serie resta registrata.</string>
-    <string name="video_unsaved_save">Salva e chiudi</string>
-    <string name="video_unsaved_delete">Elimina video</string>
-    <string name="video_saved_to_gallery">Salvato nella galleria</string>
-    <string name="camera_permission_manual_hint">Senza fotocamera puoi comunque registrare le serie con l\'inserimento manuale.</string>
+    <string name="jump_all_suspect">Nessun salto è stato misurato bene: queste altezze potrebbero essere sbagliate</string>
+    <string name="jump_front_view_warning">La fotocamera ti vede di fronte. Mettiti di lato per altezze precise.</string>
+    <string name="lift_side_view_hint">Filma di lato all\'altezza delle anche, con tutto il corpo e il bilanciere inquadrati.</string>
+    <string name="bench_side_view_hint">Filma di lato all\'altezza della panca, con bilanciere, braccia e busto inquadrati.</string>
+    <string name="lift_front_view_warning">La fotocamera ti vede di fronte. Mettiti di lato: tecnica e punteggi si misurano solo di lato.</string>
+    <string name="lift_filmed_from_front">Ripresa frontale: tecnica e punteggi possono essere sbagliati. Filma di lato.</string>
+    <string name="jump_filmed_from_front">Ripresa frontale: le altezze possono essere sbagliate. Filma i salti di lato.</string>
+    <string name="import_video">Importa video</string>
+    <string name="import_video_as">Importa video come %1$s</string>
+    <string name="jump_head_out_of_frame">Durante il salto la testa è uscita dall\'inquadratura: allontana il telefono o alzalo.</string>
+    <string name="high_speed_unavailable_hint">Per salti, clean e snatch il rallentatore è più preciso: registra con l\'app fotocamera del telefono e importa qui il video.</string>
+    <string name="settings_plate_diameter">Misura del disco esterno</string>
+    <string name="settings_plate_diameter_description">L\'app la usa per calcolare la velocità del bilanciere nel video</string>
+    <string name="settings_plate_diameter_cm">%1$d cm</string>
+    <string name="settings_plate_diameter_standard">%1$d cm (disco standard da 20–25 kg)</string>
+    <string name="settings_plate_diameter_custom">Altra misura…</string>
+    <string name="settings_plate_diameter_custom_label">Diametro (cm)</string>
+    <string name="settings_plate_diameter_error">Inserisci un valore tra %1$d e %2$d cm</string>
 </resources>

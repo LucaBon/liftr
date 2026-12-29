@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="analysis_retry_recording_gone">La registrazione non è più disponibile, quindi non si può rianalizzare.</string>
+</resources>

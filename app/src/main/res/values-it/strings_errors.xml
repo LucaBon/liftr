@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Messages of UiError.kt and of the workout screen -->
+    <string name="error_action_retry">Riprova</string>
+    <string name="error_action_grant_permission">Consenti</string>
+    <string name="error_save_failed">Salvataggio non riuscito. Riprova.</string>
+    <string name="error_invalid_data">Qualche dato non è valido. Controlla quello che hai inserito.</string>
+    <string name="error_camera_permission">Liftr ha bisogno del permesso di usare la fotocamera.</string>
+    <string name="error_camera_missing">La fotocamera non è disponibile su questo dispositivo.</string>
+    <string name="error_camera_start">La fotocamera non si è avviata.</string>
+    <string name="error_camera_focus">La fotocamera non riesce a mettere a fuoco. Riprova.</string>
+    <string name="error_pose_not_ready">Il rilevamento del corpo non è pronto.</string>
+    <string name="error_pose_not_found">Il corpo non si vede. Assicurati di essere nell\'inquadratura.</string>
+    <string name="error_pose_unclear">Il corpo si vede male. Prova con più luce o sposta il telefono.</string>
+    <string name="error_measure_pose">Mettiti in piedi con la schiena dritta, di fronte alla fotocamera.</string>
+    <string name="error_measure_body_hidden">Il corpo non si vede per intero. Allontanati dalla fotocamera.</string>
+    <string name="error_measure_alignment">Metti il telefono dritto, all\'altezza delle anche.</string>
+    <string name="error_measure_failed">La misurazione non è riuscita. Riprova.</string>
+    <string name="error_permission">Manca un permesso.</string>
+    <string name="error_unexpected">Qualcosa è andato storto. Riprova.</string>
+    <string name="camera_not_ready">La fotocamera non è pronta per registrare. Riprova.</string>
+    <string name="recording_failed">La registrazione non è riuscita: non c\'è niente da analizzare.</string>
+    <string name="analysis_needs_height">Inserisci la tua altezza nelle Impostazioni prima di analizzare una serie.</string>
+    <string name="video_import_failed">Non è stato possibile importare il video.</string>
+    <string name="save_workout_failed">Non è stato possibile salvare l\'allenamento. Le tue serie sono ancora qui.</string>
+    <string name="analysis_variable_speed_video">Questo video al rallentatore cambia velocità. Registralo a velocità costante.</string>
+</resources>

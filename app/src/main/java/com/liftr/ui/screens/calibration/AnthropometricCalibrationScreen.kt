@@ -1,14 +1,13 @@
 package com.liftr.ui.screens.calibration
 
 import android.Manifest
+import androidx.annotation.StringRes
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Cameraswitch
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -17,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -25,10 +26,11 @@ import androidx.lifecycle.ViewModel
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
+import com.liftr.R
 import com.liftr.domain.model.CalibrationQuality
 import com.liftr.ui.common.CameraPermissionButton
+import com.liftr.ui.common.labelRes
 import com.liftr.ui.components.CenterAlignmentGuide
-import com.liftr.ui.components.PoseOverlay
 import com.liftr.util.OrientationMode
 import com.liftr.util.rememberOrientation
 import com.liftr.vision.camera.CameraManager
@@ -113,7 +115,7 @@ fun AnthropometricCalibrationScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Cameraswitch,
-                            contentDescription = "Switch Camera"
+                            contentDescription = stringResource(R.string.content_desc_switch_camera)
                         )
                     }
                 }
@@ -142,9 +144,9 @@ fun AnthropometricCalibrationScreen(
                         ) {
                             Text(
                                 if (uiState.calibrationQuality == CalibrationQuality.OPTIMAL) {
-                                    "Capture Body Measurements"
+                                    stringResource(R.string.capture_button)
                                 } else {
-                                    "Capture (move to fit in frame)"
+                                    stringResource(R.string.capture_button_not_framed)
                                 }
                             )
                         }
@@ -156,7 +158,7 @@ fun AnthropometricCalibrationScreen(
                             onClick = onSkip,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Skip for now")
+                            Text(stringResource(R.string.skip_button))
                         }
                     }
                 }
@@ -184,7 +186,7 @@ fun AnthropometricCalibrationScreen(
                     verticalArrangement = Arrangement.Center
                 ) {
                     Text(
-                        text = "Camera access needed to measure body proportions",
+                        text = stringResource(R.string.capture_camera_needed),
                         style = MaterialTheme.typography.bodyLarge,
                         textAlign = TextAlign.Center
                     )
@@ -196,7 +198,7 @@ fun AnthropometricCalibrationScreen(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     TextButton(onClick = onSkip) {
-                        Text("Skip calibration")
+                        Text(stringResource(R.string.skip_button))
                     }
                 }
             }
@@ -209,7 +211,7 @@ fun CalibrationInstructionOverlay(
     calibrationQuality: CalibrationQuality,
     isCapturing: Boolean,
     countdown: Int?,
-    errorMessage: String?,
+    @StringRes errorMessage: Int?,
     isFrontCamera: Boolean,
     modifier: Modifier = Modifier
 ) {
@@ -246,12 +248,12 @@ fun CalibrationInstructionOverlay(
             // Instructions based on state
             Text(
                 text = when {
-                    errorMessage != null -> errorMessage
-                    countdown != null -> "Capturing in $countdown..."
-                    isCapturing -> "Hold still..."
+                    errorMessage != null -> stringResource(errorMessage)
+                    countdown != null -> pluralStringResource(R.plurals.capture_countdown, countdown, countdown)
+                    isCapturing -> stringResource(R.string.capture_hold_still)
                     calibrationQuality == CalibrationQuality.OPTIMAL ->
-                        "Perfect! Stand still and press capture"
-                    else -> "Step back until full body is visible\nStand facing the camera"
+                        stringResource(R.string.capture_ready)
+                    else -> stringResource(R.string.capture_step_back)
                 },
                 style = MaterialTheme.typography.titleMedium,
                 color = bannerText,
@@ -260,7 +262,7 @@ fun CalibrationInstructionOverlay(
 
             if (!isCapturing && calibrationQuality != CalibrationQuality.OPTIMAL) {
                 Text(
-                    text = "Make sure your head and feet are visible",
+                    text = stringResource(R.string.capture_head_and_feet),
                     style = MaterialTheme.typography.bodySmall,
                     color = bannerText,
                     textAlign = TextAlign.Center
@@ -394,25 +396,31 @@ fun CaptureSuccessDialog(
             )
         },
         title = {
-            Text("Measurements Captured!")
+            Text(stringResource(R.string.capture_done_title))
         },
         text = {
             Column {
-                Text("Body measurements successfully recorded:")
+                Text(stringResource(R.string.capture_done_text))
 
                 Spacer(modifier = Modifier.height(12.dp))
 
                 anthropometricData?.let { data ->
-                    MeasurementRow("Height", "${(data.userHeight * 100).toInt()} cm")
-                    MeasurementRow("Shoulder Width (joint to joint)", "${(data.getShoulderWidth() * 100).toInt()} cm")
-                    MeasurementRow("Torso Height", "${(data.getTorsoHeight() * 100).toInt()} cm")
-                    MeasurementRow("Leg Length", "${((data.getUpperLegHeight() + data.getLowerLegHeight()) * 100).toInt()} cm")
+                    MeasurementRow(stringResource(R.string.capture_height), "${(data.userHeight * 100).toInt()} cm")
+                    MeasurementRow(
+                        stringResource(R.string.body_shoulder_width),
+                        "${(data.getShoulderWidth() * 100).toInt()} cm"
+                    )
+                    MeasurementRow(stringResource(R.string.body_torso), "${(data.getTorsoHeight() * 100).toInt()} cm")
+                    MeasurementRow(
+                        stringResource(R.string.capture_leg_length),
+                        "${((data.getUpperLegHeight() + data.getLowerLegHeight()) * 100).toInt()} cm"
+                    )
 
                     // Show quality indicator
                     if (data.captureQuality == CalibrationQuality.OPTIMAL && data.measurementIssues.isEmpty()) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "✓ High quality capture - all measurements direct",
+                            text = stringResource(R.string.capture_quality_high),
                             style = MaterialTheme.typography.bodySmall,
                             color = Color(0xFF4CAF50)
                         )
@@ -422,14 +430,16 @@ fun CaptureSuccessDialog(
                     if (data.measurementIssues.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "⚠ Measurement notes:",
+                            text = stringResource(R.string.capture_notes),
                             style = MaterialTheme.typography.bodySmall,
                             color = Color(0xFFFF9800)
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         data.measurementIssues.forEach { issue ->
                             Text(
-                                text = "• ${issue.measurement}: ${issue.issue}",
+                                text = "\u2022 " +
+                                    (issue.kind?.let { stringResource(it.labelRes) }
+                                        ?: "${issue.measurement}: ${issue.issue}"),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -440,12 +450,12 @@ fun CaptureSuccessDialog(
         },
         confirmButton = {
             Button(onClick = onContinue) {
-                Text("Continue")
+                Text(stringResource(R.string.capture_save))
             }
         },
         dismissButton = {
             TextButton(onClick = onRetry) {
-                Text("Retake")
+                Text(stringResource(R.string.capture_retake))
             }
         }
     )

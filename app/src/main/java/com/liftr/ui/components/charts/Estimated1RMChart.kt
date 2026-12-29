@@ -6,11 +6,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.liftr.R
 import androidx.compose.ui.viewinterop.AndroidView
 import com.github.mikephil.charting.charts.LineChart
 import com.github.mikephil.charting.components.XAxis
@@ -18,11 +17,11 @@ import com.github.mikephil.charting.data.Entry
 import com.github.mikephil.charting.data.LineData
 import com.github.mikephil.charting.data.LineDataSet
 import com.github.mikephil.charting.formatter.ValueFormatter
+import com.liftr.R
 import com.liftr.domain.model.TrendDataPoint
+import com.liftr.ui.common.formatDayMonth
 import com.liftr.ui.theme.ChartDeadlift
-import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 @Composable
 fun Estimated1RMChart(
@@ -33,8 +32,9 @@ fun Estimated1RMChart(
 
     val lineColor = ChartDeadlift.toArgb()
 
+    val seriesLabel = stringResource(R.string.analytics_estimated_1rm)
     val summary = chartSummary(
-        listOf(stringResource(R.string.analytics_estimated_1rm) to dataPoints.map { it.value }),
+        listOf(seriesLabel to dataPoints.map { it.value }),
         chartSummaryText(),
         ::formatChartKg
     )
@@ -74,7 +74,7 @@ fun Estimated1RMChart(
                 Entry(index.toFloat(), point.value)
             }
 
-            val dataSet = LineDataSet(entries, "Estimated 1RM").apply {
+            val dataSet = LineDataSet(entries, seriesLabel).apply {
                 color = lineColor
                 setCircleColor(lineColor)
                 circleRadius = 3f
@@ -87,11 +87,10 @@ fun Estimated1RMChart(
             }
 
             chart.xAxis.valueFormatter = object : ValueFormatter() {
-                private val dateFormat = SimpleDateFormat("MMM dd", Locale.getDefault())
                 override fun getFormattedValue(value: Float): String {
                     val index = value.toInt()
                     if (index < 0 || index >= dataPoints.size) return ""
-                    return dateFormat.format(Date(dataPoints[index].timestamp))
+                    return formatDayMonth(Date(dataPoints[index].timestamp))
                 }
             }
 

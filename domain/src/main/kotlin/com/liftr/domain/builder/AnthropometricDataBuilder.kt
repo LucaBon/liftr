@@ -3,14 +3,15 @@ package com.liftr.domain.builder
 import com.liftr.domain.calculator.CoordinateCalculator
 import com.liftr.domain.extractor.BodySegmentExtractor
 import com.liftr.domain.logging.Logger
+import com.liftr.domain.model.AlignmentIssue
 import com.liftr.domain.model.AnthropometricData
 import com.liftr.domain.model.CalibrationQuality
 import com.liftr.domain.model.MeasurementIssue
+import com.liftr.domain.model.MeasurementIssueKind
 import com.liftr.domain.model.PoseResult
 import com.liftr.domain.validation.MeasurementValidator
 import com.liftr.domain.validation.PoseValidator
 import com.liftr.domain.validation.ValidationResult
-import com.liftr.domain.calculator.AlignmentIssue
 import com.liftr.domain.calculator.CameraAlignmentChecker
 import javax.inject.Inject
 
@@ -205,7 +206,8 @@ class AnthropometricDataBuilder @Inject constructor(
                 measurement = "Total Height / Lower Leg",
                 issue = "Ankles not visible (visibility L:${landmarks.getOrNull(27)?.visibility ?: 0f}, " +
                         "R:${landmarks.getOrNull(28)?.visibility ?: 0f}). Height estimated from knees.",
-                usedFallback = true
+                usedFallback = true,
+                kind = MeasurementIssueKind.ANKLES_HIDDEN
             ))
         }
 
@@ -249,7 +251,8 @@ class AnthropometricDataBuilder @Inject constructor(
                 measurement = "Upper Arm",
                 issue = "Elbow not visible (visibility: ${landmarks.getOrNull(13)?.visibility ?: 0f}). " +
                         "Using standard ratio.",
-                usedFallback = true
+                usedFallback = true,
+                kind = MeasurementIssueKind.UPPER_ARM_HIDDEN
             ))
         }
 
@@ -262,7 +265,8 @@ class AnthropometricDataBuilder @Inject constructor(
             issues.add(MeasurementIssue(
                 measurement = "Forearm",
                 issue = "$reason. Using standard ratio.",
-                usedFallback = true
+                usedFallback = true,
+                kind = MeasurementIssueKind.FOREARM_HIDDEN
             ))
         }
 
@@ -377,7 +381,8 @@ class AnthropometricDataBuilder @Inject constructor(
             alignmentMessage = if (alignmentResult.issue != AlignmentIssue.NONE) {
                 alignmentResult.message
             } else null,
-            measurementIssues = issues
+            measurementIssues = issues,
+            alignmentIssue = alignmentResult.issue.takeIf { it != AlignmentIssue.NONE }
         )
 
         logger.i(TAG, "✅ Successfully extracted anthropometric data with quality: $quality")

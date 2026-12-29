@@ -11,7 +11,7 @@ An Android app that turns your phone camera into a barbell-tracking coach. Uses 
 - **Plate tracking:** follows the plate on side-view barbell lifts where it hides the joints
 - **Per-rep quality scoring and form feedback:** form issues come from the post-set analysis, not from live coaching
 - **Annotated video** with the pose overlay and bar path, plus bar-path visualization and replay
-- **Voice cues** in English and Italian, a **rest timer** and a **tempo training mode**
+- **English and Italian**, on screen and in the **voice cues**, a **rest timer** and a **tempo training mode**
 - **Manual logging** of sets, and **export** of your data
 - **Offline-first:** all vision processing runs on-device; no video leaves your phone
 - **Analytics:** volume, tonnage, estimated 1RM, velocity trends, quality score history

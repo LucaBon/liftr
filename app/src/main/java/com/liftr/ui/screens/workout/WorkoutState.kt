@@ -21,6 +21,9 @@ import com.liftr.ui.common.UiError
 /** [sets] sets of an interrupted workout, back in this session or, when too old, saved as their own workout. */
 data class RecoveredSession(val sets: Int, val savedToHistory: Boolean)
 
+/** A set that just joined the workout, by its place in it (1 for the first). */
+data class LoggedSet(val number: Int)
+
 data class WorkoutState(
     val isActive: Boolean = false,
     val selectedExercise: ExerciseType = ExerciseType.FRONT_SQUAT,
@@ -54,6 +57,8 @@ data class WorkoutState(
     val lastSetSummary: SetSummary? = null,
     val isSetSummaryVisible: Boolean = false,
     val completedSetCount: Int = 0,
+    /** One-shot message: a set, analyzed or typed in, was just added to the workout. */
+    val loggedSet: LoggedSet? = null,
     val newPersonalRecords: List<PersonalRecord> = emptyList(),
     val workoutSaved: Boolean = false,
     /** One-shot message: sets of an interrupted workout were found on disk. */

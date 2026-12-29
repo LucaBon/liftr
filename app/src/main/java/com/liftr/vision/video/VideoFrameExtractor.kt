@@ -126,7 +126,7 @@ class VideoFrameExtractor(
         logger.i(TAG, "Time base: capture ${timeBase.captureFps}fps, scale ${timeBase.timeScale}, variable=${timeBase.isVariableSpeed}, slowMo=${timeBase.isSlowMotion}")
         if (timeBase.rejectsSpeedChange) {
             throw LiftrError.ValidationError(
-                field = "video",
+                field = ERROR_FIELD,
                 message = "Slow-motion videos that change speed can't be analyzed yet. " +
                     "Record at one constant frame rate."
             )
@@ -179,6 +179,8 @@ class VideoFrameExtractor(
     }
 
     companion object {
+        /** The [LiftrError.ValidationError.field] of a video this app cannot analyze. */
+        const val ERROR_FIELD = "video"
         private const val TAG = "VideoFrameExtractor"
         private const val DEFAULT_FPS = 30f
     }

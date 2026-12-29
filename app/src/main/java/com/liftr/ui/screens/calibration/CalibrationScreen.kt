@@ -65,7 +65,7 @@ fun CalibrationScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
                 isError = uiState.heightError != null,
-                supportingText = uiState.heightError?.let { { Text(it) } },
+                supportingText = uiState.heightError?.let { { Text(stringResource(it)) } },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -79,7 +79,7 @@ fun CalibrationScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
                 isError = uiState.shoulderWidthError != null,
-                supportingText = uiState.shoulderWidthError?.let { { Text(it) } },
+                supportingText = uiState.shoulderWidthError?.let { { Text(stringResource(it)) } },
                 modifier = Modifier.fillMaxWidth()
             )
 

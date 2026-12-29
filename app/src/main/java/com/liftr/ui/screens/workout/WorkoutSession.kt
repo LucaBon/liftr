@@ -32,6 +32,7 @@ import kotlinx.coroutines.withContext
  * Main thread only, like the ViewModel that owns it.
  *
  * @param uiState the screen's state, shared with the ViewModel
+ * @param saveFailedMessage the text to show when the workout could not be written
  */
 internal class WorkoutSession(
     private val scope: CoroutineScope,
@@ -40,7 +41,8 @@ internal class WorkoutSession(
     private val checkPersonalRecordsUseCase: CheckPersonalRecordsUseCase,
     private val workoutDraftRepository: WorkoutDraftRepository,
     private val feedbackEmitter: IFeedbackEmitter,
-    private val logger: Logger
+    private val logger: Logger,
+    private val saveFailedMessage: () -> String
 ) {
     /** Guards against a second save being started while one is in flight. */
     private var isSaving = false
@@ -76,8 +78,12 @@ internal class WorkoutSession(
     /** Adds a finished set to the session and its draft. */
     fun add(set: Set) {
         completedSets.add(set)
+        uiState.update { it.withLoggedSet(completedSets.size) }
         syncDraft()
     }
+
+    private fun WorkoutState.withLoggedSet(sets: Int) =
+        copy(completedSetCount = sets, loggedSet = LoggedSet(number = sets))
 
     /**
      * Persists a set produced by post-exercise analysis. Mirrors the tail of the
@@ -142,7 +148,14 @@ internal class WorkoutSession(
         }
         completedSets.clear()
         completedSets.addAll(update.sets)
-        uiState.update { it.copy(completedSetCount = completedSets.size) }
+        uiState.update {
+            // A re-analysis corrects a set the athlete already saw logged.
+            if (update.action == AnalyzedSetAction.REPLACE) {
+                it.copy(completedSetCount = completedSets.size)
+            } else {
+                it.withLoggedSet(completedSets.size)
+            }
+        }
         syncDraft()
         logger.i(TAG, "Analyzed set ${update.action} (${completedSets.size} sets in session)")
 
@@ -183,7 +196,7 @@ internal class WorkoutSession(
         val startedAt = workoutStartTime
         completedSets.clear()
         setsBeingSaved = setsToSave
-        uiState.update { it.copy(completedSetCount = 0) }
+        uiState.update { it.copy(completedSetCount = 0, loggedSet = null) }
 
         // The screen closes right after the tap. The write and the draft that goes with it
         // must both finish, or the saved workout would come back as an interrupted one.
@@ -212,7 +225,7 @@ internal class WorkoutSession(
             uiState.update {
                 it.copy(
                     completedSetCount = completedSets.size,
-                    analysisError = "Could not save workout. Your sets are still here."
+                    analysisError = saveFailedMessage()
                 )
             }
         }
@@ -224,7 +237,7 @@ internal class WorkoutSession(
     /** The athlete chose to leave without saving: the finished sets go, on disk too. */
     fun discardSession() {
         completedSets.clear()
-        uiState.update { it.copy(completedSetCount = 0) }
+        uiState.update { it.copy(completedSetCount = 0, loggedSet = null) }
         syncDraft()
     }
 

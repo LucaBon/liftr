@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Leaving the workout screen while sets are still being analyzed -->
+    <string name="analyzing_leave_title">Serie ancora in analisi</string>
+    <plurals name="analyzing_leave_message">
+        <item quantity="one">%d serie è ancora in analisi. Se esci ora andrà persa.</item>
+        <item quantity="many">%d serie sono ancora in analisi. Se esci ora andranno perse.</item>
+        <item quantity="other">%d serie sono ancora in analisi. Se esci ora andranno perse.</item>
+    </plurals>
+    <string name="analyzing_leave_wait">Aspetta</string>
+    <string name="analyzing_leave_discard">Elimina queste serie</string>
+
+    <!-- Leaving the workout screen while a set is being recorded -->
+    <string name="recording_leave_title">Fermare ed eliminare questa serie?</string>
+    <string name="recording_leave_message">La serie che stai registrando non verrà salvata.</string>
+    <string name="recording_leave_keep">Continua a registrare</string>
+    <string name="recording_leave_discard">Elimina questa serie</string>
+
+    <!-- Small indicator in the banner's place while the banner is hidden -->
+    <plurals name="analysis_indicator">
+        <item quantity="one">Analizzo %d serie…</item>
+        <item quantity="many">Analizzo %d serie…</item>
+        <item quantity="other">Analizzo %d serie…</item>
+    </plurals>
+    <string name="analysis_indicator_action">Tocca per vedere l\'avanzamento</string>
+
+    <string name="analysis_start_failed">Non è stato possibile avviare l\'analisi.</string>
+</resources>

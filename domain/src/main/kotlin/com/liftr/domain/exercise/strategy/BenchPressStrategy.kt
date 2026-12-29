@@ -419,10 +419,11 @@ class BenchPressStrategy @Inject constructor(
 
         return if (drift > ExerciseThresholds.BenchPress.BAR_DRIFT_MAX) {
             FormIssue(
-                kind = "bar_drift",
+                kind = FormIssue.BAR_DRIFT,
                 severity = Severity.WARNING,
                 message = "Bar drifting horizontally (%.0f cm)".format(drift * 100),
-                suggestion = "Keep the bar path more vertical"
+                suggestion = "Keep the bar path more vertical",
+                value = drift * 100
             )
         } else null
     }
@@ -473,18 +474,20 @@ class BenchPressStrategy @Inject constructor(
 
         return if (pauseMs < ExerciseThresholds.BenchPress.TOUCH_AND_GO_MAX_PAUSE_MS) {
             FormIssue(
-                kind = "touch_and_go",
+                kind = FormIssue.TOUCH_AND_GO,
                 severity = Severity.INFO,
                 message = "Touch-and-go: no pause on the chest ($pauseMs ms)",
                 suggestion = "Pause the bar briefly on your chest before pressing",
+                value = pauseMs.toFloat(),
                 scored = false
             )
         } else {
             FormIssue(
-                kind = "chest_pause",
+                kind = FormIssue.CHEST_PAUSE,
                 severity = Severity.INFO,
                 message = "Chest pause: $pauseMs ms",
                 suggestion = "",
+                value = pauseMs.toFloat(),
                 scored = false
             )
         }

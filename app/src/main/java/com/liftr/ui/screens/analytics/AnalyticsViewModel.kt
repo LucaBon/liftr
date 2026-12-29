@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import javax.inject.Inject
 
 @HiltViewModel
@@ -45,7 +46,7 @@ class AnalyticsViewModel @Inject constructor(
         // A slower earlier load must not overwrite the newer selection's result.
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, error = null) }
+            _uiState.update { it.copy(isLoading = true, loadFailed = false) }
             try {
                 val summary = getAnalyticsSummaryUseCase(
                     GetAnalyticsSummaryUseCase.Params(
@@ -62,8 +63,9 @@ class AnalyticsViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                Timber.e(e, "Loading the analytics failed")
                 _uiState.update {
-                    it.copy(isLoading = false, error = e.message ?: "Unknown error")
+                    it.copy(isLoading = false, loadFailed = true)
                 }
             }
         }
@@ -75,5 +77,5 @@ data class AnalyticsState(
     val selectedExercise: ExerciseType? = null,
     val selectedTimeRange: TimeRange = TimeRange.THREE_MONTHS,
     val summary: AnalyticsSummary? = null,
-    val error: String? = null
+    val loadFailed: Boolean = false
 )
